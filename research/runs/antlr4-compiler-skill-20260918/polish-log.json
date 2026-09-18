@@ -1,0 +1,10 @@
+{
+  "applied": [
+    "Removed repeated generic compiler advice from the ANTLR-specific reference",
+    "Kept detailed mechanics out of the main SKILL.md",
+    "Normalized ANTLR4 terminology and corrected the request's ATNLR4 typo only in authored guidance"
+  ],
+  "escalations": [
+    "Hyperresearch CLI integrity gate unavailable because the vendored package cannot run in the current Python environment"
+  ]
+}

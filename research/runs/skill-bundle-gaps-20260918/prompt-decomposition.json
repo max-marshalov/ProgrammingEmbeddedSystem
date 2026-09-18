@@ -1,0 +1,28 @@
+{
+  "sub_questions": [
+    "Which fields/mechanisms of the current Agent Skills standard is the bundle not using?",
+    "What content gap does each individual skill have against its own domain?",
+    "How do skills need adapting for Claude agents and for GLM agents?",
+    "What portability constraints differ between Claude and GLM runtimes?"
+  ],
+  "entities": [
+    {"name": "authored skills", "type": "category", "required_fields": ["gap", "addition"]},
+    {"name": "vendor skills", "type": "category", "required_fields": ["surfacing", "rendering"]},
+    {"name": "Claude agents", "type": "runtime", "required_fields": ["discovery", "frontmatter"]},
+    {"name": "GLM agents", "type": "runtime", "required_fields": ["discovery", "constraints"]}
+  ],
+  "required_section_headings": [
+    "## 1. Standard-level gaps in the bundle",
+    "## 2. Per-skill content gaps and additions",
+    "## 3. Claude adaptation",
+    "## 4. GLM adaptation",
+    "## 5. Portability constraints"
+  ],
+  "time_horizons": ["2024-2026"],
+  "time_periods": [],
+  "scope_conditions": ["this repository's skills only", "agent-neutral SKILL.md bodies"],
+  "pipeline_tier": "light",
+  "response_format": "structured",
+  "citation_style": "url",
+  "levers": {"register": "evaluate", "inference_depth": "standard"}
+}

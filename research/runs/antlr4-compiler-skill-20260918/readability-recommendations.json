@@ -1,0 +1,10 @@
+[
+  {
+    "id": "rec-1",
+    "category": "bold-keyterms",
+    "severity": "low",
+    "current": "ANTLR's parse tree is a recognition tree.",
+    "recommended": "ANTLR's **parse tree** is a recognition tree.",
+    "rationale": "Highlights the central boundary between generated recognition structure and compiler AST"
+  }
+]

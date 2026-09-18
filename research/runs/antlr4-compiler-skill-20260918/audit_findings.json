@@ -1,0 +1,12 @@
+[
+  {
+    "mode": "hyperresearch-v8-light-manual",
+    "run_id": "2026-09-18T08:30:42+03:00",
+    "loci_count": 0,
+    "critical_findings_applied": 0,
+    "critical_findings_skipped": 0,
+    "polish_escalations": 1,
+    "final_word_count": 266,
+    "gate": "unavailable: vendored CLI cannot run on the installed Python 3.14 environment and typer is absent"
+  }
+]
