@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kotlin Best Practices"
+  short_description: "Guidance for production Kotlin code"
+  default_prompt: "Use $kotlin-best-practices to write or review production Kotlin code."

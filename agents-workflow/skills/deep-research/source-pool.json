@@ -1,0 +1,126 @@
+{
+  "sources": [
+    {
+      "id": "ddg_general",
+      "name": "DuckDuckGo Lite",
+      "category": "broad-web-search",
+      "trust_tier": "mixed",
+      "handler": "ddg_lite",
+      "description": "Credential-free broad web search for initial discovery.",
+      "recommended_for": ["broad discovery", "finding official docs", "vendor pages", "community discussion"],
+      "query_hints": ["Use for first-pass query expansion", "Prefer site-restricted follow-ups for authoritative results"]
+    },
+    {
+      "id": "official_docs",
+      "name": "Official Docs via site search",
+      "category": "official-documentation",
+      "trust_tier": "high",
+      "handler": "ddg_lite_site",
+      "site": "docs.python.org OR developer.mozilla.org OR learn.microsoft.com OR docs.github.com OR sqlite.org",
+      "description": "Prioritize vendor and standards documentation pages.",
+      "recommended_for": ["API behavior", "language/runtime details", "platform docs", "standards docs"]
+    },
+    {
+      "id": "vendor_st",
+      "name": "ST Docs and Community",
+      "category": "vendor-docs",
+      "trust_tier": "high",
+      "handler": "ddg_lite_site",
+      "site": "st.com OR community.st.com",
+      "description": "STM32 vendor documentation, app notes, and ST community results.",
+      "recommended_for": ["STM32", "CubeMX", "HAL", "USB/clock details", "option bytes"]
+    },
+    {
+      "id": "github_repos",
+      "name": "GitHub Repositories",
+      "category": "source-code",
+      "trust_tier": "medium",
+      "handler": "github_repositories",
+      "description": "Repository search for real-world implementations, libraries, and examples.",
+      "recommended_for": ["reference implementations", "library discovery", "upstream examples"]
+    },
+    {
+      "id": "github_issues",
+      "name": "GitHub Issues",
+      "category": "issue-tracker",
+      "trust_tier": "medium",
+      "handler": "github_issues",
+      "description": "Issue and PR search for bugs, workarounds, maintainer guidance, and regressions.",
+      "recommended_for": ["bug research", "regression investigation", "workaround search"]
+    },
+    {
+      "id": "stackoverflow",
+      "name": "Stack Overflow",
+      "category": "community-qa",
+      "trust_tier": "medium",
+      "handler": "stackexchange",
+      "site": "stackoverflow",
+      "description": "Structured Q&A search for implementation-level discussion and edge cases.",
+      "recommended_for": ["practical fixes", "error messages", "tool-specific gotchas"]
+    },
+    {
+      "id": "pypi",
+      "name": "PyPI",
+      "category": "package-registry",
+      "trust_tier": "medium",
+      "handler": "pypi_search",
+      "description": "Python package discovery and package-page lookup.",
+      "recommended_for": ["Python libraries", "package alternatives", "ecosystem scan"]
+    },
+    {
+      "id": "npm",
+      "name": "npm Registry",
+      "category": "package-registry",
+      "trust_tier": "medium",
+      "handler": "npm_search",
+      "description": "JavaScript/TypeScript package registry search.",
+      "recommended_for": ["Node packages", "frontend tooling", "JS ecosystem scan"]
+    },
+    {
+      "id": "crates",
+      "name": "crates.io",
+      "category": "package-registry",
+      "trust_tier": "medium",
+      "handler": "crates_search",
+      "description": "Rust crate discovery.",
+      "recommended_for": ["Rust libraries", "embedded Rust", "crate alternatives"]
+    },
+    {
+      "id": "openalex",
+      "name": "OpenAlex",
+      "category": "papers-and-literature",
+      "trust_tier": "medium",
+      "handler": "openalex_search",
+      "description": "Paper and scholarly metadata search.",
+      "recommended_for": ["research papers", "literature scan", "academic prior art"]
+    },
+    {
+      "id": "rfc_w3c",
+      "name": "RFC/W3C/WHATWG via site search",
+      "category": "standards",
+      "trust_tier": "high",
+      "handler": "ddg_lite_site",
+      "site": "rfc-editor.org OR w3.org OR whatwg.org OR usb.org",
+      "description": "Standards documents for protocol and web platform questions.",
+      "recommended_for": ["protocol rules", "spec semantics", "wire-level behavior"]
+    },
+    {
+      "id": "llms_txt_probe",
+      "name": "llms.txt Probe",
+      "category": "llm-friendly-docs",
+      "trust_tier": "high",
+      "handler": "llms_probe",
+      "description": "Probe whether a site exposes /llms.txt for curated LLM-friendly docs.",
+      "recommended_for": ["doc ingestion", "curated site overviews", "faster documentation harvest"]
+    }
+  ],
+  "presets": {
+    "general": ["ddg_general", "official_docs", "github_repos", "github_issues", "stackoverflow"],
+    "embedded": ["vendor_st", "official_docs", "github_repos", "github_issues", "stackoverflow", "rfc_w3c"],
+    "python": ["official_docs", "pypi", "github_repos", "github_issues", "stackoverflow", "llms_txt_probe"],
+    "javascript": ["official_docs", "npm", "github_repos", "github_issues", "stackoverflow", "llms_txt_probe"],
+    "rust": ["crates", "github_repos", "github_issues", "official_docs", "stackoverflow"],
+    "standards": ["rfc_w3c", "official_docs", "ddg_general", "github_issues"],
+    "research": ["openalex", "official_docs", "ddg_general", "github_repos"]
+  }
+}

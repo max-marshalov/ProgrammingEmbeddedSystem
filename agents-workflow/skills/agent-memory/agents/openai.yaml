@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Memory"
+  short_description: "Persist and resume task session state"
+  default_prompt: "Use $agent-memory to record session notes or resume the latest task state."

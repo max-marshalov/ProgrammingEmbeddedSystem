@@ -1,0 +1,4 @@
+interface:
+  display_name: "Issue Workflow (FSM)"
+  short_description: "Capture, execute, report GitHub issues"
+  default_prompt: "Use $issue-workflow to capture a task with a DoD, execute a status:todo issue, or report status."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Refactoring"
+  short_description: "Structural improvement, no behavior change"
+  default_prompt: "Use $refactoring to improve structure in small verified steps without changing behavior."

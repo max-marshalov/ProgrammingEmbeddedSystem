@@ -1,0 +1,4 @@
+interface:
+  display_name: "Document Intelligence"
+  short_description: "Extract data from complex docs"
+  default_prompt: "Extract the relevant information from this document, preserving structure and citing pages."

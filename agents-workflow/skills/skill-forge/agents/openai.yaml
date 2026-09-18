@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Forge"
+  short_description: "Create and register a missing domain skill"
+  default_prompt: "Use $skill-forge to research and scaffold a new technology skill, then register it."

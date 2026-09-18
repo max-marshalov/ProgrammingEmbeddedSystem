@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Review"
+  short_description: "Review diffs; deep module audits"
+  default_prompt: "Use $code-review to review this change for correctness, risk, tests - or run a deep audit."

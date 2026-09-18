@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compiler Engineering"
+  short_description: "Build verified compiler frontends and IR pipelines"
+  default_prompt: "Use $compiler-engineering to design or review this compiler pipeline."

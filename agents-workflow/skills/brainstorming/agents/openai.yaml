@@ -1,0 +1,4 @@
+interface:
+  display_name: "Brainstorming"
+  short_description: "Compare alternative designs before coding"
+  default_prompt: "Use $brainstorming to generate several implementation approaches and compare tradeoffs."

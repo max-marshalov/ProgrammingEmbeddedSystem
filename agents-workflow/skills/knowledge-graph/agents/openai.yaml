@@ -1,0 +1,4 @@
+interface:
+  display_name: "Knowledge Graph"
+  short_description: "Query typed graph over memory/specs/code/skills"
+  default_prompt: "Use $knowledge-graph to find related context, route by intent, or trace dependencies."

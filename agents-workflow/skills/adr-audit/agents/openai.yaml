@@ -1,0 +1,4 @@
+interface:
+  display_name: "ADR Audit"
+  short_description: "Produce ADRs for existing architecture decisions"
+  default_prompt: "Use $adr-audit to analyse the codebase and write Architecture Decision Records."

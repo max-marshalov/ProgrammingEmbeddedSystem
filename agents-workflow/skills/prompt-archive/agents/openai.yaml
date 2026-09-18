@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prompt Archive"
+  short_description: "Archive every user prompt verbatim by date"
+  default_prompt: "Use $prompt-archive to preserve this user message before repository work."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Software Craft"
+  short_description: "Language-independent code principles, errors, testing"
+  default_prompt: "Use $software-craft for cross-language design principles, error strategy, and testing discipline; then branch to the language skill."

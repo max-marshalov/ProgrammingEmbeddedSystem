@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deep Research"
+  short_description: "Evidence-backed investigation with source cards"
+  default_prompt: "Use $deep-research to gather evidence (local knowledge base first) and recommend."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Graphviz Tools"
+  short_description: "Author, validate, and render clear DOT diagrams"
+  default_prompt: "Use $graphviz-tools to design, validate, and render this DOT diagram."

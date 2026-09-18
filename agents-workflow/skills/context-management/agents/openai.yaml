@@ -1,0 +1,4 @@
+interface:
+  display_name: "Context Management"
+  short_description: "Durable topic context for long-running work"
+  default_prompt: "Use $context-management to update progress, decisions, and findings for this topic."
