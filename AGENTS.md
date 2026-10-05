@@ -28,13 +28,34 @@ Initialize from the project root:
 
 ```bash
 git submodule update --init --recursive
+git lfs install && git lfs pull
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor link
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
 ```
 
-The second command makes the skills *discoverable*: it links `.claude/skills`
+`agents link` makes the skills *discoverable*: it links `.claude/skills`
 (Claude Code, GLM coding agents, OpenCode, OpenClaw) and `.agents/skills`
 (Codex) to the bundle and creates the `CLAUDE.md` pointer. Both links are
 local-only and gitignored. Verify with `skill_forge.py agents status`; the
 per-host support matrix is
 [agents-workflow/skills/AGENT-COMPAT.md](agents-workflow/skills/AGENT-COMPAT.md).
+
+## `docs/vendor/` is Git LFS content
+
+All PDFs under `docs/vendor/` are Git LFS objects (the `*.pdf` rule in the root
+`.gitattributes`). The repository stores pointer stubs of about 130 bytes; the
+bytes live in `.git/lfs/objects` locally and in the LFS store on the remote.
+
+If reading a PDF returns an `oid sha256:...` line instead of content, the smudge
+filter is not active for this checkout. That is **not** a corrupt document: do
+not repair it and do not overwrite it - run `git lfs pull docs/vendor` and read
+again.
+
+Nothing under `docs/` gets `git add`, an overwrite, or a "fix". A pointer that
+reaches the index carrying real bytes is the same ownership violation as any
+other edit in `docs/`.
+
+`docs/vendor/README.md` is index
+
+`docs/vendor/SDK_cLAB` is a submodule under GPL-3.0. Third-party source: read it
+as reference, cite it by path, never edit it in place.

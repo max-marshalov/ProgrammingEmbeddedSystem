@@ -15,13 +15,17 @@
 git clone git@github.com:max-marshalov/ProgrammingEmbeddedSystem.git
 cd ProgrammingEmbeddedSystem
 
-# 1. подтянуть вендорные наборы скиллов (это git submodules)
+# 1. подтянуть сабмодули (вендорные скиллы и SDK_cLAB)
 git submodule update --init --recursive
 
-# 2. разложить вендорные скиллы в общий каталог skills/
+# 2. скачать настоящие PDF, а не их LFS-указатели
+git lfs install
+git lfs pull
+
+# 3. разложить вендорные скиллы в общий каталог skills/
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor link
 
-# 3. сделать скиллы видимыми для агентов
+# 4. сделать скиллы видимыми для агентов
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
 ```
 
@@ -30,9 +34,10 @@ python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
 ```bash
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents status
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor status
+git lfs ls-files | wc -l # ожидается 14
 ```
 
-Шаги 2 и 3 делают локальные симлинки — они в `.gitignore` и в репозиторий не
+Шаги 3 и 4 делают локальные симлинки — они в `.gitignore` и в репозиторий не
 попадают. Их надо повторять на каждой новой машине и после каждого обновления
 сабмодулей. Это не разовая настройка проекта, это настройка твоей копии.
 
@@ -86,6 +91,24 @@ SDK, даташиты, ТЗ от заказчика. Это вход, а не в
 | `CLAUDE.md` | указатель на `AGENTS.md` — Claude Code читает именно этот файл |
 | `agents-workflow/` | набор скиллов и вендорные сабмодули (см. ниже) |
 | `.claude/skills`, `.agents/skills` | симлинки, через которые агенты находят скиллы. Локальные, в git не едут |
+
+---
+
+## Исходники в `docs/vendor/`
+
+Первоисточники, по которым проверяется документация: учебник, принципиальная
+схема стенда, RM0090 с даташитами трёх MCU, даташиты I²C-периферии, спецификации
+SD-карт и разъёма под них, спецификация OLED-модуля. Карта директории с назначением
+каждого файла — в [`docs/vendor/README.md`](docs/vendor/README.md).
+
+Все PDF хранятся с помощью **Git LFS**. Правило одно на весь репозиторий —
+`*.pdf filter=lfs diff=lfs merge=lfs -text` в `.gitattributes`.
+
+`docs/vendor/SDK_cLAB` — **сабмодуль**, который представляет собой сторонний проект под GPL-3.0, и лицензия у него своя. Обновляется отдельно:
+
+```bash
+git submodule update --remote -- docs/vendor/SDK_cLAB
+```
 
 ---
 
@@ -200,6 +223,18 @@ python3 skills/skill-forge/scripts/skill_forge.py agents status
 `skills/evals/routing-smoke.md`: три триггера и один near-miss на скилл. Роутинг
 зависит от модели, поэтому в записи результата всегда указывай хост и модель,
 иначе это не результат.
+
+Если в коммит попал PDF, проверь, что он является объектом LFS, а не блобом:
+
+```bash
+git lfs ls-files                       # новый PDF обязан быть в списке
+git lfs fsck                           # объекты целые
+```
+
+Если это не так, то
+`git rm --cached "<файл.pdf>"` и повторный `git add` после
+`git lfs track "*.pdf"`. Флаг `-text` в `.gitattributes` обязателен: иначе git
+попытается нормализовать переводы строк в бинарном файле.
 
 Изменил поведение — обнови `specs/spec.md` тем же коммитом. Это правило, а не
 пожелание: индекс, который отстаёт от содержимого, хуже, чем его отсутствие.
