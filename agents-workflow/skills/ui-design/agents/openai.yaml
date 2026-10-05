@@ -1,4 +1,0 @@
-interface:
-  display_name: "UI Design"
-  short_description: "UX/UI hub: heuristics, accessibility, states, errors"
-  default_prompt: "Use $ui-design to design or review a UI - usability heuristics, accessibility, states, and errors - then branch to the toolkit skill."

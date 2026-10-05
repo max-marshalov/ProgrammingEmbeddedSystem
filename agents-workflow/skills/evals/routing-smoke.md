@@ -117,12 +117,6 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 - Trigger: "The sources disagree about this and I need an audited report with provenance." Expected: `hyperresearch`.
 - Near miss: "What did we find out about this last week?" Expected: `agent-memory` / `knowledge-graph` retrieval, not a new research run.
 
-## Vendor set: emilkowalski-skills (web motion)
-- Trigger: "This dropdown animation feels wrong - fix the easing and duration." Expected: `emil-design-eng`.
-- Trigger: "Name the effect where the sheet rubber-bands at the end." Expected: `animation-vocabulary`.
-- Near miss: "Is this form accessible?" Expected: `ui-design` (hub), not a motion skill.
-- Near miss: "Animate this Qt desktop view." Expected: `ui-design` + a toolkit skill; the vendor set is web-only.
-
 ## Agent discovery (not a routing test)
 - `skill_forge.py agents status` reports every surface linked, on every machine
   where a routing run is recorded. A skill that never triggers on one host and
@@ -140,18 +134,10 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 ## project-workflow
 - Trigger: "Onboard to this codebase - map the entry points and modules."
 - Trigger: "Document the behavior of the login flow as contracts."
-- Trigger: "Describe the settings screen: states, actions, navigation."
+- Trigger: "Describe the build profiles: flash, clab, qemu."
 - Trigger: "Update the task registry and document registry."
 - Trigger: "Write a task brief for another agent to implement export (indexable, with DoD and acceptance criteria)."
 - Near miss: "Issue #42 is in status:todo - execute it." Expected: `git-workflow`, not `project-workflow`.
-
-## ui-design (UX/UI hub)
-- Trigger: "Design and review the settings screen for usability and accessibility."
-- Trigger: "Check this form for error handling and validation UX."
-- Trigger: "Run a heuristic evaluation of the dashboard."
-- Trigger: "Make this screen accessible: keyboard, contrast, screen reader."
-- Near miss: "Fix the JavaFX Application Thread freeze." Expected: `deep-research` for toolkit APIs, not `ui-design`.
-- Branch rule: UI code = `ui-design` (decide UX) + toolkit skill (implement) + `project-workflow` (record contracts/screens).
 
 ## software-craft (code-craft hub)
 - Trigger: "Apply SOLID and clean up the error-handling strategy across modules."

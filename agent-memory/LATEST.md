@@ -1,1 +1,1 @@
-[Skill bundle gaps](sessions/2026-09-18-skill-bundle-gaps/summary.md)
+[Drop UI/UX skills](sessions/2026-10-05-drop-ui-skills/summary.md)

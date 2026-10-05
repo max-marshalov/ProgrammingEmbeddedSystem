@@ -25,7 +25,6 @@ Whole-app work fans out to these; see [`skills/TREE.md`](../TREE.md) for the ful
 
 | For | Go to |
 |---|---|
-| UI/UX (usability, accessibility, states, errors) | `ui-design` + an available vendor branch for web motion |
 | Kotlin implementation | `software-craft` + `kotlin-best-practices` |
 | Compiler/interpreter implementation | `software-craft` + `compiler-engineering` |
 | Other language/platform implementation | `software-craft` + `deep-research`; `skill-forge` for missing specializations |

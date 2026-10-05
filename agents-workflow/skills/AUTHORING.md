@@ -32,13 +32,13 @@ stay discoverable but are reached through the hub or by a specific intent.
 
 Rules when adding to the tree:
 - **Add a hub** only when there is real cross-cutting knowledge several branches
-  share (e.g. `ui-design`: usability, accessibility, states - inherited by every
-  UI toolkit). Do not create empty hubs to fill a diagram.
-- **Add a branch** for a concrete toolkit/task (e.g. `pyqt-best-practices` under
-  `ui-design`). In the branch body's first lines write "Toolkit branch of
-  `<hub>`: settle UX there, then …"; add a row to the hub's branches table; add
-  the `part-of` edge in `knowledge-graph/scripts/graph_extract.py` and a line in
-  `TREE.md`.
+  share (e.g. a `hardware-interfaces` hub: bus/timing/register conventions -
+  inherited by every peripheral driver). Do not create empty hubs to fill a
+  diagram.
+- **Add a branch** for a concrete toolkit/task (e.g. `spi-driver` under that hub).
+  In the branch body's first lines write "Branch of `<hub>`: settle X there,
+  then …"; add a row to the hub's branches table; add the `part-of` edge in
+  `knowledge-graph/scripts/graph_extract.py` and a line in `TREE.md`.
 - **Do not pre-create** speculative branches (every UI toolkit, every language).
   Grow the tree on demand with `skill-forge` when a project needs it - each new
   top-level skill is preloaded metadata and a shadowing risk.
@@ -100,7 +100,7 @@ compatibility: Requires Graphviz on PATH and Python 3.11+        # only if it ne
 license: Apache-2.0
 metadata:
   kind: toolkit           # technology | discipline | process | toolkit
-  hub: ui-design          # the parent in TREE.md, when the skill is a branch
+  hub: software-craft     # the parent in TREE.md, when the skill is a branch
 ---
 ```
 

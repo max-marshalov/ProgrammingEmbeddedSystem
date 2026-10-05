@@ -63,29 +63,7 @@ auto-discovered, so an upstream add needs no edit here.
 
 | Submodule path | Upstream | Commit | Tree parent | Skills root | Layout |
 |---|---|---|---|---|---|
-| `vendor/emilkowalski-skills` | https://github.com/emilkowalski/skills.git | `e695d13` | `ui-design` | `skills` | `dir` |
 | `vendor/hyperresearch` | https://github.com/jordan-gibbs/hyperresearch.git | `d3011f2` | `deep-research` | `src/hyperresearch/skills` | `flat` |
-
-## emilkowalski-skills - "Skills for Design Engineers"
-
-Web UI polish, animation, and motion craft distilled from work at Vercel and
-Linear (Emil Kowalski). Attached as a branch group under the `ui-design` hub:
-settle the *UX* with `ui-design`, then apply these for the *web motion/polish
-layer*. They are web-targeted (CSS/Motion/Framer Motion, Pointer Events); pair
-with a toolkit/language skill for non-web stacks.
-
-| Skill | Role |
-|---|---|
-| `emil-design-eng` | The hub of this set: animation + component design philosophy |
-| `apple-design` | Apple's fluid-interface principles translated for the web |
-| `review-animations` | Flag-by-default review of animation/motion code |
-| `improve-animations` | Codebase-wide motion audit -> prioritized, self-contained fix plans |
-| `find-animation-opportunities` | Where to add motion (and where not to) |
-| `animation-vocabulary` | Vague effect description -> exact term (reverse glossary) |
-| `pick-ui-library` | Curated, opinionated library picker for frontend tasks |
-
-`review-animations` and `pick-ui-library` carry `disable-model-invocation: true`
-in their upstream frontmatter (opt-in / explicit invocation only).
 
 ## hyperresearch - "Agent-driven deep research harness"
 
@@ -110,9 +88,9 @@ lightweight builtin `deep-research` skill. The entry skill `hyperresearch` is a
 > should be - substitute the numbers from the chosen gear, or run `install` into
 > the project to get rendered copies.
 
-> **Functional caveat:** unlike `emilkowalski-skills` (self-contained advice),
-> the hyperresearch skills are *procedures* that drive the `hyperresearch` CLI
-> and a roster of Claude Code subagents against a research vault. To actually
+> **Functional caveat:** the hyperresearch skills are *procedures* that drive the
+> `hyperresearch` CLI and a roster of Claude Code subagents against a research
+> vault. To actually
 > *run* the pipeline you must install the vendored package
 > (`pip install -e vendor/hyperresearch` into the target project) and run it via
 > Claude Code. Surfacing them here makes them **indexed and routable** (and lets

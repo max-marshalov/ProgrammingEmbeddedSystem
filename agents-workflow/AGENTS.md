@@ -70,11 +70,9 @@ response - not after every tool call. Session dir:
 All skills: `skills/<name>/SKILL.md`. Routing table: `skills/ROUTER.md`.
 The skills are organized as a tree of **discipline hubs** (mega-skills) and
 **toolkit/task branches** - full map: [`skills/TREE.md`](skills/TREE.md).
-Start at a hub for broad work, go straight to a branch for specific intent,
-apply hub + branch together for UI code.
+Start at a hub for broad work, go straight to a branch for specific intent.
 
 - **Root hub:** `project-workflow` (app lifecycle, living docs, codebase scan)
-- **UI/UX hub:** `ui-design` plus the vendor web-design skills below
 - **Software-craft hub:** `software-craft` -> `kotlin-best-practices`,
   `compiler-engineering`; quality branches: `code-review`, `refactoring`
 - **Specs & research:** `spec-workflow`, `brainstorming`, `deep-research`, `adr-audit`
@@ -95,9 +93,6 @@ and `flat` (`<root>/<name>.md`, Claude-Code files, symlink on POSIX / copy on
 Windows). Vendor skills are indexed and routable like authored skills; exempt
 from the repo authoring template. All currently vendored:
 
-- **`ui-design` <- `vendor/emilkowalski-skills`** (`dir`): `emil-design-eng`,
-  `apple-design`, `review-animations`, `improve-animations`,
-  `find-animation-opportunities`, `animation-vocabulary`, `pick-ui-library`
 - **`deep-research` <- `vendor/hyperresearch`** (`flat`): `hyperresearch` (router)
   + 18 pipeline steps - `hyperresearch-1-decompose`,
   `hyperresearch-1-5-chapter-partition`, `hyperresearch-2-width-sweep`,

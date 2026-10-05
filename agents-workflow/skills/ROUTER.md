@@ -19,25 +19,6 @@ routes to its branches. Full tree view: [`TREE.md`](TREE.md).
 | Maintain project docs: brief, doc registry, task registry | `project-workflow` |
 | Describe behavioral contracts (EARS) / app screens / mechanisms | `project-workflow` |
 
-### UI / UX  (hub: `ui-design`)
-| Intent | Primary skill |
-|---|---|
-| Design/review any UI: usability, accessibility, states, errors, forms | `ui-design` |
-| Web animation/motion polish, easing, transitions, component craft | `emil-design-eng` |
-| Apple-style fluid/gesture UI, springs, sheets, materials (web) | `apple-design` |
-| Review animation/motion code (flag-by-default) | `review-animations` |
-| Audit codebase motion -> prioritized, self-contained fix plans | `improve-animations` |
-| Find where to add motion (and where not) | `find-animation-opportunities` |
-| Name a described motion effect (reverse glossary) | `animation-vocabulary` |
-| Pick a frontend library (curated, opinionated list) | `pick-ui-library` |
-| Other UI toolkit (Qt/PySide, Swing, web) with no skill yet | `skill-forge` (add as `ui-design` branch) |
-
-The `emil-design-eng`-family rows are **vendor skills** from the
-`emilkowalski/skills` git submodule (web-only: CSS/Motion/Framer Motion). They
-attach as a branch group under `ui-design`. Surface with
-`skill_forge.py vendor link`; see `skills/VENDOR.md`. Settle UX with `ui-design`
-first, then apply these for the web motion/polish layer.
-
 ### Software craft  (hub: `software-craft`)
 | Intent | Primary skill |
 |---|---|
@@ -111,7 +92,7 @@ Every authored skill declares `metadata.kind`; it selects the section gate that
 
 | Kind | Meaning | Skills |
 |---|---|---|
-| `discipline` | Hub carrying cross-cutting knowledge, routes to branches | `project-workflow`, `ui-design`, `software-craft` |
+| `discipline` | Hub carrying cross-cutting knowledge, routes to branches | `project-workflow`, `software-craft` |
 | `technology` | Language/framework branch, scaffolded from the canonical template | `kotlin-best-practices`, `compiler-engineering` |
 | `process` | A procedure plus the rules that bound it | `prompt-archive`, `agent-memory`, `context-management`, `spec-workflow`, `brainstorming`, `deep-research`, `adr-audit`, `issue-workflow`, `git-workflow`, `code-review`, `refactoring`, `skill-forge` |
 | `toolkit` | Wraps an external tool or format; must declare `compatibility` | `knowledge-graph`, `graphviz-tools`, `document-intelligence` |

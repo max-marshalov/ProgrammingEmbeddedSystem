@@ -397,7 +397,6 @@ class Builder:
         # predate the field.
         declared = _declared_hub_edges()
         for child, parent in declared or (
-            ("ui-design", "project-workflow"),
             ("software-craft", "project-workflow"),
             ("kotlin-best-practices", "software-craft"),
             ("compiler-engineering", "software-craft"),

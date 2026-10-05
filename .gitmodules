@@ -1,6 +1,3 @@
-[submodule "agents-workflow/vendor/emilkowalski-skills"]
-	path = agents-workflow/vendor/emilkowalski-skills
-	url = https://github.com/emilkowalski/skills.git
 [submodule "agents-workflow/vendor/hyperresearch"]
 	path = agents-workflow/vendor/hyperresearch
 	url = https://github.com/jordan-gibbs/hyperresearch.git

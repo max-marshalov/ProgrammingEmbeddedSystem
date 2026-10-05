@@ -11,8 +11,8 @@ metadata:
 
 The implementation-discipline hub: principles that hold in any language. Settle
 the design/error/testing approach here, then branch to the language skill for
-idiom-level specifics. For UI code use `ui-design`; for firmware/real-time use
-`deep-research` for hardware-specific evidence.
+idiom-level specifics. For firmware/real-time use `deep-research` for
+hardware-specific evidence.
 
 Load a reference only when that area is in play:
 - Design principles (SOLID, KISS/DRY/YAGNI, boundaries, dependencies): [references/principles.md](references/principles.md)
