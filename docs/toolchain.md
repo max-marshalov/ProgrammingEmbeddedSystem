@@ -13,17 +13,3 @@
 | `openocd` | 0.12 | отладка на физическом стенде |
 | `gdb` | 18.1 | отладочный клиент |
 | `kotlinc` | 2.4 | компилятор проекта |
-
-## 2 Конвейер сборки
-
-```
-исходник
-  компилятор
-  .ll
-  llc -O0 -mtriple=thumbv7em-none-eabihf -mcpu=cortex-m4 -filetype=obj
-  .o
-  ld.lld -T <скрипт линковки профиля>
-  .elf
-  llvm-objcopy -O binary
-  .bin
-```
