@@ -77,37 +77,41 @@ Start at a hub for broad work, go straight to a branch for specific intent.
   `compiler-engineering`; quality branches: `code-review`, `refactoring`
 - **Specs & research:** `spec-workflow`, `brainstorming`, `deep-research`, `adr-audit`
 - **Delivery:** `issue-workflow`, `git-workflow`
-- **Process & knowledge:** `prompt-archive`, `agent-memory`, `context-management`,
-  `knowledge-graph`, `graphviz-tools`, `document-intelligence`, `skill-forge`
+- **Process & knowledge:** `prompt-archive`, `agent-memory`, `document-intelligence`,
+  `skill-forge`
 
 Kotlin and compiler engineering, including ANTLR4, have dedicated skills. Other missing language,
 framework, and firmware specializations use `software-craft` plus official
 technical evidence; use `skill-forge` when adding one is part of the task.
 
+`knowledge-graph` is deliberately absent from this list. It is bundle
+infrastructure, not a routed intent: `skill_forge.py register` rebuilds it,
+`graph_extract.py` parses `skills/ROUTER.md` and the VENDOR manifest through it,
+and `graph_query.py route` is the executable check that every router row
+resolves. Use its scripts as tools; do not route user requests to it.
+
 ### Vendor skills (external skill sets as git submodules)
 
-Surface with `git submodule update --init --recursive` then
-`skill_forge.py vendor link`; full detail in [`skills/VENDOR.md`](skills/VENDOR.md).
-Two upstream layouts: `dir` (`<root>/<name>/SKILL.md`, junction-surfaced, live)
-and `flat` (`<root>/<name>.md`, Claude-Code files, symlink on POSIX / copy on
-Windows). Vendor skills are indexed and routable like authored skills; exempt
-from the repo authoring template. All currently vendored:
+The machinery for vendoring stays; no vendor is currently registered. Surface
+with `git submodule update --init --recursive` then `skill_forge.py vendor link`;
+full detail in [`skills/VENDOR.md`](skills/VENDOR.md). Two upstream layouts:
+`dir` (`<root>/<name>/SKILL.md`, junction-surfaced, live) and `flat`
+(`<root>/<name>.md`, Claude-Code files, symlink on POSIX / copy on Windows).
+Vendor skills are indexed and routable like authored skills; exempt from the repo
+authoring template.
 
-- **`deep-research` <- `vendor/hyperresearch`** (`flat`): `hyperresearch` (router)
-  + 18 pipeline steps - `hyperresearch-1-decompose`,
-  `hyperresearch-1-5-chapter-partition`, `hyperresearch-2-width-sweep`,
-  `hyperresearch-3-contradiction-graph`, `hyperresearch-4-loci-analysis`,
-  `hyperresearch-5-depth-investigation`, `hyperresearch-6-cross-locus-reconcile`,
-  `hyperresearch-7-source-tensions`, `hyperresearch-8-corpus-critic`,
-  `hyperresearch-9-evidence-digest`, `hyperresearch-10-triple-draft`,
-  `hyperresearch-11-synthesize`, `hyperresearch-12-critics`,
-  `hyperresearch-13-gap-fetch`, `hyperresearch-14-patcher`,
-  `hyperresearch-14-5-cite-check`, `hyperresearch-15-polish`,
-  `hyperresearch-16-readability-audit`
+The `hyperresearch` pipeline (19 surfaces) was removed by R-SKILLS-4: it
+consumed 49% of the preloaded routing budget for a pipeline that never ran in
+this checkout, and 9 of its surfaces shipped unrendered `<< p.x >>` templates.
+`docs/vendor/SDK_cLAB` is a submodule but is source material, not a skill vendor.
 
 Adding or changing a skill: follow [`skills/AUTHORING.md`](skills/AUTHORING.md),
 then `skill_forge.py validate <name>` (spec limits + the section gate for the
 skill's `metadata.kind`) and `skill_forge.py agents status`.
+
+Vendoring an external skill set as a git submodule: follow
+[`skills/VENDOR.md`](skills/VENDOR.md) (`skill_forge.py vendor link` surfaces
+submodule skills into the flat `skills/<name>/` discovery).
 
 Vendoring an external skill set as a git submodule: follow
 [`skills/VENDOR.md`](skills/VENDOR.md) (`skill_forge.py vendor link` surfaces
@@ -129,9 +133,9 @@ Every PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log: tasks/T-<n>.md` - 
 ## 6. Permission Boundaries
 
 - **Always:** update `specs/spec.md` with any spec change; record durable
-  decisions in memory/context for non-trivial work. Create the generated layer
+  decisions in memory for non-trivial work. Create the generated layer
   yourself when the work calls for it - `specs/`, `adrs/`, `agent-memory/`,
-  `research/`, `knowledge-base/`, `prompts/`, `.agents/context/`, `tasks/` - and
+  `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and
   keep each one's index current.
 - **Never write to `docs/`:** it is human-authored source material (datasheets,
   SDK exports, language references, requirements). Read and cite it; never edit,
@@ -156,8 +160,9 @@ python skills/prompt-archive/scripts/archive_prompt.py --input /path/to/prompt.t
 # Research
 python skills/deep-research/scripts/deep_research.py search "question" --preset general
 
-# Graphviz validation/rendering
-python skills/graphviz-tools/scripts/gv_render.py file.dot --validate
+# Routing validation (knowledge-graph is infrastructure; use it as a tool)
+python skills/knowledge-graph/scripts/graph_build.py
+python skills/knowledge-graph/scripts/graph_query.py route "intent"
 
 # Vendor skills (external skill sets as git submodules)
 git submodule update --init --recursive

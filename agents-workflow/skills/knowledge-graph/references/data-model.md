@@ -8,9 +8,6 @@ sources; cached at `agent-memory/.cache/graph.json`.
 | Type | Key | Source |
 |---|---|---|
 | `session` | session dir name | `agent-memory/sessions/<name>/` |
-| `context-topic` | topic dir name | `.agents/context/<topic>/` |
-| `decision` | `<topic>/<slug>` | `## `/`### ` headings in `decisions.md` |
-| `finding` | `<topic>/<slug>` | headings in `findings.md` |
 | `spec` | spec id (`R-XXX`) | `specs/*.md` (`Spec ID:` line or filename) |
 | `adr` | number | `adrs/NNNN-*.md` |
 | `doc` | relpath | `docs/**/*.md` |
@@ -21,6 +18,13 @@ sources; cached at `agent-memory/.cache/graph.json`.
 | `task` | `T-n` | `tasks/T-n.md` / `T-n` references |
 
 `issue`/`task`/`spec` nodes can be created as stubs when referenced before their file exists.
+
+The `context` corpus is **dormant**: `graph_extract.py` still scans
+`.agents/context/` for `context-topic`, `decision`, and `finding` nodes, and
+skips it silently when the directory is absent. R-SKILLS-4 removed the
+`context-management` skill, so nothing creates those directories today. The
+scanner is left working on purpose - restoring the directory needs no code
+change.
 
 ## Edge types
 

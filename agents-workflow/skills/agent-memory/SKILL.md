@@ -1,6 +1,6 @@
 ---
 name: agent-memory
-description: Persists task context and resume notes under agent-memory/sessions/. Use when starting, pivoting in, or finishing any repository task, and when resuming earlier work; supports full sessions and tiny-task stubs. Use context-management instead for durable topic knowledge that outlives a single session.
+description: Persists task context and resume notes under agent-memory/sessions/. Use when starting, pivoting in, or finishing any repository task, when resuming earlier work, and for durable topic knowledge that outlives a single session; supports full sessions and tiny-task stubs.
 compatibility: Requires Python 3.11+ (standard library only)
 license: Apache-2.0
 metadata:
@@ -37,7 +37,8 @@ Use this skill on every task.
 ## Graph linkage
 - Make sessions graph-navigable: in `context.md`/`summary.md` cite `Spec: R-XXX`, `Fixes #n`,
   and `tasks/T-n.md` explicitly, and use `[[name]]` wikilinks to related sessions/specs/skills.
-  These become typed edges in the `knowledge-graph` (session↔spec↔issue↔task↔skill).
+  These become typed edges in the bundle graph, so a spec/session/task link stays
+  navigable after the fact.
 
 ## Retrieval
 Use the cheapest tool that answers the question, in this order:
@@ -65,10 +66,11 @@ Session directories accumulate; an index nobody can read is not memory.
 - After a session is finished and its outcome is recorded in `INDEX.md`, the
   working files (`context.md`, `spec-analysis.md`, `reasoning.md`) are only worth
   keeping while their decisions are still live. Fold anything durable into
-  `context-management` (`.agents/context/<topic>/decisions.md`) and say so in
-  `summary.md` rather than leaving it stranded in a dated folder.
-- Never delete a session that a spec, issue, or PR still links to - the
-  `knowledge-graph` resolves those links.
+  `adrs/` (a decision that outlives the task) or into a topic section of a new
+  session's `context.md`, and say so in `summary.md` rather than leaving it
+  stranded in a dated folder.
+- Never delete a session that a spec, issue, or PR still links to - those links
+  are what make the history recoverable.
 - One task, one session directory. Resuming appends to the existing one; it does
   not create a second dated folder for the same task.
 

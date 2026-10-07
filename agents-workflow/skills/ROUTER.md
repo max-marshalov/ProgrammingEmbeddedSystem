@@ -38,18 +38,16 @@ protocol evidence, `software-craft` for general implementation principles, and
 | Intent | Primary skill |
 |---|---|
 | Options/tradeoffs before coding | `brainstorming` |
-| Evidence from docs/web (lightweight builtin) | `deep-research` |
-| Heavy/audited deep-research runs (16-step pipeline, persistent vault) | `hyperresearch` |
+| Evidence from docs/web | `deep-research` |
 | Write/review/index implementation specs | `spec-workflow` |
 | Architecture decision records | `adr-audit` |
 
-`hyperresearch` is a **vendor skill** (the `jordan-gibbs/hyperresearch` git
-submodule) attached under `deep-research`. It is a router that invokes 18
-pipeline-step skills (`hyperresearch-1-decompose` ... `hyperresearch-16-
-readability-audit`, plus `1-5-chapter-partition` and `14-5-cite-check`). Use the
-builtin `deep-research` for everyday evidence lookups; reach for `hyperresearch`
-for large, adversarially-audited, multi-source reports (it needs its vendored
-Python package + Claude Code to execute - see `skills/VENDOR.md`).
+`deep-research` is the single research path in this bundle. It verifies a claim
+against the source hierarchy in `deep-research/references/sources.md`, records a
+source card per finding, and handles conflicting sources inline: surface the
+contradiction, cite both, prefer the higher-trust source, and say which is
+unresolved. Escalate to `hyperresearch` only if the user asks for it by name -
+it is no longer vendored (see `skills/VENDOR.md`).
 
 ### Delivery
 | Intent | Primary skill |
@@ -62,15 +60,14 @@ Python package + Claude Code to execute - see `skills/VENDOR.md`).
 |---|---|
 | Archive every user message verbatim by local date | `prompt-archive` |
 | Session memory: record/resume task state | `agent-memory` |
-| Durable topic context in .agents/context | `context-management` |
-| Related context across corpora, intent routing, traces | `knowledge-graph` |
-| Author, validate, render, compose, or review Graphviz DOT diagrams | `graphviz-tools` |
 | Extract/read PDF, DOCX, XLSX, CSV, PPTX, ODT, images, email | `document-intelligence` |
 | Create a new technology/toolkit skill | `skill-forge` |
 
 For an unlisted language/toolkit, use `software-craft` for shared principles and
-`skill-forge` to add a specialization. `knowledge-graph` retrieves graph data;
-`graphviz-tools` owns DOT authoring, layout, validation, and rendering.
+`skill-forge` to add a specialization. `knowledge-graph` is bundle
+infrastructure rather than a routed intent: it is not a target for user
+requests, and it exists to validate this table (`graph_query.py route`) and to
+power `skill-forge register`.
 
 ## Stop Rules
 - Every user message is archived first with `prompt-archive`.
@@ -94,15 +91,14 @@ Every authored skill declares `metadata.kind`; it selects the section gate that
 |---|---|---|
 | `discipline` | Hub carrying cross-cutting knowledge, routes to branches | `project-workflow`, `software-craft` |
 | `technology` | Language/framework branch, scaffolded from the canonical template | `kotlin-best-practices`, `compiler-engineering` |
-| `process` | A procedure plus the rules that bound it | `prompt-archive`, `agent-memory`, `context-management`, `spec-workflow`, `brainstorming`, `deep-research`, `adr-audit`, `issue-workflow`, `git-workflow`, `code-review`, `refactoring`, `skill-forge` |
-| `toolkit` | Wraps an external tool or format; must declare `compatibility` | `knowledge-graph`, `graphviz-tools`, `document-intelligence` |
+| `process` | A procedure plus the rules that bound it | `prompt-archive`, `agent-memory`, `spec-workflow`, `brainstorming`, `deep-research`, `adr-audit`, `issue-workflow`, `git-workflow`, `code-review`, `refactoring`, `skill-forge` |
+| `toolkit` | Wraps an external tool or format; must declare `compatibility` | `knowledge-graph`, `document-intelligence` |
 
 ## Tool-Heavy Skills
 - `prompt-archive`: `python skills/prompt-archive/scripts/archive_prompt.py --input ...`
-- `knowledge-graph`: `python skills/knowledge-graph/scripts/graph_query.py ...` (seed/related/path/central/route)
+- `knowledge-graph` (infrastructure, not routed): `python skills/knowledge-graph/scripts/graph_query.py ...` (route/neighbors/seed/related/path/central), `graph_build.py`
 - `agent-memory`: `python skills/agent-memory/scripts/repo_search.py ...`
 - `deep-research`: `python skills/deep-research/scripts/deep_research.py ...`
 - `document-intelligence`: `pypdf`, `pdfplumber`, `python-docx`, `openpyxl`, `python-pptx`, `markitdown`/`docling`
-- `graphviz-tools`: `python skills/graphviz-tools/scripts/gv_render.py ...`
 - `git-workflow`: `git ...`, `gh ...`
 - `skill-forge`: `python skills/skill-forge/scripts/skill_forge.py ...` (check/scaffold/validate/register, `vendor ...`, `agents ...`)

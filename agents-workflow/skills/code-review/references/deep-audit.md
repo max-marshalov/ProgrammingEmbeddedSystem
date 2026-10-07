@@ -91,7 +91,7 @@ For each method, follow the *unhappy path*, not just the happy path:
 Silent error swallowing is the single most common cause of hard-to-diagnose production incidents.
 
 ### 2.4 Annotate as You Go
-While reading, create a running audit log in `.agents/context/<module>/audit-notes.md`:
+While reading, create a running audit log in the current session's `context.md`:
 - Sections already understood (summary of what they do).
 - Questions raised (behaviour that is unclear or suspicious).
 - Smells noticed (potential problems, not yet confirmed).
@@ -247,7 +247,7 @@ Based on Martin Fowler's catalogue and Refactoring Guru:
 
 ## Phase 4 — Synthesise: Produce the Audit Report
 
-After all lenses have been applied, compile findings into a structured report. Save it to `.agents/context/<module>/audit-report.md`.
+After all lenses have been applied, compile findings into a structured report. Save it to the session's `summary.md`.
 
 ### Report Structure
 

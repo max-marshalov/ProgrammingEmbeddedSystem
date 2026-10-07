@@ -1,1 +1,1 @@
-[Drop UI/UX skills](sessions/2026-10-05-drop-ui-skills/summary.md)
+[Prune skills with no intent in this repo](sessions/2026-10-07-prune-skills/summary.md)

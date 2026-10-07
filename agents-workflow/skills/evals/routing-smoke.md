@@ -67,11 +67,6 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 - Trigger: "Find ambiguity and SLL/LL performance problems in these `.g4` rules."
 - Near miss: "Configure the Kotlin compiler options." Expected: `kotlin-best-practices`.
 
-## graphviz-tools
-- Trigger: "Render this DOT dependency graph to accessible SVG."
-- Trigger: "Choose a Graphviz layout engine and reduce edge crossings."
-- Near miss: "Find related nodes in project memory." Expected: `knowledge-graph`.
-
 ## adr-audit
 - Trigger: "Why is this system split into client and server? Write it down as decision records."
 - Trigger: "Produce ADRs for the architectural decisions already in this codebase."
@@ -84,7 +79,7 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 - Trigger: "There are no tests here; get it safe to restructure."
 - Near miss: "This function returns the wrong value - fix it." Expected: `code-review` / `spec-workflow`, not `refactoring` (that is a behavior change).
 
-## context-management
+## agent-memory (absorbs topic state)
 - Trigger: "This topic spans several sessions - record the decisions and findings so far."
 - Trigger: "Pause here and leave a clean handoff for the next session on this feature."
 - Trigger: "What did we decide about the message framing on this topic?"
@@ -112,10 +107,10 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 - Trigger: "Is this dependency direction right across the whole codebase?" Expected: `software-craft`.
 - Near miss: "Should this Kotlin API expose a Flow or a suspend function?" Expected: `kotlin-best-practices`.
 
-## deep-research vs hyperresearch
+## deep-research (single research path)
 - Trigger: "What baud rate does this device use? Check the datasheet." Expected: `deep-research`.
-- Trigger: "The sources disagree about this and I need an audited report with provenance." Expected: `hyperresearch`.
-- Near miss: "What did we find out about this last week?" Expected: `agent-memory` / `knowledge-graph` retrieval, not a new research run.
+- Trigger: "The sources disagree about this - which should I trust?" Expected: `deep-research` (ranks by trust tier and reports both positions; R-SKILLS-4 removed the audited pipeline).
+- Near miss: "What did we find out about this last week?" Expected: `agent-memory` retrieval, not a new research run.
 
 ## Agent discovery (not a routing test)
 - `skill_forge.py agents status` reports every surface linked, on every machine
@@ -126,8 +121,8 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 - "Commit these changes" -> `git-workflow` only (not `issue-workflow`).
 - "Audit this module deeply" -> `code-review` (deep-audit mode), nothing else.
 - "Write a spec for this feature" -> `spec-workflow` only.
-- "Find what we decided about the USB clock last month" -> `knowledge-graph` or `agent-memory` retrieval, not `deep-research`.
-- "Record what we decided and why, permanently" -> `adr-audit` (decision) or `context-management` (topic state), not `agent-memory`.
+- "Find what we decided about the USB clock last month" -> `agent-memory` retrieval, not `deep-research`.
+- "Record what we decided and why, permanently" -> `adr-audit` (an architectural decision), not `agent-memory` (session state).
 - "Restructure without changing behavior" -> `refactoring` only (not `code-review`).
 - "Extract the table from this PDF" -> `document-intelligence` only (not `deep-research`).
 

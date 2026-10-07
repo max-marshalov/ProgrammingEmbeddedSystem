@@ -19,8 +19,8 @@ project root. Vendor submodules are registered in the root `.gitmodules`.
   it - do not ask the user to pre-create these, and do not skip them: `specs/`
   (`spec-workflow`), `adrs/` (`adr-audit`), `agent-memory/` (`agent-memory`),
   `research/` (`deep-research`), `knowledge-base/` (`deep-research`), `prompts/`
-  (`prompt-archive`), `.agents/context/` (`context-management`), `tasks/` +
-  `TASKS.md` (`project-workflow`, `issue-workflow`).
+  (`prompt-archive`), `tasks/` + `TASKS.md` (`project-workflow`,
+  `issue-workflow`).
 
 Developer-facing guide to the same layout: [README.md](README.md).
 

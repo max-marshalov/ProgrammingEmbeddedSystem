@@ -53,21 +53,22 @@ python skills/deep-research/scripts/knowledge_library.py store --topic "..." ...
 ```
 This feeds `knowledge-base/<topic>/` which the `knowledge-graph` indexes automatically.
 
-## Escalating To Hyperresearch
+## Scope
 
 This skill is the everyday tier: local knowledge base first, a handful of source
-cards, an answer. Escalate to the vendored `hyperresearch` pipeline when the
-question needs an audited report rather than an answer:
+cards, an answer. It is the **single** research path in this bundle - there is no
+vendored escalation pipeline (see `skills/VENDOR.md`; R-SKILLS-4 removed it,
+because 19 surfaces consumed 49% of the preloaded routing budget while never
+running here).
 
-| Signal | Tier |
-|---|---|
-| Bounded factual lookup, API/protocol detail, one decision | this skill |
-| Sources contradict each other and the contradiction is the question | `hyperresearch` |
-| A defended thesis, literature review, or forecast is the deliverable | `hyperresearch` |
-| The output must carry per-claim provenance and survive adversarial critique | `hyperresearch` |
+A user who asks for `hyperresearch` by name is asking for something this repo no
+longer ships. Say so once, offer this skill plus `document-intelligence` over
+`docs/vendor/`, and proceed with those rather than blocking on a vendoring
+decision.
 
-`hyperresearch` needs its vendored package installed and a research vault; see
-`skills/VENDOR.md` before starting a run. Do not escalate for cost reasons alone.
+`deep-research` is sufficient for every requirement in `docs/requirements.md`:
+protocol and register evidence comes from the datasheets and RM0090 in
+`docs/vendor/`, which `document-intelligence` reads directly.
 
 ## Handling Conflicting Sources
 

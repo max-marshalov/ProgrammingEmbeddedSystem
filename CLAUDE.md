@@ -10,7 +10,7 @@ Two rules that apply to every turn, before anything else:
   editing the file.
 - **Create the generated layer yourself** when the work needs it: `specs/`,
   `adrs/`, `agent-memory/`, `research/`, `knowledge-base/`, `prompts/`,
-  `.agents/context/`, `tasks/`. Do not ask the user to pre-create them.
+  `tasks/`. Do not ask the user to pre-create them.
 
 Skills are surfaced into `.claude/skills/` by
 `python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link`.

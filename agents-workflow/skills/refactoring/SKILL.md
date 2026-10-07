@@ -26,7 +26,7 @@ Use when improving structure/maintainability with no behavior change.
 
 ## Minimal Workflow
 1. Diagnose smells and target area.
-2. Create plan in `.agents/context/<topic>/refactoring-plan.md`.
+2. Create the plan in the current session's `context.md` (`agent-memory`).
 3. Build safety net:
 - characterization tests for current behavior
 - at least one integration/smoke path

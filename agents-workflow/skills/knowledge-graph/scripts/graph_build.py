@@ -81,7 +81,7 @@ def emit_router(g: Graph) -> str:
         "and regenerate.",
         "",
         "## Baseline",
-        "Always include `agent-memory` + `context-management`.",
+        "Always include `agent-memory`.",
         "",
         "## Primary Intent -> Skill",
         "| Intent | Primary skill |",

@@ -61,41 +61,11 @@ The table below is the machine-readable manifest: `skill_forge.py vendor` and
 `dir` (`<root>/<name>/SKILL.md`) or `flat` (`<root>/<name>.md`). Skill names are
 auto-discovered, so an upstream add needs no edit here.
 
+No vendors are currently registered. To add one: `git submodule add <url>
+vendor/<name>`, add its row to the table below, then `vendor link`.
+
 | Submodule path | Upstream | Commit | Tree parent | Skills root | Layout |
 |---|---|---|---|---|---|
-| `vendor/hyperresearch` | https://github.com/jordan-gibbs/hyperresearch.git | `d3011f2` | `deep-research` | `src/hyperresearch/skills` | `flat` |
-
-## hyperresearch - "Agent-driven deep research harness"
-
-A tier-adaptive 16-step deep-research pipeline (`light` / `full` /
-`dissertation`) that turns one prompt into an adversarially-audited report with
-full source provenance, backed by a persistent searchable vault (Jordan Gibbs).
-Attached under `deep-research` as a *heavy, audited* alternative to this repo's
-lightweight builtin `deep-research` skill. The entry skill `hyperresearch` is a
-**router**; the other 18 are its pipeline steps.
-
-| Skill | Role |
-|---|---|
-| `hyperresearch` | Entry/router: classifies tier, then invokes each step in order |
-| `hyperresearch-1-decompose` ... `hyperresearch-16-readability-audit` | The 16 pipeline steps (width sweep, loci analysis, depth investigation, triple draft, synthesize, critics, patcher, cite-check, polish, readability audit, ...) plus `1-5-chapter-partition` (dissertation) and `14-5-cite-check` |
-
-> **Template caveat:** the surfaced files are the package's *templates*, not
-> rendered skills. Nine of them still contain scale-profile placeholders such as
-> `<< p.source_target >>` / `<< p.time_estimate >>`, which the upstream
-> `hyperresearch install` / `hyperresearch profile use <gear>` renders into a
-> vault's own `.claude/skills/`. An agent reading a surfaced step therefore sees
-> the procedure correctly but sees placeholders where the source/word/time budgets
-> should be - substitute the numbers from the chosen gear, or run `install` into
-> the project to get rendered copies.
-
-> **Functional caveat:** the hyperresearch skills are *procedures* that drive the
-> `hyperresearch` CLI and a roster of Claude Code subagents against a research
-> vault. To actually
-> *run* the pipeline you must install the vendored package
-> (`pip install -e vendor/hyperresearch` into the target project) and run it via
-> Claude Code. Surfacing them here makes them **indexed and routable** (and lets
-> an agent read any step's procedure); it does not by itself execute a research
-> run. For everyday evidence lookups, prefer the builtin `deep-research`.
 
 ## Commands
 

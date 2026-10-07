@@ -47,8 +47,8 @@ changeable inside a single class without ripple effect.
    [the deep-audit reference](../code-review/references/deep-audit.md), and keep a
    decision backlog as you read. For each candidate ask: was this a conscious
    choice or an accident (both can be worth recording), what was the implicit
-   rejected alternative, and what now depends on it? Save the backlog to
-   `.agents/context/<project>/adr-backlog.md` before writing any ADR.
+   rejected alternative, and what now depends on it? Keep the backlog in the
+   current session's `context.md` (`agent-memory`) before writing any ADR.
 2. **Prioritise.** High = affects every module or every developer; medium = one
    subsystem or one important non-functional quality; low = well-contained but
    worth the context. Write highest impact first.

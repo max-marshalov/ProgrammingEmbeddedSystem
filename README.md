@@ -15,17 +15,14 @@
 git clone git@github.com:max-marshalov/ProgrammingEmbeddedSystem.git
 cd ProgrammingEmbeddedSystem
 
-# 1. подтянуть сабмодули (вендорные скиллы и SDK_cLAB)
+# 1. подтянуть сабмодуль SDK_cLAB
 git submodule update --init --recursive
 
 # 2. скачать настоящие PDF, а не их LFS-указатели
 git lfs install
 git lfs pull
 
-# 3. разложить вендорные скиллы в общий каталог skills/
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor link
-
-# 4. сделать скиллы видимыми для агентов
+# 3. сделать скиллы видимыми для агентов
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
 ```
 
@@ -33,13 +30,12 @@ python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
 
 ```bash
 python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents status
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor status
 git lfs ls-files | wc -l # ожидается 14
 ```
 
-Шаги 3 и 4 делают локальные симлинки — они в `.gitignore` и в репозиторий не
-попадают. Их надо повторять на каждой новой машине и после каждого обновления
-сабмодулей. Это не разовая настройка проекта, это настройка твоей копии.
+Шаг 3 делает локальные симлинки — они в `.gitignore` и в репозиторий не
+попадают. Его надо повторять на каждой новой машине. Это не разовая настройка
+проекта, это настройка твоей копии.
 
 ---
 
@@ -73,10 +69,9 @@ SDK, даташиты, ТЗ от заказчика. Это вход, а не в
 | `specs/` | планы изменений: задача, цели, не-цели, риски, критерии приёмки. Плюс индекс `spec.md` | `spec-workflow` |
 | `adrs/` | Architecture Decision Records — почему система устроена именно так | `adr-audit` |
 | `agent-memory/` | состояние сессий: контекст, выводы, итоги. Отсюда агент восстанавливается после перерыва | `agent-memory` |
-| `research/` | прогоны ресёрча и итоговые отчёты с источниками | `deep-research`, `hyperresearch` |
+| `research/` | прогоны ресёрча и итоговые отчёты с источниками | `deep-research` |
 | `knowledge-base/` | накопленная база фактов с карточками источников — её проверяют **до** похода в интернет | `deep-research` |
 | `prompts/` | дословный архив запросов пользователя, по дням | `prompt-archive` |
-| `.agents/context/` | долгоживущий контекст по темам: решения, находки, прогресс | `context-management` |
 | `tasks/`, `TASKS.md` | брифы задач и реестр задач | `project-workflow`, `issue-workflow` |
 
 Человеку в эти папки писать можно, но обычно не нужно — правь через агента,
@@ -160,9 +155,11 @@ Agent Skills (длина описания, символы в имени, раз�
 и раскладываем симлинками. Так апстрим остаётся апстримом, а diff не забивается
 чужим кодом.
 
-Сейчас подключён один:
-
-- `vendor/hyperresearch` — тяжёлый 16-шаговый пайплайн ресёрча (ветка под `deep-research`)
+Сейчас вендоров нет: набор `vendor/hyperresearch` вынесен в
+[`specs/2026-10-07-prune-skills.md`](specs/2026-10-07-prune-skills.md)
+(R-SKILLS-4) — он занимал 49% предзагружаемого бюджета роутинга, а в этом
+репозитории ни разу не запускался. Механика на месте, если понадобится снова.
+`docs/vendor/SDK_cLAB` — сабмодуль, но это исходники, а не вендор скиллов.
 
 ### Поставить у себя
 
@@ -181,10 +178,10 @@ python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor link
 ```bash
 cd agents-workflow
 python3 skills/skill-forge/scripts/skill_forge.py vendor unlink
-cd vendor/hyperresearch && git checkout <новая-ревизия> && cd ../..
+cd vendor/<имя> && git checkout <новая-ревизия> && cd ../..
 # обновить строку с коммитом в skills/VENDOR.md
 python3 skills/skill-forge/scripts/skill_forge.py vendor link
-cd .. && git add agents-workflow/vendor/hyperresearch agents-workflow/skills/VENDOR.md
+cd .. && git add agents-workflow/vendor/<имя> agents-workflow/skills/VENDOR.md
 ```
 
 Порядок важен: `unlink` до смены ревизии, `link` после. Иначе останутся
@@ -200,13 +197,10 @@ cd .. && git add agents-workflow/vendor/hyperresearch agents-workflow/skills/VEN
 Таблица в `VENDOR.md` — не документация ради документации, её парсят скрипты.
 Забудешь строку — скиллы не подхватятся.
 
-### Про hyperresearch отдельно
-
-Разложенные файлы шагов — это **шаблоны** пакета, а не готовые скиллы: в девяти
-из них остались плейсхолдеры вида `<< p.source_target >>`, которые апстримный
-`hyperresearch install` подставляет при установке в свой vault. Процедуру по ним
-читать можно, а числовые бюджеты — нет, их надо брать из выбранного профиля.
-Для обычных проверок фактов бери встроенный `deep-research`, он дешевле.
+Осторожно с пакетами, которые отдают шаблоны: если в разложенных файлах
+остались плейсхолдеры вида `<< p.source_target >>`, их подставляет только
+`install` самого пакета, и до этого агент читает заглушки, а не процедуру.
+Проверяй это до подключения, а не после.
 
 ---
 
@@ -253,7 +247,7 @@ git lfs fsck                           # объекты целые
 - каждый твой запрос дословно ложится в `prompts/<дата>.md` — это архив, а не лог;
 - для непустячной задачи агент заведёт сессию в `agent-memory/` и спеку в `specs/`;
 - перед походом в интернет он обязан проверить `knowledge-base/`;
-- решения, которые переживут задачу, уезжают в `.agents/context/` или в `adrs/`.
+- решения, которые переживут задачу, уезжают в `adrs/` или в контекст сессии.
 
 Если агент полез в `docs/` — останови его. Это единственная папка, где его
 правки считаются ошибкой по определению.

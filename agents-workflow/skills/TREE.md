@@ -31,8 +31,6 @@ project-workflow ............ ROOT hub: app lifecycle, living docs, code orienta
 │   ├─ spec-workflow .......... write/review/index specs
 │   ├─ brainstorming .......... options before coding
 │   ├─ deep-research .......... evidence + source cards
-│   │   └─ [vendor] hyperresearch ... 16-step audited deep-research harness (submodule; flat)
-│   │      └─ hyperresearch (router) + 18 step skills (hyperresearch-1..16, +1-5, +14-5)
 │   └─ adr-audit .............. architecture decision records
 │
 ├─ delivery (group)
@@ -42,12 +40,14 @@ project-workflow ............ ROOT hub: app lifecycle, living docs, code orienta
 └─ process & knowledge (group, baseline / always available)
     ├─ prompt-archive ......... verbatim daily user-message archive (always)
     ├─ agent-memory ........... session state
-    ├─ context-management ..... durable topic context
-    ├─ knowledge-graph ........ typed graph over all corpora
-    ├─ graphviz-tools ......... DOT authoring, layout, validation, rendering
     ├─ document-intelligence .. extract data from documents
     └─ skill-forge ............ create & register a missing skill (grow the tree)
 ```
+
+`knowledge-graph` is **not** in the tree: it is bundle infrastructure, not a
+routed intent. It builds and queries the graph that encodes this tree, and
+`graph_query.py route` is the executable check that every row above resolves to a
+present `SKILL.md`. Use it as a tool; do not route user requests to it.
 
 **Hub vs group:** `[hub]` skills have a real SKILL.md with inheritable
 cross-cutting content (a branch reads the hub, then adds specifics). A *group* is
