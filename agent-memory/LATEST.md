@@ -1,1 +1,1 @@
-[Prune skills with no intent in this repo](sessions/2026-10-07-prune-skills/summary.md)
+[Fix the ITMO CLAB contract](sessions/2026-10-12-clab-contract/summary.md)
