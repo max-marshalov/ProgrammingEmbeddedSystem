@@ -24,6 +24,13 @@ project root. Vendor submodules are registered in the root `.gitmodules`.
 
 Developer-facing guide to the same layout: [README.md](README.md).
 
+`experiments/` holds runnable experiments whose point is to answer a
+question on the hardware or in the service, not to ship. Each one is
+self-contained: its own build, its own tools, and a document recording
+what was verified and how. `experiments/clab-probe/` is the prototype of
+the compiler runtime and the measured contract of the ITMO CLAB loading
+service; see [R-RUNTIME-1](specs/2026-10-12-clab-contract.md).
+
 Initialize from the project root:
 
 ```bash
