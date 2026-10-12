@@ -149,7 +149,7 @@ Neither is explained and neither affects the trace.
 |---|---|---|
 | Image window | 76 KB at `0x2000D000` | QEMU |
 | Image actually used | about 1.7 KB | QEMU |
-| Trace capacity | **2557 records** (20460 bytes / 8) | Stand |
+| Trace capacity | **2557 records** (20460 bytes / 8) | QEMU; the stand's acceptance boundary is not checked |
 | Loaded file size | exactly `__image_end - __image_start` | Stand |
 
 Trace capacity was measured by requesting 3000 records: 2557 were
