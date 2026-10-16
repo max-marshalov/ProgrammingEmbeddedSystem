@@ -4,8 +4,8 @@
 
 The bundle carries 38 surfaces: 19 authored plus 19 vendored `hyperresearch`
 steps. Measured against the project this repo actually is — a Kotlin + ANTLR4
-compiler (R19) emitting LLVM IR (R20) to `.bin` with DWARF (R22) across three
-profiles `flash`/`clab`/`qemu` (R21) — most of that metadata is spent on intents
+compiler emitting LLVM IR to `.bin` with DWARF across three profiles
+`flash`/`clab`/`qemu` — most of that metadata is spent on intents
 that do not exist here.
 
 Three findings drive the change:
@@ -24,7 +24,7 @@ Three findings drive the change:
    `.agents/context/` have never been created. Every session in `agent-memory/`
    and every spec in `specs/` concerns bundle maintenance. No compiler source
    exists (no `.kt`, `.g4`, `.c`). The bundle was tuned for its own upkeep
-   rather than for R13-R22.
+   rather than for the compiler work.
 
 Precedent: R-SKILLS-3 removed `ui-design` and `vendor/emilkowalski-skills` for
 the same reason — preloaded metadata with no matching intent in this repo.
@@ -109,7 +109,7 @@ Demote, do not delete:
   `AUTHORING.md` hub-edge workflow, `spec-workflow`'s drift check, and the
   `evals/` routing proxy. It is infrastructure, not an intent.
 - **Drop `adr-audit`.** Rejected: the decisions it captures are exactly the ones
-  this project is about to make (R18, R20, R22, R21).
+  this project is about to make.
 - **Keep only the 10 placeholder-free vendor files.** Rejected: the placeholders
   are upstream's rendering contract, and the flat layout cannot express partial
   vendoring. Either the pipeline is renderable or the step files are noise.
@@ -145,11 +145,12 @@ Demote, do not delete:
 - Kotlin, compiler-engineering, document-intelligence, deep-research,
   software-craft, spec-workflow, brainstorming, code-review, refactoring,
   agent-memory, skill-forge, project-workflow, adr-audit and git-workflow all
-  stay: each maps onto R13-R22, onto `docs/vendor/`, or onto bundle upkeep.
+  stay: each maps onto the compiler work, onto `docs/vendor/`, or onto bundle
+  upkeep.
 - `adr-audit` is retained **despite** `adrs/` never having been created. It is
   kept because the decisions it captures are the ones this project is about to
-  make: the module system (R18), the LLVM IR and DWARF emission strategy
-  (R20, R22), and the three build profiles (R21). Recorded here so a later
+  make: the module system, the LLVM IR and DWARF emission strategy,
+  and the three build profiles. Recorded here so a later
   pass does not re-open it on the same `adrs/` evidence.
 - Dropping `graphviz-tools` orphans the `--dot` flags on `graph_query.py` and
   `graph_build.py`. Accepted: they still emit valid DOT, and the plain-text
@@ -180,8 +181,8 @@ Demote, do not delete:
 - No `graphviz-tools` or `context-management` `SKILL.md` exists.
 - `adr-audit` remains registered, routable, and validated.
 - Every remaining router, tree and hub target resolves to a present `SKILL.md`.
-- The retained skills cover R13-R22; the routing table in `ROUTER.md` carries a
-  row naming the absence of a firmware/embedded skill, as it does now.
+- The retained skills cover the compiler work; the routing table in `ROUTER.md`
+  carries a row naming the absence of a firmware/embedded skill, as it does now.
 - Re-adding any removed authored skill needs only `skill-forge`. Re-adding
   `hyperresearch` additionally needs the submodule command, and its step files
   are only readable as procedures once upstream `hyperresearch install` has

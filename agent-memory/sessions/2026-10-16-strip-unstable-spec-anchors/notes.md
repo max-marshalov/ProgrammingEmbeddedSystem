@@ -20,10 +20,14 @@ pointwise.
   without a lookup: e.g. `требование §6.2 спецификации языка` → the handler
   rule itself; `требование N1` → `бюджет профиля`; `а R19–R21` → `а конвейер
   сборки`.
-- Scope: `experiments/clab-probe/` (18 anchors, 8 files) + live `adrs/0001`,
-  `adrs/0003`, `tasks/T-2.md`, `tasks/T-3.md`. Left untouched, by decision:
-  historical `specs/2026-10-05`, `2026-10-07`, `2026-10-12` and
-  `agent-memory/sessions/*` (they record what was cited at the time), and
+- Scope, phase 1: `experiments/clab-probe/` (18 anchors, 8 files) + live
+  `adrs/0001`, `adrs/0003`, `tasks/T-2.md`, `tasks/T-3.md`.
+- Scope, phase 2 (follow-up, same day): the three specs that carried anchors —
+  `specs/2026-10-05-drop-ui-skills.md`, `specs/2026-10-07-prune-skills.md`,
+  `specs/2026-10-12-clab-contract.md` — plus a `specs/spec.md` changelog line.
+  Evidence that anchors rot: `2026-10-05` tagged Kotlin+ANTLR4 as `R13`, but
+  `docs/requirements.md` now numbers R13 "встроенные функции".
+- Left untouched, by decision: `agent-memory/sessions/*` historical records and
   `docs/` (human-only source, defines the numbers).
 - `experiments/clab-probe/HYPOTHESES.md` left as is: it says "требование"
   without a number.
@@ -36,5 +40,12 @@ pointwise.
 - `make help` renders the updated labels.
 - `git status --short docs/` → clean; no file under `docs/` changed.
 - No behavioral change: comments and `echo` strings only.
+
+## Phase 2 outcome (specs/)
+
+- `rg '§[0-9]|\bR[0-9]{1,2}\b|\bN[12]\b' specs/` → empty.
+- `specs/spec.md` carries the 2026-10-16 changelog entry in the same change.
+- `agent-memory/sessions/*` keep their R-ids by decision (historical record).
+- Still no behavior change.
 
 Related: R-RUNTIME-1, `[[2026-10-12-clab-contract]]`.
