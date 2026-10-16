@@ -15,8 +15,8 @@ message. A program that never signals at all produces no result and the
 message `Ошибка загрузки прошивки в ОЗУ SDK-1.1M #1, LoaderGeneric.waitInfo() Timeout`.
 
 The second case is not hypothetical. The language's `@trap` raises a
-debug exception, and R16 specifies that `@trap` writes an error code and
-calls `BKPT`. An invalid access (R14) must stop execution too, without
+debug exception: it writes an error code and
+calls `BKPT`. An invalid access must stop execution too, without
 `BKPT`. Both land in the runtime's own fault handler.
 
 Measured on the stand: a probe that hits `BKPT`, records the cause, and

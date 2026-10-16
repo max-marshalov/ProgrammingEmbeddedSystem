@@ -5,3 +5,4 @@
 [2026-10-05: Drop UI/UX skills](2026-10-05-drop-ui-skills/summary.md)
 [2026-10-07: Prune skills with no intent in this repo](2026-10-07-prune-skills/summary.md)
 [2026-10-12: Fix the ITMO CLAB contract](2026-10-12-clab-contract/summary.md)
+[2026-10-16: Strip unstable spec anchors](2026-10-16-strip-unstable-spec-anchors/notes.md)

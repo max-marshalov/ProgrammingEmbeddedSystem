@@ -155,7 +155,7 @@ $(BIN): $(ELF)
 size: $(ELF)
 	@$(SIZE) $(ELF)
 
-# DWARF должен содержать номера строк — это проверка R22
+# DWARF должен содержать номера строк
 $(BUILD)/dwarfdump.txt: $(ELF)
 	$(DWARFDUMP) --debug-line $(ELF) > $@
 
@@ -253,7 +253,7 @@ help:
 	@echo "  make all-probes         собрать все пробы"
 	@echo "  make run-all           прогнать все пробы в QEMU"
 	@echo "  make size               размеры секций"
-	@echo "  make check              проверка DWARF (требование R22)"
+	@echo "  make check              проверка DWARF"
 	@echo ""
 	@echo "Пробы: $(PROBE_NAMES)"
 	@echo "Флажки: EXTRA='-DSTOP_VARIANT=3' | '-DFAULT_STOP=1' | '-DFILL_N=2500'"

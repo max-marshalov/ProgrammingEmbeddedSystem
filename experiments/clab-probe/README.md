@@ -103,11 +103,11 @@ ld/     clab.ld · qemu.ld · flash.ld   различаются только р�
 src/
   startup.c        Reset_Handler: SP, .data, .bss, VTOR
   startup_vectors.S таблица векторов
-  handlers.c       обработчики исключений, гасят признак (§6.2)
+  handlers.c       обработчики исключений, гасят признак
   trace.c          порт эталонной записи трассы
   crc32.c          CRC в соглашении SDK_cLAB
   board.c          DWT, SysTick, VTOR, сброс
-  led.c delay.c print.c   прототипы stdlib (R15)
+  led.c delay.c print.c   прототипы базовой библиотеки
   crt0.c           memcpy/memset без libc
   main.c           каркас: Init -> Start -> тело -> останов
 probes/  семь заголовков, по одному на пробу
@@ -138,7 +138,7 @@ tools/
   FPU есть, и без `-mfpu`/`-mfloat-abi=hard` ABI рантайма не
   совпадёт с железом;
 - clang 23 выдаёт DWARF 5; gdb 18 его читает, но `-gdwarf-4` задан
-  явно — требование R22 проверяется через `llvm-dwarfdump`.
+  явно — DWARF проверяется через `llvm-dwarfdump`.
 
 Проверка DWARF: `make check PROBE=01`.
 
@@ -175,4 +175,4 @@ CCM, flash, SRAM — работает.
 
 В исходниках — на русском, с объяснением неочевидного: почему
 такой-то порядок инициализации, какой бит где нельзя забыть,
-какая ошибка и как она выглядела. Требование N2.
+какая ошибка и как она выглядела.

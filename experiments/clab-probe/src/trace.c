@@ -19,7 +19,7 @@
 #include "crc32.h"
 
 /* Указатели в CCM. Адреса абсолютные — так же, как в эталоне.
- * Наличие этих адресов в памяти проверяет §10.3 спецификации. */
+ * Те же адреса приводит пример встроенного доступа к памяти. */
 static traceinfo_t *const TI = (traceinfo_t *)TRACEINFO_ADDR;
 static tracelog_t *const TL = (tracelog_t *)TRACELOG_ADDR;
 static uint32_t *const CRC32_SLOT = (uint32_t *)TRACECRC_ADDR;

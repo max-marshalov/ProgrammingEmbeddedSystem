@@ -1,1 +1,1 @@
-[Fix the ITMO CLAB contract](sessions/2026-10-12-clab-contract/summary.md)
+[Strip unstable spec anchors](sessions/2026-10-16-strip-unstable-spec-anchors/notes.md)

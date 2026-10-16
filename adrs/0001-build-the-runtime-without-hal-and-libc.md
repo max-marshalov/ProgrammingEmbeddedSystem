@@ -12,7 +12,7 @@ The only third-party source available for the target is
 Discovery: STM32 HAL, newlib, a CubeMX-generated startup script and
 scatter file, and a Makefile that drives `arm-none-eabi-gcc`.
 
-Two constraints pull in opposite directions. R20 pins the backend to
+Two constraints pull in opposite directions. The backend is pinned to
 LLVM tooling, which means `ld.lld` and `clang`. The HAL project assumes
 `arm-none-eabi-gcc` and the ARM vendor startup assembly. Something has
 to give, and the choice decides whether the runtime is a port of
@@ -68,7 +68,7 @@ compiler exists rather than at integration time.
 
 * The `clab` and `qemu` profiles share the same trace, checksum and
   startup sources; only the link script origin differs.
-* Comments are written in Russian throughout, per N2.
+* Comments are written in Russian throughout, as the project requires.
 
 ## Alternatives Rejected
 

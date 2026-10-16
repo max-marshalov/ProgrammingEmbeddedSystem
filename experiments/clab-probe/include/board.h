@@ -103,7 +103,7 @@
  *     ... 14 -> LED2, ... 15 -> LED3
  */
 #define GPIOD_BASE 0x40020C00u
-/* Ровно этот адрес фигурирует в примере §10.3 спецификации языка. */
+/* Тот же адрес фигурирует в примере встроенного доступа к памяти. */
 #define GPIOD_MODER (*(volatile uint32_t *)(GPIOD_BASE + 0x00u))
 #define GPIOD_OTYPER (*(volatile uint32_t *)(GPIOD_BASE + 0x04u))
 #define GPIOD_OSPEEDR (*(volatile uint32_t *)(GPIOD_BASE + 0x08u))
@@ -131,14 +131,14 @@
 void board_init(void);
 
 /* Отключение прерываний процессора. Не вложится: @irq_enable внутри
- * @irq_disable разрешает прерывания (docs/language_spec.md §10.4). */
+ * @irq_disable разрешает прерывания (docs/language_spec.md). */
 void board_irq_disable(void);
 void board_irq_enable(void);
 
 /* VECTRESET: маска 0x05FA обязательна, без неё запись игнорируется. */
 void board_system_reset(void);
 
-/* Гасит признак активного исключения (§6.2 спецификации). */
+/* Гасит признак активного исключения. */
 void board_clear_fault_flags(void);
 
 /* Счётчик циклов DWT. Читается каждый раз заново и не кэшируется. */
@@ -181,7 +181,7 @@ uint32_t board_systick_period(uint32_t reload, int ticks_irq);
  * Границы образа, заданные скриптом линковки.
  *
  * Размер образа нужен пробам 04 и 07, чтобы сверить его с запасом
- * в области загрузки (требование N1). Считать его снаружи файла
+ * в области загрузки (бюджет профиля). Считать его снаружи файла
  * неудобно: загрузчик получает ровно эти байты, а .bss в образ
  * не входит вовсе и в .bin не попадает.
  *
