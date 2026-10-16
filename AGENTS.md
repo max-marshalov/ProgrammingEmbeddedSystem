@@ -12,9 +12,11 @@ project root. Vendor submodules are registered in the root `.gitmodules`.
 
 - **`docs/` is human-authored input. The agent MUST NOT write to it** - no edits,
   no reformatting, no additions, no deletions, no "cleanup". Read it and cite it
-  (file + page/section); if a document looks wrong, say so in the response or in
-  `specs/`, and leave the file untouched. It is the primary source: once a model
-  writes into it, nobody can tell the original from a hallucination.
+  by file; a section or clause number may be cited only for a document marked
+  stable. `language_spec.md`, `stdlib_spec.md` and `requirements.md` are not yet
+  stable, so cite them as a whole. If a document looks wrong, say so in the
+  response or in `specs/`, and leave the file untouched. It is the primary source:
+  once a model writes into it, nobody can tell the original from a hallucination.
 - **The agent owns the generated layer and MUST create it** as the work requires
   it - do not ask the user to pre-create these, and do not skip them: `specs/`
   (`spec-workflow`), `adrs/` (`adr-audit`), `agent-memory/` (`agent-memory`),

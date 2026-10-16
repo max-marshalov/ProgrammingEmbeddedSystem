@@ -48,4 +48,16 @@ pointwise.
 - `agent-memory/sessions/*` keep their R-ids by decision (historical record).
 - Still no behavior change.
 
+## Phase 3 — contract (citation rule)
+
+- The human author added an inline "не стабилизирована" banner to
+  `docs/language_spec.md`, `docs/stdlib_spec.md` and `docs/requirements.md`.
+  The agent did not touch `docs/` (human-only territory).
+- Agent contract updated to match: `AGENTS.md`, `README.md` and
+  `agents-workflow/AGENTS.md` now say cite `docs/` **by file**; a section or
+  clause number is cited only for a document marked stable, and the three
+  unstable docs are cited as a whole.
+- Rationale: the contract previously *instructed* pointwise citation
+  ("file + page/section"), so a banner in `docs/` alone would contradict it.
+
 Related: R-RUNTIME-1, `[[2026-10-12-clab-contract]]`.

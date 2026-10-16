@@ -138,9 +138,11 @@ Every PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log: tasks/T-<n>.md` - 
   `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and
   keep each one's index current.
 - **Never write to `docs/`:** it is human-authored source material (datasheets,
-  SDK exports, language references, requirements). Read and cite it; never edit,
-  reformat, extend, or delete a file there. Report suspected errors in the
-  response or in `specs/` instead.
+  SDK exports, language references, requirements). Read and cite it by file; a
+  section or clause number may be cited only for a document marked stable -
+  `language_spec.md`, `stdlib_spec.md` and `requirements.md` are not yet stable.
+  Never edit, reformat, extend, or delete a file there. Report suspected errors in
+  the response or in `specs/` instead.
 - **Ask first:** schema/API contract changes; new dependencies; force-push;
   anything affecting shared state.
 - **Never:** commit secrets; hard reset or discard without explicit request;
