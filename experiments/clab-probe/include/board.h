@@ -130,8 +130,9 @@
 /* Ставит VTOR, включает DWT и SysTick. Вызывается из стартапа. */
 void board_init(void);
 
-/* Отключение прерываний процессора. Не вложится: @irq_enable внутри
- * @irq_disable разрешает прерывания (docs/language_spec.md). */
+/* Отключение прерываний процессора. В языке критическая секция
+ * строится через @irq_save/@irq_restore: сохранить состояние,
+ * запретить, затем восстановить (docs/language_spec.md). */
 void board_irq_disable(void);
 void board_irq_enable(void);
 

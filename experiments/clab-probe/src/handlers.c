@@ -147,7 +147,7 @@ void UsageFault_Handler(void)
 
 void SVC_Handler(void)
 {
-    /* Не используется: нет ни @irq_disable, ни software-прерываний. */
+    /* Не используется: программных прерываний в языке нет. */
 }
 
 void DebugMon_Handler(void)
