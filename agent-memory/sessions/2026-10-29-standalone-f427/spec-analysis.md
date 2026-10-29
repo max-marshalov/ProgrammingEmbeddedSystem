@@ -8,7 +8,7 @@ repository's generated layer.
 
 ## Chosen scope
 
-**One experiment, six probes.** The board is the scarce resource; one
+**One experiment, seven probes.** The board is the scarce resource; one
 image answers several questions. The probes share startup, clock, UART,
 trace and fault code, and each adds one question.
 
@@ -49,8 +49,11 @@ are cheaper to audit than an `#ifdef` superset.
 
 ## Result against the criteria
 
-All criteria met except the explicit no-debugger BKPT check (HW11) and
-the physical button (HW10); both are now tasks T-9 and T-10. The
+All criteria are met. T-9 closed the no-debugger trap path: BKPT
+escalates with `HFSR.DEBUGEVT=0x80000000`, not `FORCED`, while the code
+stays in `luch_error_code`/`R0`; a genuine BusFault remains code 0.
+T-10 closed the button: PC15 is active low, four presses gave eight
+clean EXTI edges, and the board's RC network removes bounce. The
 "invalid address" criterion produced a negative result: arbitrary
 unmapped reads do not fault, so R17 needs a range check or MPU. That
 negative is recorded in the KB card and the spec rather than smoothed
@@ -58,8 +61,9 @@ over.
 
 ## Open questions
 
-- Does BKPT without a debugger set `HFSR.FORCED` on this board?
-- Does the physical button need a debounce interval, and which one?
+- Can the cLab `HFSR.FORCED` claim be reproduced with the service, or
+  was it an artifact of that loader path? The runtime does not depend
+  on it.
 - Is 180 MHz worth the overdrive sequence?
 - Can the second flash bank hold code, not just a pattern?
 - What is the actual RDP level?

@@ -76,6 +76,29 @@ rather than hidden in a retry loop.
 implemented as "any unmapped read faults"; it needs an explicit range
 check or MPU. The probe now uses `0x08200000` for the fault test.
 
+## The detached trap path
+
+A plain NRST does not clear `DHCSR.C_DEBUGEN`, so after a reset the
+core still stops at BKPT instead of escalating. The workaround is to
+halt, write `DHCSR=0xA05F0000` (clear `C_DEBUGEN`/`C_HALT`, resume),
+and detach. The measured escalation sets `HFSR.DEBUGEVT=0x80000000`,
+not the expected `FORCED=0x40000000`; `CFSR=0`, code remains 20. This
+makes the HFSR bit an environment detail, not a contract: R16 is
+satisfied by the code in `R0`/`luch_error_code` and the BKPT itself.
+A genuine BusFault at `0x08200000` stays `FAULT BUSFAULT code=0`, so
+the discriminator works in both directions.
+
+## The button is already debounced
+
+The schematic has R11 = 3 kΩ pull-up, R12 = 330 Ω series and C7 =
+0.1 µF. With the switch closed the time constant is about 30 µs; open
+it is about 333 µs. The EXTI ISR sees clean edges: four presses (three
+short, one 2.823 s hold) produced exactly eight edges, no bounce. A
+software debounce is therefore not required on this board, but 10–20 ms
+is the portable default for boards without the RC network. The ISR
+records only `DWT_CYCCNT` and the pin level; printing stays in the main
+path.
+
 ## What was deliberately not done
 
 - No option-byte writes or RDP changes.

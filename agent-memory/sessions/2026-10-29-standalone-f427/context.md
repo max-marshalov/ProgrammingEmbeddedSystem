@@ -15,14 +15,15 @@ the bench is an F427, and the user made it the primary target.
 
 `experiments/sdk11m-probe`, a self-contained C project built with
 `clang` → `ld.lld` → `llvm-objcopy`, with its own linker scripts,
-OpenOCD config and host tools. Six probes, one upload each:
+OpenOCD config and host tools. Seven probes, one upload each:
 
 - `00_identity` — DEV_ID, flash size, UID, RCC, SRAM1/2/3, CCM;
 - `01_clock_ab` — HSI 16 vs HSE 25 → PLL 168, workload, delay, UART;
 - `02_trap` — `__luch_trap(20)`, BKPT;
 - `03_badaddr` — which addresses actually fault;
 - `04_unaligned` — `u32` at `0x20000001`;
-- `05_irq_sw` — PC15/EXTI15 → NVIC IRQ40.
+- `05_irq_sw` — PC15/EXTI15 → NVIC IRQ40;
+- `06_button` — physical PC15, both edges, DWT timestamps, bounce.
 
 The first read-only step dumped the factory 2 MB flash and identity.
 The user allowed replacing the factory firmware; option bytes were never
@@ -50,6 +51,9 @@ written.
   `847828ff99d899072a8c0e66bd7b53152edb39003f6ea6a0be0590fb9b60fbc5`,
   backup at `/tmp/opencode/sdk11m-backup/`.
 - OpenOCD 0.12.0; stable at 500 kHz, not at 2 or 1 MHz.
+- Button PC15 is on the side panel next to the LEDs; active low, with
+  an RC network (3 kΩ / 330 Ω / 0.1 µF) that removes bounce.
+- Current flash image after the session: `00_identity` (3500 bytes).
 
 ## Constraints
 

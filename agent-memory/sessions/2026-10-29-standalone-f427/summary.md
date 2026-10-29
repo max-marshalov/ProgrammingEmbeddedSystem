@@ -9,9 +9,9 @@ faults — all without cLab, HAL or libc.
 
 **Landed**
 
-- `experiments/sdk11m-probe/` — six probes, startup, clock A/B, UART6,
-  trace, faults, linker scripts, OpenOCD config, host tools, README and
-  HYPOTHESES.
+- `experiments/sdk11m-probe/` — seven probes, startup, clock A/B, UART6,
+  trace, faults, physical button, linker scripts, OpenOCD config, host
+  tools, README and HYPOTHESES.
 - `specs/2026-10-29-standalone-f427.md` (R-RUNTIME-2) plus index row.
 - `knowledge-base/sdk11m-f427-stand.md` plus index row; corrected the
   old cLab CRC table (per-byte XOR, no final XOR).
@@ -38,9 +38,11 @@ the vendor submodule.
 | Flash image | 3500 bytes, boots at `0x08000000` |
 | Bank 2 | 256-byte pattern at `0x08100000`, verify OK |
 | Trap with gdb | stops at BKPT, `R0=0x14`, `LANG_ERROR code=20` |
-| Bad address | `0x08200000` → BusFault `CFSR=0x8200`, `BFAR=0x08200000` |
+| Trap without gdb | `HFSR=0x80000000` (DEBUGEVT), `CFSR=0`, code 20 |
+| Bad address without gdb | `FAULT BUSFAULT code=0 cfsr=00008200 bfar=08200000` |
 | Unaligned | `0x20000001` → UsageFault `CFSR=0x01000000` |
 | IRQ | EXTI15 → IRQ40, count 1 |
+| Button | PC15 active low; 4 presses → 8 clean edges, no bounce |
 
 ## What changed in the model
 
@@ -55,10 +57,15 @@ the vendor submodule.
    range check/MPU, and the test address is now fixed.
 4. **The debugger changes the trap path.** BKPT stops under gdb but
    escalates without it; the standalone error test must run detached.
-   OpenOCD `reset run; exit` is not enough: `C_DEBUGEN` remains and the
-   core stays halted at BKPT with `HFSR=0`; a physical reset is needed.
+   `C_DEBUGEN` survives NRST, but writing `DHCSR=0xA05F0000` and
+   detaching is enough; no power cycle is needed. The escalation sets
+   `HFSR.DEBUGEVT=0x80000000`, not `HFSR.FORCED`; the language-error
+   discriminator is `luch_error_code`/`R0`.
 5. **The F4 USART map is not the F1/F7 map.** The first driver hung on
    TXE because of it.
+6. **The board button is already debounced.** The RC network (3 kΩ,
+   330 Ω, 0.1 µF) gives clean EXTI edges; four presses produced eight
+   edges and no bounce.
 
 ## Lessons
 
@@ -76,8 +83,8 @@ the vendor submodule.
 
 ## Open items
 
-- T-9: BKPT without a debugger (`HFSR.FORCED`).
-- T-10: physical button and debounce.
+- Reconcile the cLab `HFSR.FORCED` claim with the standalone
+  `HFSR.DEBUGEVT` result if the cLab bit ever becomes load-bearing.
 - T-5/T-6: promote the runtime and split F427/F407 linker+IRQ.
 - T-7: `print` ABI.
 - T-8: DWARF for compiler-emitted images.
