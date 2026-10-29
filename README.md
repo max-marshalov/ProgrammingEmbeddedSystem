@@ -87,13 +87,19 @@ SDK, даташиты, ТЗ от заказчика. Это вход, а не в
 вопрос на стенде или в среде, а не что-то поставляемое. У него своя
 сборка, свои инструменты и документ, фиксирующий, что проверено и чем.
 
-Сейчас там один: [`experiments/clab-probe/`](experiments/clab-probe/README.md) —
+Сейчас там два. [`experiments/clab-probe/`](experiments/clab-probe/README.md) —
 прототип рантайма компилятора и замерённый контракт загрузчика ITMO CLAB.
 Собран тем же конвейером, что и будущий результат компилятора, без HAL и
 без libc; отработал на реальном стенде. Что из него выросло — в
 [`adrs/`](adrs/README.md) и
 [`knowledge-base/`](knowledge-base/README.md), как это делалось — в
 [`specs/2026-10-12-clab-contract.md`](specs/2026-10-12-clab-contract.md).
+
+[`experiments/sdk11m-probe/`](experiments/sdk11m-probe/README.md) — то же
+для автономной SDK-1.1M с F427: сброс, HSI/PLL, загрузка из flash, UART6,
+CCM-трасса, DWARF, исключения и EXTI. Результаты и решения —
+[`specs/2026-10-29-standalone-f427.md`](specs/2026-10-29-standalone-f427.md)
+и [`knowledge-base/sdk11m-f427-stand.md`](knowledge-base/sdk11m-f427-stand.md).
 
 ### Служебное
 

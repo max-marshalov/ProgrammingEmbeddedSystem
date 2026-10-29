@@ -63,7 +63,8 @@ masks everything else.
 |---|---|
 | Reflected polynomial | `0xEDB88320` (`crc32.c:36`) |
 | Per byte | `crc = ((crc >> 8) & 0x00FFFFFF) ^ table[(crc ^ c) & 0xFF]` |
-| Final | `crc ^ 0xFFFFFFFF` |
+| After each byte | `crc ^= 0xFFFFFFFF` (inside the loop, not once at the end) |
+| Final | none |
 | Coverage | `sizeof(traceinfo_t) + tracelog_size` (`trace.c:44`) |
 
 Control value, taken from the vendor implementation and not from our

@@ -1,6 +1,7 @@
 # ADR-0002: Take the clock tree from the loader and do not reconfigure it
 
-**Status**: Accepted
+**Status**: Accepted for the cLab profile; superseded for the standalone
+`flash` profile by ADR-0004
 **Date**: 2026-10-12
 
 ## Context
@@ -98,6 +99,7 @@ registers, and the registers were used only to confirm the source
 ## Related
 
 * Supersedes: —
-* Superseded by: —
+* Superseded by: ADR-0004 for the standalone `flash` profile only; this
+  ADR still governs the `clab` profile.
 * Related ADRs: ADR-0001 (owning the reset handler is what makes
   declining to configure the clock possible)
