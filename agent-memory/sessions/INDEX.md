@@ -6,3 +6,4 @@
 [2026-10-07: Prune skills with no intent in this repo](2026-10-07-prune-skills/summary.md)
 [2026-10-12: Fix the ITMO CLAB contract](2026-10-12-clab-contract/summary.md)
 [2026-10-16: Strip unstable spec anchors](2026-10-16-strip-unstable-spec-anchors/notes.md)
+[2026-10-29: Verify the standalone F427 profile](2026-10-29-standalone-f427/summary.md)

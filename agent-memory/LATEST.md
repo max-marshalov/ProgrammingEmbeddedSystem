@@ -1,1 +1,1 @@
-[Strip unstable spec anchors](sessions/2026-10-16-strip-unstable-spec-anchors/notes.md)
+[Verify the standalone F427 profile](sessions/2026-10-29-standalone-f427/summary.md)
