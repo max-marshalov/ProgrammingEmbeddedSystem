@@ -141,12 +141,19 @@ On a flash image built with `-g -gdwarf-4`:
 
 | Event | Observation |
 |---|---|
-| `__luch_trap(20)` with gdb attached | stops at BKPT in `__luch_trap+64` with `R0=0x14`; UART `LANG_ERROR code=20`; no HardFault |
-| `__luch_trap(20)` without gdb | not yet verified on standalone; `reset run; exit` leaves `C_DEBUGEN` and halts at BKPT (`HFSR=0`); cLab showed `HFSR.FORCED=0x40000000` |
+| `__luch_trap(20)` with gdb attached | stops at BKPT in `__luch_trap` with `R0=0x14`; UART `LANG_ERROR code=20`; no HardFault |
+| `__luch_trap(20)` without gdb | `LANG_ERROR code=20 cfsr=00000000 hfsr=80000000`; `HFSR.DEBUGEVT` set, `HFSR.FORCED` not set; `luch_error_code=20` |
 | read `0x80000000`, `0xFFFFFFF0`, `0x60000000` | returns 0, no fault |
 | read `0xE0100000` | returns `0x20030000`, no fault |
 | read `0x08200000` | `BUSFAULT`, `CFSR=0x00008200` (PRECISERR+BFARVALID), `HFSR=0`, `BFAR=0x08200000` |
 | read `0x20000001` as u32 | `USAGEFAULT`, `CFSR=0x01000000` (UNALIGNED), `luch_error_code=0`, no BKPT |
+
+The language-error path does not rely on a particular HFSR bit: the
+standalone board sets `HFSR.DEBUGEVT`, while the cLab card reports
+`HFSR.FORCED`. `luch_error_code` and `R0` are the discriminator. A
+plain NRST does not clear `DHCSR.C_DEBUGEN`; clearing it with
+`DHCSR=0xA05F0000` and detaching is enough to run the path without a
+debugger.
 
 Consequence for R17: "invalid address" cannot be implemented as "any
 read outside the map faults". Several unmapped reads return data. A
@@ -160,9 +167,17 @@ trigger through `EXTI_SWIER` reached `EXTI15_10_IRQHandler` once; UART
 printed `BUTTON idr=1`, `IRQ count=1`. **Verified: stand**, probe
 `05_irq_sw`.
 
-The physical button, contact bounce and a debounce policy were not
-tested. The vector table has 16 system entries plus IRQ0..IRQ81; IRQ40
-is the only non-default external handler wired in the probe.
+The physical button is on the side panel next to the LEDs (not the
+front-panel RESET and not the 3×4 keypad). `06_button` measured:
+idle `PC15=1`, press `0`, release `1`; four presses (three short, one
+2.823 s hold) produced exactly eight EXTI edges, two per press, with no
+bounce. The board has R11 = 3 kΩ pull-up, R12 = 330 Ω series and
+C7 = 0.1 µF, giving roughly 30 µs on press and 333 µs on release, so
+software debounce is unnecessary here; 10–20 ms remains the portable
+default. The ISR records only `DWT_CYCCNT` and the level, never prints.
+
+The vector table has 16 system entries plus IRQ0..IRQ81; IRQ40 is the
+only non-default external handler wired in the probe.
 
 ## 11. OpenOCD adapter
 

@@ -24,7 +24,8 @@ SRAM + 64 КБ CCM. Отладчик — встроенный FT2232 (`0403:6010
 | Второй банк `0x08100000` | `program` + `verify` успешно |
 | DWARF | breakpoint по строке, `next`, `print` работают |
 | EXTI15 → NVIC IRQ40 | программный trigger доходит до обработчика |
-| BKPT без отладчика | пока не проверено (см. HW11) |
+| Кнопка PC15 | активный низкий уровень, 8 фронтов на 4 нажатия, дребезга нет |
+| BKPT без отладчика | HardFault с `HFSR.DEBUGEVT=0x80000000`, код 20 (см. HW11) |
 | Невалидный адрес | не любое чтение даёт BusFault; см. HW12 |
 
 Подробности и статусы — в [`HYPOTHESES.md`](HYPOTHESES.md). Снимок
@@ -39,7 +40,7 @@ SRAM + 64 КБ CCM. Отладчик — встроенный FT2232 (`0403:6010
 include/            регистры и API (board.h, clock.h, uart6.h, trace.h, faults.h)
 src/                startup, clock, uart6, delay, trace, faults, print
 src/probes/         00_identity, 01_clock_ab, 02_trap, 03_badaddr,
-                    04_unaligned, 05_irq_sw
+                    04_unaligned, 05_irq_sw, 06_button
 ld/                 flash427.ld (2 МБ flash), ram427.ld (всё в RAM)
 openocd/            sdk11m-f427.cfg — самостоятельная копия настроек
 host/               capture.py, decode_trace.py, run_ram.sh, run_ram.gdb
@@ -179,9 +180,13 @@ ELF, поэтому отдельная загрузка символов не н
 `__luch_trap(code)` сохраняет код в `luch_error_code`, печатает
 `LANG_ERROR code=...`, пишет событие в трассу, закрывает её, кладёт
 код в `R0` и выполняет `BKPT #0`. С отладчиком это останов на BKPT
-с `R0=code`; без него
-BKPT эскалируется в HardFault, и обработчик по ненулевому
-`luch_error_code` отличает языковую ошибку от аппаратной.
+с `R0=code`; без него BKPT эскалируется в HardFault, и обработчик по
+ненулевому `luch_error_code` отличает языковую ошибку от аппаратной.
+
+На standalone эскалация даёт `HFSR.DEBUGEVT=0x80000000`, а не
+`FORCED=0x40000000`; `CFSR=0`. Обычный NRST не снимает
+`DHCSR.C_DEBUGEN`, поэтому для прогона без отладчика нужно записать
+`DHCSR=0xA05F0000` и отсоединиться (или отключить питание).
 
 Аппаратные обработчики печатают `FAULT ...`, CFSR/HFSR/BFAR/MMFAR,
 чистят флаги и паркуются. `board_init()` включает
@@ -210,14 +215,9 @@ MEMFAULTENA/BUSFAULTENA/USGFAULTENA и `CCR.UNALIGN_TRP`.
 
 ## Что дальше
 
-1. Проверить BKPT без отладчика: отсоединить gdb, нажать reset/выключить
-   питание, поймать HardFault с `HFSR.FORCED=0x40000000` (HW11).
-   Одного `reset run; exit` в OpenOCD недостаточно: `C_DEBUGEN`
-   остаётся, и ядро стоит на BKPT с `HFSR=0`.
-2. Проверить физическую кнопку PC15 и антидребезг (HW10).
-3. Сравнить F407 и F427: IRQ-таблица, 1 МБ vs 2 МБ, 128 vs 192 КБ
+1. Сравнить F407 и F427: IRQ-таблица, 1 МБ vs 2 МБ, 128 vs 192 КБ
    SRAM, линкер и `Irq` для stdlib.
-4. Решить `print`: сейчас есть `print(str)`, `print_u32`, `print_hex`;
+2. Решить `print`: сейчас есть `print(str)`, `print_u32`, `print_hex`;
    сигнатура в `docs/stdlib_spec.md` ещё не зафиксирована.
-5. Оформить результаты в `specs/`, `adrs/`, `knowledge-base/`,
+3. Оформить результаты в `specs/`, `adrs/`, `knowledge-base/`,
    `tasks/` и сообщить о расхождениях в `docs/` (не редактируя их).

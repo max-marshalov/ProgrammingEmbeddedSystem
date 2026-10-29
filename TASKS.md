@@ -11,8 +11,8 @@
 | T-6 | Add the F427 IRQ enum, vector table and F407 split | todo | [tasks/T-6.md](tasks/T-6.md), R-RUNTIME-2, ADR-0006 |
 | T-7 | Decide and implement the `print` ABI | backlog | [tasks/T-7.md](tasks/T-7.md), R-RUNTIME-2 |
 | T-8 | Verify DWARF for compiler-emitted images | todo | [tasks/T-8.md](tasks/T-8.md), R-RUNTIME-2 |
-| T-9 | Verify BKPT escalation without a debugger | todo | [tasks/T-9.md](tasks/T-9.md), R-RUNTIME-2 |
-| T-10 | Verify the physical button and debounce | backlog | [tasks/T-10.md](tasks/T-10.md), R-RUNTIME-2 |
+| T-9 | Verify BKPT escalation without a debugger | done | [tasks/T-9.md](tasks/T-9.md), R-RUNTIME-2 |
+| T-10 | Verify the physical button and debounce | done | [tasks/T-10.md](tasks/T-10.md), R-RUNTIME-2 |
 
 ## Ordering
 
@@ -30,9 +30,12 @@ compiler plugs into it later. T-6 is independent of both and can run in
 parallel.
 
 T-4 has the lowest urgency: its items have working estimates today, and
-each costs a stand upload. T-9 is a small bench check that closes the
-fault-path evidence and needs a physical reset, not code. T-10 needs
-manual bench access.
+each costs a stand upload. T-9 is done: standalone BKPT escalates with
+`HFSR.DEBUGEVT`, not `FORCED`, and `luch_error_code` identifies the
+language error; the cLab FORCED claim still needs reconciliation if it
+becomes load-bearing. T-10 is done: the physical button is active-low,
+bounce-free at EXTI thanks to the board RC filter, and the ISR records
+only timestamps/level.
 
 T-7 depends on a language-surface decision (`print`) and stays in the
 backlog.
@@ -44,3 +47,7 @@ backlog.
 - 2026-10-29: marked T-2 done for the clang pipeline; created T-5..T-10
   from R-RUNTIME-2 (F427 standalone profile, IRQ/linker, `print`, compiler
   DWARF, no-debugger trap, physical button).
+- 2026-10-29: marked T-9 done after the standalone no-debugger run;
+  recorded `HFSR.DEBUGEVT` (not `FORCED`) and the genuine BusFault AC3.
+- 2026-10-29: marked T-10 done after the physical button series; eight
+  clean edges for four presses, active-low, RC debounce measured.
