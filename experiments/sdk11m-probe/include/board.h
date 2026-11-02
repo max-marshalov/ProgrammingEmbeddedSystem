@@ -22,15 +22,28 @@
 #define RCC_PLLCFGR (*(volatile uint32_t *)(RCC_BASE + 0x04u))
 #define RCC_CFGR (*(volatile uint32_t *)(RCC_BASE + 0x08u))
 #define RCC_AHB1ENR (*(volatile uint32_t *)(RCC_BASE + 0x30u))
+#define RCC_APB1ENR (*(volatile uint32_t *)(RCC_BASE + 0x40u))
 #define RCC_APB2ENR (*(volatile uint32_t *)(RCC_BASE + 0x44u))
+#define RCC_CSR (*(volatile uint32_t *)(RCC_BASE + 0x74u))
+
+#define RCC_CSR_RMVF (1u << 24)
+#define RCC_CSR_BORRSTF (1u << 25)
+#define RCC_CSR_PINRSTF (1u << 26)
+#define RCC_CSR_PORRSTF (1u << 27)
+#define RCC_CSR_SFTRSTF (1u << 28)
+#define RCC_CSR_IWDGRSTF (1u << 29)
+#define RCC_CSR_WWDGRSTF (1u << 30)
+#define RCC_CSR_LPWRRSTF (1u << 31)
 
 #define RCC_CR_HSEON (1u << 16)
 #define RCC_CR_HSERDY (1u << 17)
 #define RCC_CR_PLLON (1u << 24)
 #define RCC_CR_PLLRDY (1u << 25)
 
+#define RCC_AHB1ENR_GPIOBEN (1u << 1)
 #define RCC_AHB1ENR_GPIOCEN (1u << 2)
 #define RCC_AHB1ENR_GPIODEN (1u << 3)
+#define RCC_APB1ENR_I2C1EN (1u << 21)
 #define RCC_APB2ENR_USART6EN (1u << 5)
 
 #define FLASH_ACR (*(volatile uint32_t *)0x40023C00u)
@@ -64,6 +77,60 @@
 #define LED3_PIN 15u
 
 /* ------------------------------------------------------------------ */
+/* I2C1 — PB8/PB9, AF4, внешние подтяжки 10 кОм                      */
+/* ------------------------------------------------------------------ */
+
+#define GPIOB_BASE 0x40020400u
+#define GPIOB_MODER (*(volatile uint32_t *)(GPIOB_BASE + 0x00u))
+#define GPIOB_OTYPER (*(volatile uint32_t *)(GPIOB_BASE + 0x04u))
+#define GPIOB_OSPEEDR (*(volatile uint32_t *)(GPIOB_BASE + 0x08u))
+#define GPIOB_PUPDR (*(volatile uint32_t *)(GPIOB_BASE + 0x0Cu))
+#define GPIOB_IDR (*(volatile uint32_t *)(GPIOB_BASE + 0x10u))
+#define GPIOB_ODR (*(volatile uint32_t *)(GPIOB_BASE + 0x14u))
+#define GPIOB_BSRR (*(volatile uint32_t *)(GPIOB_BASE + 0x18u))
+#define GPIOB_AFRH (*(volatile uint32_t *)(GPIOB_BASE + 0x24u))
+
+#define I2C1_BASE 0x40005400u
+#define I2C1_CR1 (*(volatile uint32_t *)(I2C1_BASE + 0x00u))
+#define I2C1_CR2 (*(volatile uint32_t *)(I2C1_BASE + 0x04u))
+#define I2C1_OAR1 (*(volatile uint32_t *)(I2C1_BASE + 0x08u))
+#define I2C1_OAR2 (*(volatile uint32_t *)(I2C1_BASE + 0x0Cu))
+#define I2C1_DR (*(volatile uint32_t *)(I2C1_BASE + 0x10u))
+#define I2C1_SR1 (*(volatile uint32_t *)(I2C1_BASE + 0x14u))
+#define I2C1_SR2 (*(volatile uint32_t *)(I2C1_BASE + 0x18u))
+#define I2C1_CCR (*(volatile uint32_t *)(I2C1_BASE + 0x1Cu))
+#define I2C1_TRISE (*(volatile uint32_t *)(I2C1_BASE + 0x20u))
+#define I2C1_FLTR (*(volatile uint32_t *)(I2C1_BASE + 0x24u))
+
+#define I2C_CR1_PE (1u << 0)
+#define I2C_CR1_START (1u << 8)
+#define I2C_CR1_STOP (1u << 9)
+#define I2C_CR1_ACK (1u << 10)
+#define I2C_CR1_SWRST (1u << 15)
+
+#define I2C_SR1_SB (1u << 0)
+#define I2C_SR1_ADDR (1u << 1)
+#define I2C_SR1_BTF (1u << 2)
+#define I2C_SR1_STOPF (1u << 4)
+#define I2C_SR1_RXNE (1u << 6)
+#define I2C_SR1_TXE (1u << 7)
+#define I2C_SR1_BERR (1u << 8)
+#define I2C_SR1_ARLO (1u << 9)
+#define I2C_SR1_AF (1u << 10)
+#define I2C_SR1_OVR (1u << 11)
+
+#define I2C_SR2_MSL (1u << 0)
+#define I2C_SR2_BUSY (1u << 1)
+#define I2C_SR2_TRA (1u << 2)
+
+#define I2C_CCR_FS (1u << 15)
+
+#define OLED_I2C_ADDR 0x3Cu
+#define PCA9538_OLED_ADDR 0x70u
+#define PCA9538_KEYPAD_ADDR 0x71u
+#define PCA9538_OLED_RESET_PIN 0u
+
+/* ------------------------------------------------------------------ */
 /* USART6 — виртуальный COM отладчика, PC6/PC7, AF8                   */
 /* ------------------------------------------------------------------ */
 
@@ -81,8 +148,13 @@
 #define USART_CR1_UE (1u << 13)
 #define USART_CR1_RE (1u << 2)
 #define USART_CR1_TE (1u << 3)
-#define USART_SR_TXE (1u << 7)
+#define USART_SR_PE (1u << 0)
+#define USART_SR_FE (1u << 1)
+#define USART_SR_NE (1u << 2)
+#define USART_SR_ORE (1u << 3)
+#define USART_SR_RXNE (1u << 5)
 #define USART_SR_TC (1u << 6)
+#define USART_SR_TXE (1u << 7)
 
 /* ------------------------------------------------------------------ */
 /* EXTI / SYSCFG / NVIC — кнопка PC15 и внешние IRQ                  */

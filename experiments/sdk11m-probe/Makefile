@@ -31,6 +31,12 @@ SRCS := \
 	src/trace.c \
 	src/faults.c \
 	src/crc32.c \
+	src/i2c1.c \
+	src/pca9538.c \
+	src/keypad.c \
+	src/rtc.c \
+	src/imu.c \
+	src/oled.c \
 	src/main.c \
 	src/clock.c \
 	src/clock_$(CLOCK).c \
