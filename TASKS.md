@@ -19,6 +19,7 @@
 | T-14 | Verify `@critical` codegen and effects | backlog | [tasks/T-14.md](tasks/T-14.md), R26, R-RUNTIME-2 |
 | T-15 | Characterize the remaining I2C1 details | done | [tasks/T-15.md](tasks/T-15.md), R-RUNTIME-2 |
 | T-16 | Replace or reference-test the LSM9DS1 accelerometer | backlog | [tasks/T-16.md](tasks/T-16.md), R-RUNTIME-2 |
+| T-17 | Manually regress the restored sdk11m-probe tree | backlog | [tasks/T-17.md](tasks/T-17.md), [MANUAL_RUN.md](experiments/sdk11m-probe/MANUAL_RUN.md), R-RUNTIME-2 |
 
 ## Ordering
 
@@ -57,6 +58,12 @@ shown saturated under motion. T-16 stays open for a known-good LSM9DS1
 or a replacement, because the accelerometer cannot be used as a
 gravity reference as-is.
 
+T-17 is the hardware regression of the rebuilt tree. It is blocked only
+by board access: the code builds, but has not run on the SDK-1.1M since
+the lost working tree was reconstructed. The procedure is
+`experiments/sdk11m-probe/MANUAL_RUN.md`; the optional `09` reflash
+still depends on the one-program-per-cold-boot rule from T-13.
+
 T-14 is the compiler-side half of the `@critical` work: the hardware
 probes 10-15 in `experiments/sdk11m-probe` verified the PRIMASK
 semantics, EXTI/SysTick/UART behaviour and masked-fault escalation, but
@@ -87,3 +94,5 @@ effect rules.
 - 2026-10-30: marked T-15 done after the fixed keypad scan, 120 s RTC
   drift, alarm/SRAM/EEPROM checks and the IMU tilt test; created T-16
   for a known-good/replacement LSM9DS1 because X/Y stay saturated.
+- 2026-11-03: created T-17 and the `MANUAL_RUN.md` procedure for the
+  hardware regression of the reconstructed `sdk11m-probe` tree.

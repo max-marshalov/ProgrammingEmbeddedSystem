@@ -409,3 +409,7 @@ MEMFAULTENA/BUSFAULTENA/USGFAULTENA и `CCR.UNALIGN_TRP`.
    ровно один restore на путь, отсутствие tail-call/double-restore,
    барьеры при `-O2`, запрет callee снимать маску; отдельно —
    гарантия для non-volatile static.
+8. После возврата платы прогнать [MANUAL_RUN.md](MANUAL_RUN.md):
+   сборка, `00_identity`, клавиатура, RTC, IMU, `24_bus_mix` и
+   проверка OLED после cold boot; перепрошивка `09` — только
+   отдельным однократным шагом.
