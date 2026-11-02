@@ -97,7 +97,8 @@ SDK, даташиты, ТЗ от заказчика. Это вход, а не в
 
 [`experiments/sdk11m-probe/`](experiments/sdk11m-probe/README.md) — то же
 для автономной SDK-1.1M с F427: сброс, HSI/PLL, загрузка из flash, UART6,
-CCM-трасса, DWARF, исключения и EXTI. Результаты и решения —
+CCM-трасса, DWARF, исключения, EXTI, I2C1, OLED SSD1306 и минимальный
+flash-образ с выводом на экран. Результаты и решения —
 [`specs/2026-10-29-standalone-f427.md`](specs/2026-10-29-standalone-f427.md)
 и [`knowledge-base/sdk11m-f427-stand.md`](knowledge-base/sdk11m-f427-stand.md).
 
