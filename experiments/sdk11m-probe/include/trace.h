@@ -16,6 +16,8 @@
 #define TRACE_LED 7u
 #define TRACE_DONE 8u
 #define TRACE_IRQ 9u
+#define TRACE_I2C 10u
+#define TRACE_CRITICAL 11u
 
 void trace_init(void);
 void trace_event(uint32_t tag, uint32_t a, uint32_t b);

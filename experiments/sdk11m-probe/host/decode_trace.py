@@ -25,6 +25,8 @@ TAGS = {
     7: "LED",
     8: "DONE",
     9: "IRQ",
+    10: "I2C",
+    11: "CRITICAL",
 }
 
 
@@ -92,7 +94,8 @@ def main() -> int:
     for i in range(count):
         cycles, tag, a, b = ENTRY.unpack_from(data, HEADER.size + i * ENTRY.size)
         name = TAGS.get(tag, f"TAG{tag}")
-        if args.raw or name in {"BOOT", "CLOCK", "WORK", "DELAY", "UART", "ERROR", "DONE", "IRQ"}:
+        if args.raw or name in {"BOOT", "CLOCK", "WORK", "DELAY", "UART",
+                                "ERROR", "DONE", "IRQ", "I2C", "CRITICAL"}:
             print(f"{i:3d} {cycles:10d} {name:6s} a={a:#010x} b={b:#010x}")
 
     return 0 if ok else 2

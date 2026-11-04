@@ -14,13 +14,19 @@ ELF=${1:?usage: run_ram.sh <image.elf>}
 PORT=${PORT:-/dev/serial/by-id/usb-LMT_Ltd._SDK_1.1M_Debugger-if01-port0}
 UART_LOG=${UART_LOG:-/tmp/sdk11m-uart.log}
 CCM_DUMP=${CCM_DUMP:-/tmp/sdk11m-ccm.bin}
+GDB_CCM_DUMP=/tmp/sdk11m-ccm.bin
+CAPTURE_SECONDS=${CAPTURE_SECONDS:-25}
 
-python3 "$HERE/capture.py" "$PORT" 25 > "$UART_LOG" &
+python3 "$HERE/capture.py" "$PORT" "$CAPTURE_SECONDS" > "$UART_LOG" &
 CAP=$!
 trap 'kill "$CAP" 2>/dev/null || true' EXIT
 
 sleep 0.3
 gdb -q -batch -x "$HERE/run_ram.gdb" "$ELF"
+
+if [ "$CCM_DUMP" != "$GDB_CCM_DUMP" ] && [ -f "$GDB_CCM_DUMP" ]; then
+    cp "$GDB_CCM_DUMP" "$CCM_DUMP"
+fi
 
 kill "$CAP" 2>/dev/null || true
 wait "$CAP" 2>/dev/null || true

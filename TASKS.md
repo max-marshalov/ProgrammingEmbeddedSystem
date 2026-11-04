@@ -13,6 +13,13 @@
 | T-8 | Verify DWARF for compiler-emitted images | todo | [tasks/T-8.md](tasks/T-8.md), R-RUNTIME-2 |
 | T-9 | Verify BKPT escalation without a debugger | done | [tasks/T-9.md](tasks/T-9.md), R-RUNTIME-2 |
 | T-10 | Verify the physical button and debounce | done | [tasks/T-10.md](tasks/T-10.md), R-RUNTIME-2 |
+| T-11 | Bring up I2C1 and the SSD1306 OLED | done | [tasks/T-11.md](tasks/T-11.md), R-RUNTIME-2 |
+| T-12 | Map the keypad, RTC and IMU on I2C1 | done | [tasks/T-12.md](tasks/T-12.md), R-RUNTIME-2 |
+| T-13 | Make flash programming repeatable on the stand | backlog | [tasks/T-13.md](tasks/T-13.md), R-RUNTIME-2 |
+| T-14 | Verify `@critical` codegen and effects | backlog | [tasks/T-14.md](tasks/T-14.md), R26, R-RUNTIME-2 |
+| T-15 | Characterize the remaining I2C1 details | done | [tasks/T-15.md](tasks/T-15.md), R-RUNTIME-2 |
+| T-16 | Replace or reference-test the LSM9DS1 accelerometer | backlog | [tasks/T-16.md](tasks/T-16.md), R-RUNTIME-2 |
+| T-17 | Manually regress the restored sdk11m-probe tree | backlog | [tasks/T-17.md](tasks/T-17.md), [MANUAL_RUN.md](experiments/sdk11m-probe/MANUAL_RUN.md), R-RUNTIME-2 |
 
 ## Ordering
 
@@ -38,7 +45,31 @@ bounce-free at EXTI thanks to the board RC filter, and the ISR records
 only timestamps/level.
 
 T-7 depends on a language-surface decision (`print`) and stays in the
-backlog.
+backlog. T-11 is done: I2C1 scanned cleanly, the OLED reset/init/frame
+path works and the user confirmed readable text. T-12 is done: the
+LSM9DS1 AG/mag addresses, MCP79411 RTCC/EEPROM addresses, keypad scan
+and RTC timekeeping are measured, and a 20-cycle OLED+keypad bus mix
+runs without errors. T-13 records the flash-programming limitation:
+one program per cold boot works, a second operation can wedge the
+controller; the recovery path is measured but not yet automated.
+T-15 is done: cross-row keypad triples read without phantom bits, RTC
+drift/alarm/SRAM/EEPROM are measured, and the LSM9DS1 X/Y channels are
+shown saturated under motion. T-16 stays open for a known-good LSM9DS1
+or a replacement, because the accelerometer cannot be used as a
+gravity reference as-is.
+
+T-17 is the hardware regression of the rebuilt tree. It is blocked only
+by board access: the code builds, but has not run on the SDK-1.1M since
+the lost working tree was reconstructed. The procedure is
+`experiments/sdk11m-probe/MANUAL_RUN.md`; the optional `09` reflash
+still depends on the one-program-per-cold-boot rule from T-13.
+
+T-14 is the compiler-side half of the `@critical` work: the hardware
+probes 10-15 in `experiments/sdk11m-probe` verified the PRIMASK
+semantics, EXTI/SysTick/UART behaviour and masked-fault escalation, but
+not generated code. It stays in the backlog until the first
+compiler-emitted image, then checks every exit path, barriers and
+effect rules.
 
 ## Changelog
 
@@ -51,3 +82,17 @@ backlog.
   recorded `HFSR.DEBUGEVT` (not `FORCED`) and the genuine BusFault AC3.
 - 2026-10-29: marked T-10 done after the physical button series; eight
   clean edges for four presses, active-low, RC debounce measured.
+- 2026-10-30: marked T-11 done after the I2C1 scan and SSD1306 bring-up;
+  created T-12 for the keypad/RTC/IMU mapping. Added T-13 for the
+  one-flash-per-cold-boot limitation and the safe wrapper/recovery work.
+- 2026-10-30: added T-14 after the `@critical` hardware probes 10-15;
+  the C-model semantics are measured, compiler codegen and effect rules
+  remain to be verified.
+- 2026-10-30: marked T-12 done after the I2C1 map, keypad, RTC and IMU
+  bring-up and the OLED+keypad bus mix; created T-15 for the remaining
+  keypad ghosting, RTC drift and LSM9DS1 accelerometer-offset checks.
+- 2026-10-30: marked T-15 done after the fixed keypad scan, 120 s RTC
+  drift, alarm/SRAM/EEPROM checks and the IMU tilt test; created T-16
+  for a known-good/replacement LSM9DS1 because X/Y stay saturated.
+- 2026-11-03: created T-17 and the `MANUAL_RUN.md` procedure for the
+  hardware regression of the reconstructed `sdk11m-probe` tree.

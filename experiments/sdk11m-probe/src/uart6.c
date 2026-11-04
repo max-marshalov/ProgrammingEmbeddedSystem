@@ -93,3 +93,24 @@ void uart_flush(void)
     while ((USART6_SR & USART_SR_TC) == 0u) {
     }
 }
+
+uint32_t uart_rx_status(void)
+{
+    if (!s_ready) {
+        return 0u;
+    }
+    return USART6_SR;
+}
+
+int uart_rx_ready(void)
+{
+    return s_ready && ((USART6_SR & USART_SR_RXNE) != 0u);
+}
+
+int uart_rx_get(void)
+{
+    if (!s_ready || (USART6_SR & USART_SR_RXNE) == 0u) {
+        return -1;
+    }
+    return (int)(USART6_DR & 0xFFu);
+}

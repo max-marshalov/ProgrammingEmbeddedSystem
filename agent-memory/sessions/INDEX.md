@@ -7,3 +7,7 @@
 [2026-10-12: Fix the ITMO CLAB contract](2026-10-12-clab-contract/summary.md)
 [2026-10-16: Strip unstable spec anchors](2026-10-16-strip-unstable-spec-anchors/notes.md)
 [2026-10-29: Verify the standalone F427 profile](2026-10-29-standalone-f427/summary.md)
+[2026-10-30: Bring up I2C1 and the SSD1306 OLED](2026-10-30-i2c-oled/summary.md)
+[2026-10-30: Verify @critical on the F427](2026-10-30-critical/summary.md)
+[2026-10-30: Characterize the remaining I2C1 details](2026-10-30-t15/summary.md)
+[2026-10-30: Quick Ethernet, reset and button checks (reconstructed)](2026-10-30-quick-tests/summary.md) — re-verify
