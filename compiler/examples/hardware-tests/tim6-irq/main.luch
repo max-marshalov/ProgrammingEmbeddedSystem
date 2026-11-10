@@ -1,0 +1,69 @@
+// SDK-1.1M / F427: TIM6 IRQ54, PD13 edges nominally 1 ms apart.
+import stdlib;
+
+static TICKS: u32 = 0;
+
+#[isr(stdlib.Irq::TIM6_DAC)]
+fn timer_update() {
+    // TIM6_SR.UIF is cleared by writing zero. TIM6 has no other status flags.
+    @write_volatile_u32(0x40001010, 0);
+    @critical {
+        TICKS = TICKS + 1u32;
+        if (TICKS & 1u32) != 0 {
+            @write_volatile_u32(0x40020C18, 0x00002000);
+        } else {
+            @write_volatile_u32(0x40020C18, 0x20000000);
+        }
+    }
+}
+
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x08);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let typ: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, typ & 0xFFFF1FFF);
+    let pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, pulls & 0x03FFFFFF);
+    let mode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (mode & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+    let clocks: u32 = @read_volatile_u32(0x40023808);
+    if (clocks & 0x00001CFC) != 0 { fail(); return; }
+
+    let apb: u32 = @read_volatile_u32(0x40023840);
+    @write_volatile_u32(0x40023840, apb | 0x10);
+    let apb_sync: u32 = @read_volatile_u32(0x40023840);
+    @dmb();
+    // Stop the counter and clear UDIS/URS before loading PSC and ARR.
+    @write_volatile_u32(0x40001000, 0);
+    @write_volatile_u32(0x4000100C, 0);
+    @write_volatile_u32(0x40001028, 15);
+    @write_volatile_u32(0x4000102C, 999);
+    @write_volatile_u32(0x40001014, 1); // UG: load prescaler
+    @write_volatile_u32(0x40001010, 0); // clear UG's UIF before IRQ enable
+    @write_volatile_u32(0xE000E284, 0x00400000); // clear pending IRQ54
+    @write_volatile_u32(0x4000100C, 1); // UIE
+    @write_volatile_u32(0xE000E104, 0x00400000); // ISER1 bit 22
+    @write_volatile_u32(0x40001000, 1); // CEN, UDIS remains clear
+    @dmb();
+
+    let attempts: u32 = 0;
+    while attempts < 5000000u32 {
+        @critical {
+            if TICKS >= 100u32 {
+                @write_volatile_u32(0x40020C18, 0x00004000); // LED2: IRQs observed
+                return;
+            }
+        }
+        attempts = attempts + 1u32;
+    }
+    @write_volatile_u32(0x40001000, 0);
+    @write_volatile_u32(0x4000100C, 0);
+    @write_volatile_u32(0xE000E184, 0x00400000); // disable IRQ54
+    fail();
+}
+
+fn fail() { @write_volatile_u32(0x40020C18, 0x00008000); }

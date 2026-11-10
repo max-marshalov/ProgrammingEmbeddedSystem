@@ -1,0 +1,94 @@
+// USART6 PC6 TX -> PC7 RX. Isolate the onboard FT2232 TX before wiring.
+// LED3:LED2:LED1 binary: 1 pass, 2 TX timeout, 3 RX timeout,
+// 4 framing/noise/parity/overrun, 5 mismatch, 6 unexpected RX, 7 clock.
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x0C);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let otype: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, otype & 0xFFFF1FFF);
+    let pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, pulls & 0x03FFFFFF);
+    @dmb();
+    let modes: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (modes & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+
+    // HSI SYSCLK with AHB/APB1/APB2 prescalers 1.
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x0000FCFC) != 0 { show(7); return; }
+    let apb: u32 = @read_volatile_u32(0x40023844);
+    @write_volatile_u32(0x40023844, apb | 0x20);
+    let apb_sync: u32 = @read_volatile_u32(0x40023844);
+    @dmb();
+
+    // PC6/7 AF8, TX push-pull, RX pull-up. Preserve other pins.
+    let ctype: u32 = @read_volatile_u32(0x40020804);
+    @write_volatile_u32(0x40020804, ctype & 0xFFFFFFBF);
+    let speed: u32 = @read_volatile_u32(0x40020808);
+    @write_volatile_u32(0x40020808, speed | 0x0000F000);
+    let cpull: u32 = @read_volatile_u32(0x4002080C);
+    @write_volatile_u32(0x4002080C, (cpull & 0xFFFF0FFF) | 0x00004000);
+    let af: u32 = @read_volatile_u32(0x40020820);
+    @write_volatile_u32(0x40020820, (af & 0x00FFFFFF) | 0x88000000);
+    @dmb();
+    let cmode: u32 = @read_volatile_u32(0x40020800);
+    @write_volatile_u32(0x40020800, (cmode & 0xFFFF0FFF) | 0x0000A000);
+    @dmb();
+
+    @write_volatile_u32(0x4001140C, 0);
+    @write_volatile_u32(0x40011410, 0);
+    @write_volatile_u32(0x40011414, 0);
+    // Oversampling 16, 8N1, BRR round(16 MHz / 115200) = 139.
+    @write_volatile_u32(0x40011408, 139);
+    @dmb();
+    @write_volatile_u32(0x4001140C, 0x200C);
+
+    let result: u32 = exchange(0x00);
+    if result == 1 { result = exchange(0x55); }
+    if result == 1 { result = exchange(0xAA); }
+    if result == 1 { result = exchange(0xFF); }
+    if result == 1 { result = exchange(0x4C); }
+    if result == 1 { result = exchange(0x75); }
+    if result == 1 { result = exchange(0x63); }
+    if result == 1 { result = exchange(0x68); }
+    if result == 1 {
+        let tc: u32 = wait_status(0x40);
+        if (tc & 0x0F) != 0 { result = 4; }
+        if tc == 0 { result = 2; }
+    }
+    show(result);
+}
+
+fn wait_status(mask: u32) -> u32 {
+    let count: u32 = 500000;
+    while count > 0 {
+        let sr: u32 = @read_volatile_u32(0x40011400);
+        if (sr & (mask | 0x0F)) != 0 { return sr; }
+        count = count - 1;
+    }
+    return 0;
+}
+
+fn exchange(value: u32) -> u32 {
+    let before: u32 = @read_volatile_u32(0x40011400);
+    if (before & 0x0F) != 0 { return 4; }
+    if (before & 0x20) != 0 { return 6; }
+    let tx: u32 = wait_status(0x80);
+    if (tx & 0x0F) != 0 { return 4; }
+    if tx == 0 { return 2; }
+    @write_volatile_u32(0x40011404, value);
+    let rx: u32 = wait_status(0x20);
+    if (rx & 0x0F) != 0 { return 4; }
+    if rx == 0 { return 3; }
+    let received: u32 = @read_volatile_u32(0x40011404) & 0xFF;
+    if received != value { return 5; }
+    return 1;
+}
+
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7) << 13) | (((~code) & 7) << 29));
+    @dmb();
+}

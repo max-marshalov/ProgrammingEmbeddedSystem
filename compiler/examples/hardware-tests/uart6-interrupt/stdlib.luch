@@ -1,0 +1,2 @@
+// STM32F427/F405 common USART6 vector table index (CMSIS IRQn 71 + 16).
+pub enum Irq { USART6 = 87 };

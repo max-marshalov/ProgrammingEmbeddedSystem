@@ -1,0 +1,59 @@
+// SDK-1.1M: PC15 active-low button, PD13 LED1 active high.
+fn main() {
+    let clock: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, clock | 0x0C);
+    let sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0x20000000);
+    let output_type: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, output_type & 0xFFFFDFFF);
+    let led_pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, led_pulls & 0xF3FFFFFF);
+    let button_pulls: u32 = @read_volatile_u32(0x4002080C);
+    @write_volatile_u32(0x4002080C, (button_pulls & 0x3FFFFFFF) | 0x40000000);
+    @dmb();
+    let led_modes: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (led_modes & 0xF3FFFFFF) | 0x04000000);
+    let button_modes: u32 = @read_volatile_u32(0x40020800);
+    @write_volatile_u32(0x40020800, button_modes & 0x3FFFFFFF);
+    @dmb();
+
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x00001CFC) != 0 {
+        @write_volatile_u32(0x40020C18, 0x00002000);
+        return;
+    }
+    // Four equal samples, 5 ms apart: a transition must persist ~15-20 ms.
+    @write_volatile_u32(0xE000E010, 0);
+    @write_volatile_u32(0xE000E014, 79999);
+    @write_volatile_u32(0xE000E018, 0);
+    @write_volatile_u32(0xE000E010, 5);
+    let previous: u32 = 0x8000;
+    let same: u32 = 0;
+    while true {
+        if !wait_tick() { return; }
+        let sample: u32 = @read_volatile_u32(0x40020810) & 0x8000;
+        if sample == previous {
+            if same < 4 { same = same + 1; }
+        } else {
+            previous = sample;
+            same = 1;
+        }
+        if same == 4 {
+            if sample == 0 {
+                @write_volatile_u32(0x40020C18, 0x00002000);
+            } else {
+                @write_volatile_u32(0x40020C18, 0x20000000);
+            }
+        }
+    }
+}
+
+fn wait_tick() -> bool {
+    let remaining: u32 = 500000;
+    while remaining > 0 {
+        if (@read_volatile_u32(0xE000E010) & 0x00010000) != 0 { return true; }
+        remaining = remaining - 1;
+    }
+    return false;
+}

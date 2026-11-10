@@ -1,0 +1,43 @@
+// SDK-1.1M: PD13 LED1, SysTick polling; nominal 0.5 s per state at HSI 16 MHz.
+fn main() {
+    let clock: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, clock | 0x08);
+    let sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0x20000000);
+    let output_type: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, output_type & 0xFFFFDFFF);
+    let pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, pulls & 0xF3FFFFFF);
+    @dmb();
+    let modes: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (modes & 0xF3FFFFFF) | 0x04000000);
+    @dmb();
+
+    // Require HSI as SYSCLK, AHB and APB1 prescalers 1; no assumed PLL.
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x00001CFC) != 0 {
+        @write_volatile_u32(0x40020C18, 0x00002000);
+        return;
+    }
+    // SysTick: core clock, interrupt disabled, count 8,000,000 cycles.
+    @write_volatile_u32(0xE000E010, 0);
+    @write_volatile_u32(0xE000E014, 7999999);
+    @write_volatile_u32(0xE000E018, 0);
+    @write_volatile_u32(0xE000E010, 5);
+    while true {
+        @write_volatile_u32(0x40020C18, 0x00002000);
+        if !wait_tick() { return; }
+        @write_volatile_u32(0x40020C18, 0x20000000);
+        if !wait_tick() { return; }
+    }
+}
+
+fn wait_tick() -> bool {
+    let remaining: u32 = 5000000;
+    while remaining > 0 {
+        if (@read_volatile_u32(0xE000E010) & 0x00010000) != 0 { return true; }
+        remaining = remaining - 1;
+    }
+    return false;
+}

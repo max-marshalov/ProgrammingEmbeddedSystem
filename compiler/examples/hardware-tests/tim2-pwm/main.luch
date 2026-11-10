@@ -1,0 +1,88 @@
+// TIM2_CH1/PA0 AF1: nominal 1 kHz, 25/50/75%; see README before wiring.
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x09);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let led_type: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, led_type & 0xFFFF1FFF);
+    let led_pull: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, led_pull & 0x03FFFFFF);
+    @dmb();
+    let led_mode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (led_mode & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x00001CFC) != 0 { show(7); return; }
+
+    let apb: u32 = @read_volatile_u32(0x40023840);
+    @write_volatile_u32(0x40023840, apb | 1);
+    let apb_sync: u32 = @read_volatile_u32(0x40023840);
+    @dmb();
+    // PA0 AF1, push-pull, no pulls; preserve all other GPIOA pins.
+    let typ: u32 = @read_volatile_u32(0x40020004);
+    @write_volatile_u32(0x40020004, typ & 0xFFFFFFFE);
+    let pull: u32 = @read_volatile_u32(0x4002000C);
+    @write_volatile_u32(0x4002000C, pull & 0xFFFFFFFC);
+    let af: u32 = @read_volatile_u32(0x40020020);
+    @write_volatile_u32(0x40020020, (af & 0xFFFFFFF0) | 1);
+    @dmb();
+    let mode: u32 = @read_volatile_u32(0x40020000);
+    @write_volatile_u32(0x40020000, (mode & 0xFFFFFFFC) | 2);
+    @dmb();
+
+    // Up-counting, PSC=15, ARR=999, PWM1, preload CCR1.
+    @write_volatile_u32(0x40000000, 0);
+    @write_volatile_u32(0x4000000C, 0);
+    @write_volatile_u32(0x40000020, 0);
+    @write_volatile_u32(0x40000028, 15);
+    @write_volatile_u32(0x4000002C, 999);
+    @write_volatile_u32(0x40000034, 250);
+    @write_volatile_u32(0x40000018, 0x68);
+    @write_volatile_u32(0x40000014, 1);
+    @write_volatile_u32(0x40000010, 0);
+    @write_volatile_u32(0x40000020, 1);
+    @write_volatile_u32(0x40000000, 0x81);
+    @dmb();
+    if !counter_started() { show(6); return; }
+
+    // SysTick one second nominal; stages are reported as LED codes 1/2/3.
+    @write_volatile_u32(0xE000E010, 0);
+    @write_volatile_u32(0xE000E014, 15999999);
+    @write_volatile_u32(0xE000E018, 0);
+    @write_volatile_u32(0xE000E010, 5);
+    while true {
+        @write_volatile_u32(0x40000034, 250);
+        show(1);
+        if !wait_tick() { show(6); return; }
+        @write_volatile_u32(0x40000034, 500);
+        show(2);
+        if !wait_tick() { show(6); return; }
+        @write_volatile_u32(0x40000034, 750);
+        show(3);
+        if !wait_tick() { show(6); return; }
+    }
+}
+
+fn counter_started() -> bool {
+    let initial: u32 = @read_volatile_u32(0x40000024);
+    let remaining: u32 = 500000;
+    while remaining > 0 {
+        if @read_volatile_u32(0x40000024) != initial { return true; }
+        remaining = remaining - 1;
+    }
+    return false;
+}
+fn wait_tick() -> bool {
+    let remaining: u32 = 10000000;
+    while remaining > 0 {
+        if (@read_volatile_u32(0xE000E010) & 0x00010000) != 0 { return true; }
+        remaining = remaining - 1;
+    }
+    return false;
+}
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7) << 13) | (((~code) & 7) << 29));
+    @dmb();
+}

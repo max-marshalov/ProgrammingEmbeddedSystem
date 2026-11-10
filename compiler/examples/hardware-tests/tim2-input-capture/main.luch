@@ -1,0 +1,80 @@
+// External 1 kHz, 25% pulse on isolated TIM2_CH1/PA0 AF1; see README.
+// LEDs binary: 1 PASS, 2 timeout, 3 overcapture, 4 missing fall,
+// 5 period out of range, 6 high duration out of range, 7 clock.
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x09);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let led_type: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, led_type & 0xFFFF1FFF);
+    let led_pull: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, led_pull & 0x03FFFFFF);
+    @dmb();
+    let led_mode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (led_mode & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x00001CFC) != 0 { show(7); return; }
+    let apb: u32 = @read_volatile_u32(0x40023840);
+    @write_volatile_u32(0x40023840, apb | 1);
+    let apb_sync: u32 = @read_volatile_u32(0x40023840);
+    @dmb();
+
+    // PA0 receives the external input through AF1; no internal pulls.
+    let pull: u32 = @read_volatile_u32(0x4002000C);
+    @write_volatile_u32(0x4002000C, pull & 0xFFFFFFFC);
+    let af: u32 = @read_volatile_u32(0x40020020);
+    @write_volatile_u32(0x40020020, (af & 0xFFFFFFF0) | 1);
+    @dmb();
+    let mode: u32 = @read_volatile_u32(0x40020000);
+    @write_volatile_u32(0x40020000, (mode & 0xFFFFFFFC) | 2);
+    @dmb();
+
+    // PWM-input: CCR1 rising period, CCR2 falling high duration, reset on TI1 rising.
+    @write_volatile_u32(0x40000000, 0);
+    @write_volatile_u32(0x4000000C, 0);
+    @write_volatile_u32(0x40000020, 0);
+    @write_volatile_u32(0x40000028, 15);
+    @write_volatile_u32(0x4000002C, 0xFFFFFFFF);
+    @write_volatile_u32(0x40000018, 0x0201);
+    @write_volatile_u32(0x40000008, 0x54);
+    @write_volatile_u32(0x40000014, 1);
+    @write_volatile_u32(0x40000010, 0);
+    @write_volatile_u32(0x40000020, 0x31);
+    @write_volatile_u32(0x40000000, 1);
+    @dmb();
+
+    let first: u32 = wait_rising();
+    if first == 0 { finish(2); return; }
+    // Discard the incomplete first cycle and both old capture/overcapture flags.
+    @write_volatile_u32(0x40000010, 0);
+    let next: u32 = wait_rising();
+    if next == 0 { finish(2); return; }
+    if (next & 0x0600) != 0 { finish(3); return; }
+    if (next & 0x0004) == 0 { finish(4); return; }
+    let period: u32 = @read_volatile_u32(0x40000034);
+    let high: u32 = @read_volatile_u32(0x40000038);
+    if period < 900 || period > 1100 { finish(5); return; }
+    if high < 200 || high > 300 { finish(6); return; }
+    finish(1);
+}
+
+fn wait_rising() -> u32 {
+    let remaining: u32 = 500000;
+    while remaining > 0 {
+        let status: u32 = @read_volatile_u32(0x40000010);
+        if (status & 2) != 0 { return status; }
+        remaining = remaining - 1;
+    }
+    return 0;
+}
+fn finish(code: u32) {
+    @write_volatile_u32(0x40000000, 0);
+    show(code);
+}
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7) << 13) | (((~code) & 7) << 29));
+    @dmb();
+}
