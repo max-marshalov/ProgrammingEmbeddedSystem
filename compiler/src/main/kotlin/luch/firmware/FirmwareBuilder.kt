@@ -74,7 +74,8 @@ object FirmwareBuilder {
             run(common + listOf("-O0", "-x", "ir", "-c", ir.toString(), "-o", programObject.toString()), FirmwarePhase.PROGRAM, log)
             run(common + listOf("-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().toString(),
                 "-o", startupObject.toString()), FirmwarePhase.RUNTIME, log)
-            run(common + listOf("-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().toString(),
+            val vectorTarget = if (profile == FirmwareProfile.FLASH) "-DLUCH_STM32F427=1" else "-DLUCH_STM32F405=1"
+            run(common + listOf(vectorTarget, "-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().toString(),
                 "-o", vectorsObject.toString()), FirmwarePhase.RUNTIME, log)
             run(listOf(tools.getValue("ld.lld"), "-T", linker.toAbsolutePath().toString(), "--gc-sections", "--no-undefined",
                 "-o", linkedElf.toString(), programObject.toString(), startupObject.toString(), vectorsObject.toString()),

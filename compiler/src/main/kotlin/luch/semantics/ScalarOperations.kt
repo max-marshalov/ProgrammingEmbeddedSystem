@@ -11,7 +11,7 @@ enum class BinaryOp {
 /** Проверка типов отделена от вычисления, чтобы проверять и незапускаемые ветви. */
 object ScalarOperations {
     fun unaryType(op: UnaryOp, type: ScalarType): ScalarResult<ScalarType> = when (op) {
-        UnaryOp.NEGATE -> if (type.isInteger && type.signed) ok(type) else invalid()
+        UnaryOp.NEGATE -> if ((type.isInteger && type.signed) || type == ScalarType.FLOAT) ok(type) else invalid()
         UnaryOp.BIT_NOT -> if (type.isInteger) ok(type) else invalid()
         UnaryOp.NOT -> if (type == ScalarType.BOOL) ok(type) else invalid()
     }
@@ -21,6 +21,11 @@ object ScalarOperations {
             return if (left.isInteger && right.isInteger) ok(left) else invalid()
         }
         if (left != right) return ScalarResult.Error(ScalarError.TYPE_MISMATCH)
+        if (left == ScalarType.FLOAT) return when (op) {
+            BinaryOp.ADD, BinaryOp.SUB, BinaryOp.MUL, BinaryOp.DIV -> ok(left)
+            BinaryOp.EQ, BinaryOp.NE, BinaryOp.LT, BinaryOp.LE, BinaryOp.GT, BinaryOp.GE -> ok(ScalarType.BOOL)
+            else -> invalid()
+        }
         return when (op) {
             BinaryOp.EQ, BinaryOp.NE -> ok(ScalarType.BOOL)
             BinaryOp.AND, BinaryOp.OR -> if (left == ScalarType.BOOL) ok(left) else invalid()
@@ -33,6 +38,7 @@ object ScalarOperations {
     fun unary(op: UnaryOp, operand: ScalarValue): ScalarResult<ScalarValue> {
         val type = unaryType(op, operand.type)
         if (type is ScalarResult.Error) return type
+        if (operand is FloatValue) return ok(FloatValue.of(-operand.value))
         return when (op) {
             UnaryOp.NEGATE -> ok(IntValue.wrap(operand.type, -(operand as IntValue).value))
             UnaryOp.BIT_NOT -> ok(IntValue.wrap(operand.type, (operand as IntValue).value.inv()))
@@ -46,6 +52,23 @@ object ScalarOperations {
     ): ScalarResult<ScalarValue> {
         val type = binaryType(op, left.type, right.type)
         if (type is ScalarResult.Error) return type
+        if (left is FloatValue && right is FloatValue) {
+            val a = left.value
+            val b = right.value
+            return when (op) {
+                BinaryOp.ADD -> ok(FloatValue.of(a + b))
+                BinaryOp.SUB -> ok(FloatValue.of(a - b))
+                BinaryOp.MUL -> ok(FloatValue.of(a * b))
+                BinaryOp.DIV -> ok(FloatValue.of(a / b))
+                BinaryOp.EQ -> ok(BoolValue(a == b))
+                BinaryOp.NE -> ok(BoolValue(a != b))
+                BinaryOp.LT -> ok(BoolValue(a < b))
+                BinaryOp.LE -> ok(BoolValue(a <= b))
+                BinaryOp.GT -> ok(BoolValue(a > b))
+                BinaryOp.GE -> ok(BoolValue(a >= b))
+                else -> invalid()
+            }
+        }
         if (left is BoolValue && right is BoolValue) return when (op) {
             BinaryOp.EQ -> ok(BoolValue(left.value == right.value))
             BinaryOp.NE -> ok(BoolValue(left.value != right.value))
@@ -90,10 +113,11 @@ object ScalarOperations {
     }
 
     fun cast(value: ScalarValue, destination: ScalarType): ScalarResult<IntValue> {
-        if (!destination.isInteger) return invalid()
+        if (!destination.isInteger || value is FloatValue) return invalid()
         val n = when (value) {
             is IntValue -> value.value
             is BoolValue -> if (value.value) 1 else 0
+            is FloatValue -> return invalid()
         }
         return ok(IntValue.wrap(destination, n))
     }

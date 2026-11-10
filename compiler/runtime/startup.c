@@ -57,7 +57,7 @@ __attribute__((noreturn)) void __luch_runtime_error(uint32_t code)
 }
 
 /* Аппаратное исключение не вызывает BKPT и не устанавливает код языка. */
-__attribute__((noreturn)) void Default_Handler(void)
+__attribute__((noreturn)) void __luch_default_handler(void)
 {
     luch_fault_status = *(volatile uint32_t *)0xE000ED2Cu; /* HFSR */
     luch_program_state = 4;

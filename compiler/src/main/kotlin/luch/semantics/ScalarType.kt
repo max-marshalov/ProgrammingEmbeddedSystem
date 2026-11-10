@@ -4,9 +4,9 @@ package luch.semantics
 enum class ScalarType(val spelling: String, val bits: Int, val signed: Boolean) {
     I8("i8", 8, true), I16("i16", 16, true), I32("i32", 32, true),
     U8("u8", 8, false), U16("u16", 16, false), U32("u32", 32, false),
-    BOOL("bool", 8, false);
+    BOOL("bool", 8, false), FLOAT("float", 32, true);
 
-    val isInteger: Boolean get() = this != BOOL
+    val isInteger: Boolean get() = this != BOOL && this != FLOAT
     val min: Long get() {
         require(isInteger)
         return if (signed) -(1L shl (bits - 1)) else 0
@@ -44,6 +44,15 @@ class IntValue private constructor(override val type: ScalarType, val value: Lon
 
 data class BoolValue(val value: Boolean) : ScalarValue {
     override val type: ScalarType get() = ScalarType.BOOL
+}
+
+/** Raw bits keep signed zero and preserve all binary32 constants exactly. */
+data class FloatValue(val bits: Int) : ScalarValue {
+    override val type: ScalarType get() = ScalarType.FLOAT
+    val value: Float get() = Float.fromBits(bits)
+    companion object {
+        fun of(value: Float): FloatValue = FloatValue(value.toRawBits())
+    }
 }
 
 enum class ScalarError {

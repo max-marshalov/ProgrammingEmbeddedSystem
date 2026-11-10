@@ -1,0 +1,21 @@
+// SysTick: сначала программно устанавливаем pending, затем проверяем возврат.
+// Это сквозной тест ядра в QEMU, не проверка периодичности таймера на стенде.
+import stdlib;
+
+static COUNT: u32 = 0;
+
+#[isr(stdlib.Irq::SysTick)]
+fn tick() {
+    @critical { COUNT = COUNT + 1u32; }
+}
+
+fn main() {
+    @write_volatile_u32(0xE000ED04u32, 0x04000000u32);
+    let attempts: u32 = 0;
+    while attempts < 1000000u32 {
+        @critical { if COUNT == 1u32 { return; } }
+        attempts = attempts + 1u32;
+    }
+    let zero: i32 = 0;
+    let failed: i32 = 1 / zero;
+}

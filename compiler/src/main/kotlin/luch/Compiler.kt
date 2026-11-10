@@ -46,7 +46,9 @@ object Compiler {
                     "INVALID_MAIN", main.nameSpan, "'main' must have no parameters and return void"
                 )))
         }
-        return when (val checked = Checker.check(program)) {
+        val modules = IrqModule.resolve(file, program)
+        if (modules.diagnostics.isNotEmpty()) return CompileResult.Failure(modules.diagnostics)
+        return when (val checked = Checker.check(program, modules.aliases)) {
             is CheckResult.Failure -> CompileResult.Failure(checked.diagnostics.map {
                 CompileDiagnostic(it.code.name, it.span, it.message)
             })

@@ -43,7 +43,7 @@ object Expressions {
         }
         is Expression.Cast -> when (val operand = typeOf(expression.operand, variables)) {
             is ExpressionResult.Error -> operand
-            is ExpressionResult.Ok -> if (expression.destination.isInteger) ExpressionResult.Ok(expression.destination)
+            is ExpressionResult.Ok -> if (expression.destination.isInteger && operand.value != ScalarType.FLOAT) ExpressionResult.Ok(expression.destination)
                 else error(ExpressionError.INVALID_OPERATION, expression.span)
         }
     }

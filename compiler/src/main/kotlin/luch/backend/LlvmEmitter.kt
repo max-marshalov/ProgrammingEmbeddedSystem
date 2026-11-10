@@ -8,6 +8,7 @@ import luch.frontend.FunctionDecl
 import luch.frontend.Statement
 import luch.semantics.BinaryOp
 import luch.semantics.BoolValue
+import luch.semantics.FloatValue
 import luch.semantics.IntValue
 import luch.semantics.ScalarType
 import luch.semantics.ScalarValue
@@ -21,14 +22,16 @@ object LlvmEmitter {
 
 private data class Value(val type: ScalarType, val operand: String)
 private data class Slot(val type: ScalarType, val pointer: String)
-private data class LoopTargets(val continueAt: String, val breakAt: String)
+private data class LoopTargets(val continueAt: String, val breakAt: String, val criticalDepth: Int)
 
 private class Emitter(private val checked: CheckedProgram) {
     private val output = StringBuilder()
     private val functions = checked.program.functions.associateBy { it.name }
+    private val globals = checked.program.statics.associate { it.name to Slot(it.type, "@luch.static.${it.name}") }
     private val slots = IdentityHashMap<Statement.Let, Slot>()
     private val scopes = ArrayDeque<MutableMap<String, Slot>>()
     private val loops = ArrayDeque<LoopTargets>()
+    private val criticalMasks = ArrayDeque<String>()
     private var nextRegister = 0
     private var nextLabel = 0
     private var currentLabel = ""
@@ -39,6 +42,12 @@ private class Emitter(private val checked: CheckedProgram) {
         // Конкретная реализация этого обработчика принадлежит профилю рантайма.
         output.append("declare void @__luch_runtime_error(i32) noreturn\n\n")
         output.append("declare void @llvm.trap()\n\n")
+        for (declaration in checked.program.statics) {
+            val value = constant(checked.constants.getValue(declaration.initializer))
+            val alignment = if (declaration.atomic) ", align 4" else ""
+            output.append("@luch.static.${declaration.name} = internal global ${irType(declaration.type)} ${value.operand}$alignment\n")
+        }
+        if (checked.program.statics.isNotEmpty()) output.append('\n')
         for (function in checked.program.functions) emitFunction(function)
         return output.toString()
     }
@@ -49,8 +58,10 @@ private class Emitter(private val checked: CheckedProgram) {
         slots.clear()
         scopes.clear()
         loops.clear()
+        criticalMasks.clear()
         val args = function.parameters.mapIndexed { i, p -> "${irType(p.type)} %arg$i" }.joinToString(", ")
-        output.append("define ${returnType(function.returnType)} @luch_${function.name}($args) {\n")
+        val symbol = checked.interruptVectors[function.name]?.let { "__luch_irq_$it" } ?: "luch_${function.name}"
+        output.append("define ${returnType(function.returnType)} @$symbol($args) {\n")
         label("entry")
         scopes.addLast(mutableMapOf())
         function.parameters.forEachIndexed { i, param ->
@@ -82,6 +93,7 @@ private class Emitter(private val checked: CheckedProgram) {
                 statement.elseBranch?.let(::collectSlots)
             }
             is Statement.While -> collectSlots(statement.body)
+            is Statement.Critical -> collectSlots(statement.body)
             else -> Unit
         }
     }
@@ -113,13 +125,37 @@ private class Emitter(private val checked: CheckedProgram) {
             is Statement.ExpressionStatement -> { expression(statement.expression) }
             is Statement.Return -> {
                 val result = statement.value?.let { expression(it)!! }
+                restoreCriticalSections(0)
                 if (result == null) terminate("ret void")
                 else terminate("ret ${irType(result.type)} ${result.operand}")
             }
             is Statement.If -> emitIf(statement)
             is Statement.While -> emitWhile(statement)
-            is Statement.Break -> terminate("br label %${loops.last().breakAt}")
-            is Statement.Continue -> terminate("br label %${loops.last().continueAt}")
+            is Statement.Critical -> emitCritical(statement)
+            is Statement.Break -> {
+                restoreCriticalSections(loops.last().criticalDepth)
+                terminate("br label %${loops.last().breakAt}")
+            }
+            is Statement.Continue -> {
+                restoreCriticalSections(loops.last().criticalDepth)
+                terminate("br label %${loops.last().continueAt}")
+            }
+        }
+    }
+
+    private fun emitCritical(statement: Statement.Critical) {
+        val saved = register()
+        // One side-effecting asm makes saving and masking indivisible to the optimizer.
+        line("$saved = call i32 asm sideeffect \"mrs \$0, primask\\0Acpsid i\", \"=r,~{memory}\"()")
+        criticalMasks.addLast(saved)
+        emitBlock(statement.body)
+        if (!terminated) restoreCriticalSections(criticalMasks.size - 1)
+        criticalMasks.removeLast()
+    }
+
+    private fun restoreCriticalSections(depth: Int) {
+        for (index in criticalMasks.lastIndex downTo depth) {
+            line("call void asm sideeffect \"msr primask, \$0\", \"r,~{memory}\"(i32 ${criticalMasks[index]})")
         }
     }
 
@@ -149,7 +185,7 @@ private class Emitter(private val checked: CheckedProgram) {
         val cond = condition(expression(statement.condition)!!)
         terminate("br i1 $cond, label %$bodyLabel, label %$endLabel")
         label(bodyLabel)
-        loops.addLast(LoopTargets(condLabel, endLabel))
+        loops.addLast(LoopTargets(condLabel, endLabel, criticalMasks.size))
         emitBlock(statement.body)
         loops.removeLast()
         if (!terminated) terminate("br label %$condLabel")
@@ -161,6 +197,7 @@ private class Emitter(private val checked: CheckedProgram) {
         checked.constants[expr]?.let { return constant(it) }
         return when (expr) {
         is Expression.IntLiteral -> constant(checked.constants.getValue(expr))
+        is Expression.FloatLiteral -> constant(checked.constants.getValue(expr))
         is Expression.BoolLiteral -> constant(BoolValue(expr.value))
         is Expression.Group -> expression(expr.expression)
         is Expression.Name -> {
@@ -182,6 +219,20 @@ private class Emitter(private val checked: CheckedProgram) {
 
     private fun builtin(expr: Expression.BuiltinCall): Value? {
         val signature = checkNotNull(BuiltinSignatures.find(expr.name))
+        if (signature.kind in setOf(BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_STORE, BuiltinKind.ATOMIC_FETCH_ADD)) {
+            val target = expr.arguments[0] as Expression.Name
+            val pointer = globals.getValue(target.name).pointer
+            if (signature.kind == BuiltinKind.ATOMIC_STORE) {
+                val value = expression(expr.arguments[1])!!
+                line("store atomic i32 ${value.operand}, ptr $pointer seq_cst, align 4")
+                return null
+            }
+            val value = if (signature.kind == BuiltinKind.ATOMIC_FETCH_ADD) expression(expr.arguments[1])!! else null
+            val dest = register()
+            if (value == null) line("$dest = load atomic i32, ptr $pointer seq_cst, align 4")
+            else line("$dest = atomicrmw add ptr $pointer, i32 ${value.operand} seq_cst")
+            return Value(ScalarType.U32, dest)
+        }
         if (signature.kind == BuiltinKind.DMB) {
             // memory clobber запрещает перенос через аппаратный барьер и обычных обращений.
             line("call void asm sideeffect \"dmb sy\", \"~{memory}\"()")
@@ -240,7 +291,7 @@ private class Emitter(private val checked: CheckedProgram) {
         val type = irType(value.type)
         val dest = register()
         val instruction = when (op) {
-            UnaryOp.NEGATE -> "sub $type 0, ${value.operand}"
+            UnaryOp.NEGATE -> if (value.type == ScalarType.FLOAT) "fneg float ${value.operand}" else "sub $type 0, ${value.operand}"
             UnaryOp.BIT_NOT -> "xor $type ${value.operand}, -1"
             UnaryOp.NOT -> "xor i8 ${value.operand}, 1"
         }
@@ -249,6 +300,7 @@ private class Emitter(private val checked: CheckedProgram) {
     }
 
     private fun binary(op: BinaryOp, left: Value, right: Value): Value {
+        if (left.type == ScalarType.FLOAT) return floatBinary(op, left, right)
         if (op == BinaryOp.DIV || op == BinaryOp.REM) return divide(op, left, right)
         if (op == BinaryOp.SHL || op == BinaryOp.SHR) return shift(op, left, right)
         if (op == BinaryOp.SAT_ADD || op == BinaryOp.SAT_SUB) return saturate(op, left, right)
@@ -278,6 +330,30 @@ private class Emitter(private val checked: CheckedProgram) {
         }
         val test = register()
         line("$test = icmp $predicate $type ${left.operand}, ${right.operand}")
+        return boolFromI1(test)
+    }
+
+    private fun floatBinary(op: BinaryOp, left: Value, right: Value): Value {
+        val instruction = when (op) {
+            BinaryOp.ADD -> "fadd"
+            BinaryOp.SUB -> "fsub"
+            BinaryOp.MUL -> "fmul"
+            BinaryOp.DIV -> "fdiv"
+            else -> null
+        }
+        if (instruction != null) {
+            val dest = register()
+            line("$dest = $instruction float ${left.operand}, ${right.operand}")
+            return Value(ScalarType.FLOAT, dest)
+        }
+        val predicate = when (op) {
+            BinaryOp.EQ -> "oeq"; BinaryOp.NE -> "une"
+            BinaryOp.LT -> "olt"; BinaryOp.LE -> "ole"
+            BinaryOp.GT -> "ogt"; BinaryOp.GE -> "oge"
+            else -> error("Unsupported float operation: $op")
+        }
+        val test = register()
+        line("$test = fcmp $predicate float ${left.operand}, ${right.operand}")
         return boolFromI1(test)
     }
 
@@ -445,9 +521,10 @@ private class Emitter(private val checked: CheckedProgram) {
     private fun constant(value: ScalarValue): Value = when (value) {
         is IntValue -> Value(value.type, value.value.toString())
         is BoolValue -> Value(ScalarType.BOOL, if (value.value) "1" else "0")
+        is FloatValue -> Value(ScalarType.FLOAT, "bitcast (i32 ${value.bits} to float)")
     }
-    private fun lookup(name: String): Slot = scopes.reversed().firstNotNullOf { it[name] }
-    private fun irType(type: ScalarType): String = "i${type.bits}"
+    private fun lookup(name: String): Slot = scopes.reversed().firstNotNullOfOrNull { it[name] } ?: globals.getValue(name)
+    private fun irType(type: ScalarType): String = if (type == ScalarType.FLOAT) "float" else "i${type.bits}"
     private fun returnType(type: ScalarType?): String = type?.let(::irType) ?: "void"
     private fun register(): String = "%v${nextRegister++}"
     private fun freshLabel(prefix: String): String = "${prefix}_${nextLabel++}"

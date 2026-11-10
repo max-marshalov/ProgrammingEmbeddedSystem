@@ -5,6 +5,7 @@ import java.util.IdentityHashMap
 import luch.frontend.Expression
 import luch.frontend.FunctionDecl
 import luch.frontend.Program
+import luch.frontend.StaticDecl
 import luch.frontend.Statement
 import luch.semantics.*
 
@@ -12,7 +13,8 @@ import luch.semantics.*
 data class CheckedProgram(
     val program: Program,
     val expressionTypes: Map<Expression, ScalarType>,
-    val constants: Map<Expression, ScalarValue>
+    val constants: Map<Expression, ScalarValue>,
+    val interruptVectors: Map<String, Int> = emptyMap(),
 )
 
 enum class CheckCode {
@@ -20,7 +22,10 @@ enum class CheckCode {
     INVALID_CALLEE, WRONG_ARGUMENT_COUNT, TYPE_MISMATCH, INVALID_OPERATOR,
     INVALID_LITERAL, LITERAL_OUT_OF_RANGE, VOID_VALUE, INVALID_RETURN,
     MISSING_RETURN, BREAK_OUTSIDE_LOOP, CONTINUE_OUTSIDE_LOOP,
-    DIVISION_BY_ZERO, INVALID_CONSTANT_SHIFT, UNKNOWN_BUILTIN, UNALIGNED_ADDRESS
+    DIVISION_BY_ZERO, INVALID_CONSTANT_SHIFT, UNKNOWN_BUILTIN, UNALIGNED_ADDRESS,
+    DUPLICATE_STATIC, DUPLICATE_MODULE_NAME, NON_CONSTANT_INITIALIZER,
+    UNKNOWN_ATTRIBUTE, INVALID_ISR, DUPLICATE_ISR, UNKNOWN_IRQ_VARIANT, INVALID_IRQ_VECTOR,
+    DIRECT_ISR_CALL, SHADOWED_MODULE, INVALID_ATOMIC_TARGET, ATOMIC_ACCESS
 }
 
 data class CheckDiagnostic(val code: CheckCode, val span: SourceSpan, val message: String)
@@ -32,15 +37,18 @@ sealed interface CheckResult {
 
 /** Проверка одного модуля: функции предварительно собираются для взаимной рекурсии. */
 object Checker {
-    fun check(program: Program): CheckResult = Analysis(program).run()
+    fun check(program: Program, irqAliases: Map<String, Map<String, Int>> = emptyMap()): CheckResult =
+        Analysis(program, irqAliases).run()
 }
 
-private class Analysis(private val program: Program) {
+private class Analysis(private val program: Program, private val irqAliases: Map<String, Map<String, Int>>) {
     private val functions = linkedMapOf<String, FunctionDecl>()
+    private val statics = linkedMapOf<String, StaticDecl>()
     private val scopes = mutableListOf<MutableMap<String, ScalarType>>()
     private val types = IdentityHashMap<Expression, ScalarType>()
     private val constants = IdentityHashMap<Expression, ScalarValue>()
     private val diagnostics = mutableListOf<CheckDiagnostic>()
+    private val interrupts = linkedMapOf<String, Int>()
     private var currentReturnType: ScalarType? = null
     private var loopDepth = 0
 
@@ -49,8 +57,49 @@ private class Analysis(private val program: Program) {
             if (functions.putIfAbsent(function.name, function) != null)
                 report(CheckCode.DUPLICATE_FUNCTION, function.nameSpan, "Duplicate function '${function.name}'")
         }
+        for (declaration in program.statics) {
+            if (statics.putIfAbsent(declaration.name, declaration) != null)
+                report(CheckCode.DUPLICATE_STATIC, declaration.nameSpan, "Duplicate static '${declaration.name}'")
+            if (functions.containsKey(declaration.name))
+                report(CheckCode.DUPLICATE_MODULE_NAME, declaration.nameSpan, "Duplicate module name '${declaration.name}'")
+        }
+        for (declaration in program.statics) {
+            val before = diagnostics.size
+            expression(declaration.initializer, declaration.type)
+            if (diagnostics.size == before && constants[declaration.initializer] == null)
+                report(CheckCode.NON_CONSTANT_INITIALIZER, declaration.initializer.span, "Static initializer must be constant")
+        }
+        val usedVectors = mutableSetOf<Int>()
+        for (function in program.functions) {
+            var isrCount = 0
+            for (attribute in function.attributes) {
+                if (attribute.name != "isr") {
+                    report(CheckCode.UNKNOWN_ATTRIBUTE, attribute.span, "Unknown attribute '${attribute.name}'")
+                    continue
+                }
+                isrCount++
+                if (isrCount > 1) {
+                    report(CheckCode.DUPLICATE_ISR, attribute.span, "A function may have only one ISR attribute")
+                    continue
+                }
+                if (function.name == "main" || function.parameters.isNotEmpty() || function.returnType != null)
+                    report(CheckCode.INVALID_ISR, attribute.span, "ISR must not be main and must have no parameters or return value")
+                val variants = irqAliases[attribute.alias]
+                val vector = if (attribute.enumName == "Irq") variants?.get(attribute.variant) else null
+                if (vector == null) {
+                    report(CheckCode.UNKNOWN_IRQ_VARIANT, attribute.span, "ISR requires a variant of imported stdlib.Irq")
+                    continue
+                }
+                if (vector != 15 && (vector !in 16..97 || vector in setOf(77, 78, 94, 95))) {
+                    report(CheckCode.INVALID_IRQ_VECTOR, attribute.span, "IRQ vector is reserved or unavailable on both profiles")
+                    continue
+                }
+                if (!usedVectors.add(vector)) report(CheckCode.DUPLICATE_ISR, attribute.span, "IRQ vector $vector has multiple handlers")
+                interrupts[function.name] = vector
+            }
+        }
         for (function in program.functions) checkFunction(function)
-        return if (diagnostics.isEmpty()) CheckResult.Success(CheckedProgram(program, types, constants))
+        return if (diagnostics.isEmpty()) CheckResult.Success(CheckedProgram(program, types, constants, interrupts))
         else CheckResult.Failure(diagnostics.toList())
     }
 
@@ -60,6 +109,8 @@ private class Analysis(private val program: Program) {
         currentReturnType = function.returnType
         loopDepth = 0
         for (parameter in function.parameters) {
+            if (parameter.name in irqAliases)
+                report(CheckCode.SHADOWED_MODULE, parameter.nameSpan, "A module alias cannot be shadowed")
             if (scopes.last().putIfAbsent(parameter.name, parameter.type) != null)
                 report(CheckCode.DUPLICATE_PARAMETER, parameter.nameSpan, "Duplicate parameter '${parameter.name}'")
         }
@@ -90,6 +141,8 @@ private class Analysis(private val program: Program) {
         is Statement.Block -> block(node)
         is Statement.Let -> {
             expression(node.initializer, node.type)
+            if (node.name in irqAliases)
+                report(CheckCode.SHADOWED_MODULE, node.nameSpan, "A module alias cannot be shadowed")
             // Инициализатор видит прежнее объявление с тем же именем.
             scopes.last()[node.name] = node.type
             Flow(true)
@@ -99,7 +152,11 @@ private class Analysis(private val program: Program) {
             if (type == null) {
                 report(CheckCode.UNKNOWN_NAME, node.nameSpan, "Unknown variable '${node.name}'")
                 expression(node.value)
-            } else expression(node.value, type)
+            } else {
+                if (atomicStatic(node.name) != null)
+                    report(CheckCode.ATOMIC_ACCESS, node.nameSpan, "Atomic static requires an atomic builtin")
+                expression(node.value, type)
+            }
             Flow(true)
         }
         is Statement.ExpressionStatement -> { expression(node.expression, allowVoid = true); Flow(true) }
@@ -121,6 +178,7 @@ private class Analysis(private val program: Program) {
             val infinite = constants[node.condition] == BoolValue(true) && !body.breaks
             Flow(!infinite)
         }
+        is Statement.Critical -> block(node.body)
         is Statement.Return -> {
             val value = node.value
             if (currentReturnType == null) {
@@ -143,18 +201,23 @@ private class Analysis(private val program: Program) {
         }
     }
 
-    private fun lookup(name: String): ScalarType? = scopes.asReversed().firstNotNullOfOrNull { it[name] }
+    private fun lookup(name: String): ScalarType? =
+        scopes.asReversed().firstNotNullOfOrNull { it[name] } ?: statics[name]?.type
+
+    private fun atomicStatic(name: String): StaticDecl? =
+        if (scopes.any { name in it }) null else statics[name]?.takeIf { it.atomic }
 
     /** Оценка явных ограничений типа без выбора i32 для свободных литералов. */
     private fun hint(node: Expression): ScalarType? = when (node) {
         is Expression.IntLiteral -> literalParts(node.text)?.second
+        is Expression.FloatLiteral -> ScalarType.FLOAT
         is Expression.BoolLiteral -> ScalarType.BOOL
         is Expression.Name -> lookup(node.name)
         is Expression.Group -> hint(node.expression)
         is Expression.Cast -> node.destination
         is Expression.Call -> (node.callee as? Expression.Name)?.let { functions[it.name]?.returnType }
         is Expression.BuiltinCall -> BuiltinSignatures.find(node.name)?.let {
-            if (it.kind == BuiltinKind.READ_VOLATILE) it.type else null
+            if (it.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_FETCH_ADD)) it.type else null
         }
         is Expression.Unary -> if (node.op == UnaryOp.NOT) ScalarType.BOOL else hint(node.operand)
         is Expression.Binary -> when (node.op) {
@@ -168,9 +231,15 @@ private class Analysis(private val program: Program) {
     private fun expression(node: Expression, expected: ScalarType? = null, allowVoid: Boolean = false): ScalarType? {
         val type = when (node) {
             is Expression.IntLiteral -> integerLiteral(node, expected)
+            is Expression.FloatLiteral -> floatLiteral(node)
             is Expression.BoolLiteral -> { constants[node] = BoolValue(node.value); ScalarType.BOOL }
-            is Expression.Name -> lookup(node.name) ?: run {
-                report(CheckCode.UNKNOWN_NAME, node.span, "Unknown variable '${node.name}'"); null
+            is Expression.Name -> {
+                if (atomicStatic(node.name) != null) {
+                    report(CheckCode.ATOMIC_ACCESS, node.span, "Atomic static requires an atomic builtin")
+                    null
+                } else lookup(node.name) ?: run {
+                    report(CheckCode.UNKNOWN_NAME, node.span, "Unknown variable '${node.name}'"); null
+                }
             }
             is Expression.Group -> {
                 val result = expression(node.expression, expected, allowVoid)
@@ -182,7 +251,7 @@ private class Analysis(private val program: Program) {
             is Expression.Cast -> {
                 val operand = expression(node.operand)
                 if (operand == null) null
-                else if (!node.destination.isInteger) {
+                else if (!node.destination.isInteger || operand == ScalarType.FLOAT) {
                     report(CheckCode.INVALID_OPERATOR, node.span, "Invalid cast to '${node.destination.spelling}'"); null
                 } else {
                     constants[node.operand]?.let {
@@ -231,6 +300,18 @@ private class Analysis(private val program: Program) {
         }
         constants[node] = (IntValue.of(type, magnitude.toLong()) as ScalarResult.Ok).value
         return type
+    }
+
+    private fun floatLiteral(node: Expression.FloatLiteral): ScalarType? {
+        val value = node.text.replace("_", "").toFloatOrNull()
+        if (value == null) {
+            report(CheckCode.INVALID_LITERAL, node.span, "Invalid float literal"); return null
+        }
+        if (value.isInfinite()) {
+            report(CheckCode.LITERAL_OUT_OF_RANGE, node.span, "Float literal exceeds binary32 range"); return null
+        }
+        constants[node] = FloatValue.of(value)
+        return ScalarType.FLOAT
     }
 
     private fun directLiteral(node: Expression): Expression.IntLiteral? = when (node) {
@@ -319,6 +400,8 @@ private class Analysis(private val program: Program) {
             node.arguments.forEach { expression(it) }
             return null
         }
+        if (name.name in interrupts)
+            report(CheckCode.DIRECT_ISR_CALL, name.span, "Interrupt handlers cannot be called directly")
         if (node.arguments.size != function.parameters.size)
             report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "Function '${name.name}' expects ${function.parameters.size} arguments")
         node.arguments.forEachIndexed { index, argument -> expression(argument, function.parameters.getOrNull(index)?.type) }
@@ -334,10 +417,13 @@ private class Analysis(private val program: Program) {
             node.arguments.forEach { expression(it) }
             return null
         }
+        if (signature.kind in setOf(BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_STORE, BuiltinKind.ATOMIC_FETCH_ADD))
+            return atomicBuiltin(node, signature.kind, allowVoid)
         val count = when (signature.kind) {
             BuiltinKind.READ_VOLATILE -> 1
             BuiltinKind.WRITE_VOLATILE -> 2
             BuiltinKind.DMB -> 0
+            else -> error("Atomic builtin handled above")
         }
         if (node.arguments.size != count)
             report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "Builtin '${node.name}' expects $count arguments")
@@ -361,6 +447,24 @@ private class Analysis(private val program: Program) {
             report(CheckCode.VOID_VALUE, node.span, "Builtin '${node.name}' has no value")
         // Чтение и запись volatile нельзя вычислять во время проверки.
         return if (signature.kind == BuiltinKind.READ_VOLATILE) signature.type else null
+    }
+
+    private fun atomicBuiltin(node: Expression.BuiltinCall, kind: BuiltinKind, allowVoid: Boolean): ScalarType? {
+        val count = if (kind == BuiltinKind.ATOMIC_LOAD) 1 else 2
+        if (node.arguments.size != count)
+            report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "Builtin '${node.name}' expects $count arguments")
+        node.arguments.forEachIndexed { index, argument ->
+            if (index == 0) {
+                val target = argument as? Expression.Name
+                if (target == null || atomicStatic(target.name) == null) {
+                    report(CheckCode.INVALID_ATOMIC_TARGET, argument.span, "Expected an unshadowed atomic_u32 static")
+                    if (target == null) expression(argument)
+                }
+            } else expression(argument, if (index == 1) ScalarType.U32 else null)
+        }
+        if (kind == BuiltinKind.ATOMIC_STORE && !allowVoid)
+            report(CheckCode.VOID_VALUE, node.span, "Atomic store has no value")
+        return if (kind == BuiltinKind.ATOMIC_STORE) null else ScalarType.U32
     }
 
     private fun report(code: CheckCode, span: SourceSpan, message: String) {

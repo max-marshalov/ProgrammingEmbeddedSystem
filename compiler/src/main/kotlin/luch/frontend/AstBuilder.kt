@@ -10,7 +10,21 @@ import org.antlr.v4.runtime.tree.TerminalNode
 
 /** Преобразует только дерево после успешного разбора; ANTLR-контексты не покидают адаптер. */
 internal class AstBuilder(private val source: SourceMap) {
-    fun program(ctx: P.ProgramContext): Program = Program(ctx.functionDecl().map(::function))
+    fun program(ctx: P.ProgramContext): Program = Program(
+        ctx.functionDecl().map(::function), ctx.staticDecl().map(::static),
+        ctx.importDecl().map { ImportDecl(it.IDENT(0).text, it.IDENT().last().text, span(it)) },
+        ctx.enumDecl().map { decl ->
+            EnumDecl(decl.IDENT().text, decl.PUB() != null,
+                decl.enumVariant().map { EnumVariant(it.IDENT().text, it.INTEGER()?.text, span(it)) }, span(decl))
+        },
+    )
+
+    private fun static(ctx: P.StaticDeclContext): StaticDecl {
+        val name = ctx.IDENT()
+        val atomic = ctx.ATOMIC_U32() != null
+        return StaticDecl(name.text, token(name), if (atomic) ScalarType.U32 else scalarType(ctx.scalarType()),
+            expr(ctx.expression()), span(ctx), atomic)
+    }
 
     private fun function(ctx: P.FunctionDeclContext): FunctionDecl {
         val name = ctx.IDENT()
@@ -18,7 +32,10 @@ internal class AstBuilder(private val source: SourceMap) {
             val paramName = parameter.IDENT()
             Parameter(paramName.text, token(paramName), scalarType(parameter.scalarType()), span(parameter))
         } ?: emptyList()
-        return FunctionDecl(name.text, token(name), params, ctx.resultType()?.scalarType()?.let(::scalarType), block(ctx.block()), span(ctx))
+        val attributes = ctx.attribute().map {
+            Attribute(it.IDENT(0).text, it.IDENT(1).text, it.IDENT(2).text, it.IDENT(3).text, span(it))
+        }
+        return FunctionDecl(name.text, token(name), params, ctx.resultType()?.scalarType()?.let(::scalarType), block(ctx.block()), span(ctx), attributes)
     }
 
     private fun block(ctx: P.BlockContext): Statement.Block = Statement.Block(ctx.statement().map(::statement), span(ctx))
@@ -37,6 +54,7 @@ internal class AstBuilder(private val source: SourceMap) {
         ctx.CONTINUE() != null -> Statement.Continue(span(ctx))
         ctx.IF() != null -> makeIf(ctx.expression(), ctx.block(), ctx.ifStatement(), ctx.ELSE() != null, span(ctx))
         ctx.WHILE() != null -> Statement.While(expr(ctx.expression()), block(ctx.block(0)), span(ctx))
+        ctx.CRITICAL() != null -> Statement.Critical(block(ctx.block(0)), span(ctx))
         ctx.block().isNotEmpty() -> block(ctx.block(0))
         else -> Statement.ExpressionStatement(expr(ctx.expression()), span(ctx))
     }
@@ -103,6 +121,7 @@ internal class AstBuilder(private val source: SourceMap) {
     }
 
     private fun primary(ctx: P.PrimaryContext): Expression = when {
+        ctx.FLOAT_LITERAL() != null -> Expression.FloatLiteral(ctx.FLOAT_LITERAL().text, span(ctx))
         ctx.INTEGER() != null -> Expression.IntLiteral(ctx.INTEGER().text, span(ctx))
         ctx.TRUE() != null -> Expression.BoolLiteral(true, span(ctx))
         ctx.FALSE() != null -> Expression.BoolLiteral(false, span(ctx))
