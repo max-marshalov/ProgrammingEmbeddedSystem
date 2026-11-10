@@ -1,1 +1,1 @@
-[Characterize the remaining I2C1 details](sessions/2026-10-30-t15/summary.md)
+[Первый образ прошивки](sessions/2026-11-10-compiler-firmware/summary.md)
