@@ -14,3 +14,5 @@
 [2026-11-10: Начальный слой языка](2026-11-10-language-base/summary.md)
 [2026-11-10: Первый образ прошивки](2026-11-10-compiler-firmware/summary.md)
 [2026-11-10: Минимальный доступ к периферии STM32F427](2026-11-10-stm32-peripheral/summary.md)
+[2026-11-10: Тесты компилятора и STM32F427](2026-11-10-embedded-test-suite/summary.md)
+[2026-11-11: Поставка тестов компилятора и STM32F427](2026-11-11-compiler-test-delivery/summary.md)
