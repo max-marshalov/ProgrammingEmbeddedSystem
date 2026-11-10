@@ -1,0 +1,376 @@
+package luch.backend
+
+import luch.checker.CheckedProgram
+import luch.frontend.Expression
+import luch.frontend.FunctionDecl
+import luch.frontend.Statement
+import luch.semantics.BinaryOp
+import luch.semantics.BoolValue
+import luch.semantics.IntValue
+import luch.semantics.ScalarType
+import luch.semantics.ScalarValue
+import luch.semantics.UnaryOp
+import java.util.IdentityHashMap
+
+/** Генерация выполняется только после успешной семантической проверки. */
+object LlvmEmitter {
+    fun emit(program: CheckedProgram): String = Emitter(program).emit()
+}
+
+private data class Value(val type: ScalarType, val operand: String)
+private data class Slot(val type: ScalarType, val pointer: String)
+private data class LoopTargets(val continueAt: String, val breakAt: String)
+
+private class Emitter(private val checked: CheckedProgram) {
+    private val output = StringBuilder()
+    private val functions = checked.program.functions.associateBy { it.name }
+    private val slots = IdentityHashMap<Statement.Let, Slot>()
+    private val scopes = ArrayDeque<MutableMap<String, Slot>>()
+    private val loops = ArrayDeque<LoopTargets>()
+    private var nextRegister = 0
+    private var nextLabel = 0
+    private var currentLabel = ""
+    private var terminated = false
+
+    fun emit(): String {
+        output.append("; LLVM IR для проверенного скалярного подмножества Луча\n")
+        // Конкретная реализация этого обработчика принадлежит профилю рантайма.
+        output.append("declare void @__luch_runtime_error(i32) noreturn\n\n")
+        for (function in checked.program.functions) emitFunction(function)
+        return output.toString()
+    }
+
+    private fun emitFunction(function: FunctionDecl) {
+        nextRegister = 0
+        nextLabel = 0
+        slots.clear()
+        scopes.clear()
+        loops.clear()
+        val args = function.parameters.mapIndexed { i, p -> "${irType(p.type)} %arg$i" }.joinToString(", ")
+        output.append("define ${returnType(function.returnType)} @luch_${function.name}($args) {\n")
+        label("entry")
+        scopes.addLast(mutableMapOf())
+        function.parameters.forEachIndexed { i, param ->
+            val pointer = register()
+            line("$pointer = alloca ${irType(param.type)}")
+            line("store ${irType(param.type)} %arg$i, ptr $pointer")
+            scopes.last()[param.name] = Slot(param.type, pointer)
+        }
+        collectSlots(function.body)
+        emitBlock(function.body, newScope = false)
+        if (!terminated) {
+            if (function.returnType == null) terminate("ret void") else terminate("unreachable")
+        }
+        scopes.removeLast()
+        output.append("}\n\n")
+    }
+
+    // Alloca размещается во входном блоке: объявление внутри цикла не растит стек на каждой итерации.
+    private fun collectSlots(statement: Statement) {
+        when (statement) {
+            is Statement.Block -> statement.statements.forEach(::collectSlots)
+            is Statement.Let -> {
+                val pointer = register()
+                line("$pointer = alloca ${irType(statement.type)}")
+                slots[statement] = Slot(statement.type, pointer)
+            }
+            is Statement.If -> {
+                collectSlots(statement.thenBranch)
+                statement.elseBranch?.let(::collectSlots)
+            }
+            is Statement.While -> collectSlots(statement.body)
+            else -> Unit
+        }
+    }
+
+    private fun emitBlock(block: Statement.Block, newScope: Boolean = true) {
+        if (newScope) scopes.addLast(mutableMapOf())
+        for (statement in block.statements) {
+            if (terminated) break
+            emitStatement(statement)
+        }
+        if (newScope) scopes.removeLast()
+    }
+
+    private fun emitStatement(statement: Statement) {
+        when (statement) {
+            is Statement.Block -> emitBlock(statement)
+            is Statement.Let -> {
+                // Инициализатор видит прежнее связывание при затенении.
+                val value = expression(statement.initializer)!!
+                val slot = slots.getValue(statement)
+                line("store ${irType(slot.type)} ${value.operand}, ptr ${slot.pointer}")
+                scopes.last()[statement.name] = slot
+            }
+            is Statement.Assign -> {
+                val slot = lookup(statement.name)
+                val value = expression(statement.value)!!
+                line("store ${irType(slot.type)} ${value.operand}, ptr ${slot.pointer}")
+            }
+            is Statement.ExpressionStatement -> { expression(statement.expression) }
+            is Statement.Return -> {
+                val result = statement.value?.let { expression(it)!! }
+                if (result == null) terminate("ret void")
+                else terminate("ret ${irType(result.type)} ${result.operand}")
+            }
+            is Statement.If -> emitIf(statement)
+            is Statement.While -> emitWhile(statement)
+            is Statement.Break -> terminate("br label %${loops.last().breakAt}")
+            is Statement.Continue -> terminate("br label %${loops.last().continueAt}")
+        }
+    }
+
+    private fun emitIf(statement: Statement.If) {
+        val condition = condition(expression(statement.condition)!!)
+        val thenLabel = freshLabel("if_then")
+        val elseLabel = freshLabel("if_else")
+        val mergeLabel = freshLabel("if_end")
+        terminate("br i1 $condition, label %$thenLabel, label %$elseLabel")
+        label(thenLabel)
+        emitBlock(statement.thenBranch)
+        val thenFalls = !terminated
+        if (thenFalls) terminate("br label %$mergeLabel")
+        label(elseLabel)
+        statement.elseBranch?.let(::emitStatement)
+        val elseFalls = !terminated
+        if (elseFalls) terminate("br label %$mergeLabel")
+        if (thenFalls || elseFalls) label(mergeLabel)
+    }
+
+    private fun emitWhile(statement: Statement.While) {
+        val condLabel = freshLabel("while_cond")
+        val bodyLabel = freshLabel("while_body")
+        val endLabel = freshLabel("while_end")
+        terminate("br label %$condLabel")
+        label(condLabel)
+        val cond = condition(expression(statement.condition)!!)
+        terminate("br i1 $cond, label %$bodyLabel, label %$endLabel")
+        label(bodyLabel)
+        loops.addLast(LoopTargets(condLabel, endLabel))
+        emitBlock(statement.body)
+        loops.removeLast()
+        if (!terminated) terminate("br label %$condLabel")
+        label(endLabel)
+    }
+
+    private fun expression(expr: Expression): Value? {
+        // Семантическая фаза помечает только выражения, вычислимые без вызовов и чтения переменных.
+        checked.constants[expr]?.let { return constant(it) }
+        return when (expr) {
+        is Expression.IntLiteral -> constant(checked.constants.getValue(expr))
+        is Expression.BoolLiteral -> constant(BoolValue(expr.value))
+        is Expression.Group -> expression(expr.expression)
+        is Expression.Name -> {
+            val slot = lookup(expr.name)
+            val dest = register()
+            line("$dest = load ${irType(slot.type)}, ptr ${slot.pointer}")
+            Value(slot.type, dest)
+        }
+        is Expression.Unary -> unary(expr.op, expression(expr.operand)!!)
+        is Expression.Binary -> {
+            if (expr.op == BinaryOp.AND || expr.op == BinaryOp.OR) shortCircuit(expr)
+            else binary(expr.op, expression(expr.left)!!, expression(expr.right)!!)
+        }
+        is Expression.Cast -> cast(expression(expr.operand)!!, expr.destination)
+        is Expression.Call -> call(expr)
+        }
+    }
+
+    private fun call(expr: Expression.Call): Value? {
+        val name = (expr.callee as Expression.Name).name
+        val function = functions.getValue(name)
+        val args = expr.arguments.map { expression(it)!! }
+            .joinToString(", ") { "${irType(it.type)} ${it.operand}" }
+        val call = "call ${returnType(function.returnType)} @luch_$name($args)"
+        if (function.returnType == null) {
+            line(call)
+            return null
+        }
+        val dest = register()
+        line("$dest = $call")
+        return Value(function.returnType, dest)
+    }
+
+    private fun unary(op: UnaryOp, value: Value): Value {
+        val type = irType(value.type)
+        val dest = register()
+        val instruction = when (op) {
+            UnaryOp.NEGATE -> "sub $type 0, ${value.operand}"
+            UnaryOp.BIT_NOT -> "xor $type ${value.operand}, -1"
+            UnaryOp.NOT -> "xor i8 ${value.operand}, 1"
+        }
+        line("$dest = $instruction")
+        return Value(value.type, dest)
+    }
+
+    private fun binary(op: BinaryOp, left: Value, right: Value): Value {
+        if (op == BinaryOp.DIV || op == BinaryOp.REM) return divide(op, left, right)
+        if (op == BinaryOp.SHL || op == BinaryOp.SHR) return shift(op, left, right)
+        if (op == BinaryOp.SAT_ADD || op == BinaryOp.SAT_SUB) return saturate(op, left, right)
+        val type = irType(left.type)
+        val arithmetic = when (op) {
+            BinaryOp.ADD -> "add"
+            BinaryOp.SUB -> "sub"
+            BinaryOp.MUL -> "mul"
+            BinaryOp.BIT_AND -> "and"
+            BinaryOp.BIT_OR -> "or"
+            BinaryOp.BIT_XOR -> "xor"
+            else -> null
+        }
+        if (arithmetic != null) {
+            val dest = register()
+            line("$dest = $arithmetic $type ${left.operand}, ${right.operand}")
+            return Value(left.type, dest)
+        }
+        val predicate = when (op) {
+            BinaryOp.EQ -> "eq"
+            BinaryOp.NE -> "ne"
+            BinaryOp.LT -> if (left.type.signed) "slt" else "ult"
+            BinaryOp.LE -> if (left.type.signed) "sle" else "ule"
+            BinaryOp.GT -> if (left.type.signed) "sgt" else "ugt"
+            BinaryOp.GE -> if (left.type.signed) "sge" else "uge"
+            else -> error("Unsupported binary operation: $op")
+        }
+        val test = register()
+        line("$test = icmp $predicate $type ${left.operand}, ${right.operand}")
+        return boolFromI1(test)
+    }
+
+    private fun shortCircuit(expr: Expression.Binary): Value {
+        val left = expression(expr.left)!!
+        val predicate = condition(left)
+        val leftBlock = currentLabel
+        val rightBlock = freshLabel("logic_rhs")
+        val endBlock = freshLabel("logic_end")
+        val isAnd = expr.op == BinaryOp.AND
+        if (isAnd) terminate("br i1 $predicate, label %$rightBlock, label %$endBlock")
+        else terminate("br i1 $predicate, label %$endBlock, label %$rightBlock")
+        label(rightBlock)
+        val right = expression(expr.right)!!
+        val rightEnd = currentLabel
+        terminate("br label %$endBlock")
+        label(endBlock)
+        val dest = register()
+        line("$dest = phi i8 [ ${if (isAnd) 0 else 1}, %$leftBlock ], [ ${right.operand}, %$rightEnd ]")
+        return Value(ScalarType.BOOL, dest)
+    }
+
+    private fun divide(op: BinaryOp, left: Value, right: Value): Value {
+        val isZero = register()
+        line("$isZero = icmp eq ${irType(right.type)} ${right.operand}, 0")
+        trapIf(isZero, 1)
+        // Расширение устраняет LLVM poison для MIN / -1 при заданном переносе результата.
+        val a = extend64(left)
+        val b = extend64(right)
+        val dest = register()
+        val instruction = if (op == BinaryOp.DIV) {
+            if (left.type.signed) "sdiv" else "udiv"
+        } else if (left.type.signed) "srem" else "urem"
+        line("$dest = $instruction i64 $a, $b")
+        return truncate64(left.type, dest)
+    }
+
+    private fun shift(op: BinaryOp, left: Value, right: Value): Value {
+        val shift = extend64(right)
+        if (right.type.signed) {
+            val negative = register()
+            line("$negative = icmp slt i64 $shift, 0")
+            trapIf(negative, 2)
+        }
+        val large = register()
+        line("$large = icmp uge i64 $shift, ${left.type.bits}")
+        val largeBlock = freshLabel("shift_large")
+        val normalBlock = freshLabel("shift_normal")
+        val endBlock = freshLabel("shift_end")
+        terminate("br i1 $large, label %$largeBlock, label %$normalBlock")
+        label(largeBlock)
+        val largeValue = if (op == BinaryOp.SHR && left.type.signed) {
+            val sign = register()
+            line("$sign = ashr ${irType(left.type)} ${left.operand}, ${left.type.bits - 1}")
+            sign
+        } else "0"
+        terminate("br label %$endBlock")
+        label(normalBlock)
+        val amount = register()
+        line("$amount = trunc i64 $shift to ${irType(left.type)}")
+        val shifted = register()
+        val instruction = if (op == BinaryOp.SHL) "shl" else if (left.type.signed) "ashr" else "lshr"
+        line("$shifted = $instruction ${irType(left.type)} ${left.operand}, $amount")
+        terminate("br label %$endBlock")
+        label(endBlock)
+        val dest = register()
+        line("$dest = phi ${irType(left.type)} [ $largeValue, %$largeBlock ], [ $shifted, %$normalBlock ]")
+        return Value(left.type, dest)
+    }
+
+    private fun saturate(op: BinaryOp, left: Value, right: Value): Value {
+        val a = extend64(left)
+        val b = extend64(right)
+        val result = register()
+        line("$result = ${if (op == BinaryOp.SAT_ADD) "add" else "sub"} i64 $a, $b")
+        val under = register()
+        line("$under = icmp slt i64 $result, ${left.type.min}")
+        val lower = register()
+        line("$lower = select i1 $under, i64 ${left.type.min}, i64 $result")
+        val over = register()
+        line("$over = icmp sgt i64 $lower, ${left.type.max}")
+        val bounded = register()
+        line("$bounded = select i1 $over, i64 ${left.type.max}, i64 $lower")
+        return truncate64(left.type, bounded)
+    }
+
+    private fun cast(value: Value, destination: ScalarType): Value {
+        if (value.type.bits == destination.bits) return Value(destination, value.operand)
+        val dest = register()
+        val instruction = if (value.type.bits > destination.bits) "trunc" else if (value.type.signed) "sext" else "zext"
+        line("$dest = $instruction ${irType(value.type)} ${value.operand} to ${irType(destination)}")
+        return Value(destination, dest)
+    }
+
+    private fun extend64(value: Value): String {
+        val dest = register()
+        line("$dest = ${if (value.type.signed) "sext" else "zext"} ${irType(value.type)} ${value.operand} to i64")
+        return dest
+    }
+
+    private fun truncate64(type: ScalarType, operand: String): Value {
+        val dest = register()
+        line("$dest = trunc i64 $operand to ${irType(type)}")
+        return Value(type, dest)
+    }
+
+    private fun trapIf(test: String, code: Int) {
+        val bad = freshLabel("trap")
+        val good = freshLabel("ok")
+        terminate("br i1 $test, label %$bad, label %$good")
+        label(bad)
+        line("call void @__luch_runtime_error(i32 $code)")
+        terminate("unreachable")
+        label(good)
+    }
+
+    private fun condition(value: Value): String {
+        val dest = register()
+        line("$dest = icmp ne i8 ${value.operand}, 0")
+        return dest
+    }
+
+    private fun boolFromI1(test: String): Value {
+        val dest = register()
+        line("$dest = zext i1 $test to i8")
+        return Value(ScalarType.BOOL, dest)
+    }
+
+    private fun constant(value: ScalarValue): Value = when (value) {
+        is IntValue -> Value(value.type, value.value.toString())
+        is BoolValue -> Value(ScalarType.BOOL, if (value.value) "1" else "0")
+    }
+    private fun lookup(name: String): Slot = scopes.reversed().firstNotNullOf { it[name] }
+    private fun irType(type: ScalarType): String = "i${type.bits}"
+    private fun returnType(type: ScalarType?): String = type?.let(::irType) ?: "void"
+    private fun register(): String = "%v${nextRegister++}"
+    private fun freshLabel(prefix: String): String = "${prefix}_${nextLabel++}"
+    private fun line(text: String) { check(!terminated); output.append("  ").append(text).append('\n') }
+    private fun terminate(text: String) { line(text); terminated = true }
+    private fun label(name: String) { currentLabel = name; terminated = false; output.append(name).append(":\n") }
+}

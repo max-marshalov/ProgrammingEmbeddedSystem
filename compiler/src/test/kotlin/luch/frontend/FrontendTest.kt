@@ -1,0 +1,119 @@
+package luch.frontend
+
+import luch.grammar.LuchBaseLexer
+import luch.grammar.LuchBaseParser
+import luch.semantics.BinaryOp
+import luch.semantics.ScalarType
+import luch.semantics.SourceSpan
+import luch.semantics.UnaryOp
+import org.antlr.v4.runtime.BaseErrorListener
+import org.antlr.v4.runtime.CharStreams
+import org.antlr.v4.runtime.CommonTokenStream
+import org.antlr.v4.runtime.Parser
+import org.antlr.v4.runtime.atn.ATNConfigSet
+import org.antlr.v4.runtime.atn.PredictionMode
+import org.antlr.v4.runtime.dfa.DFA
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.util.BitSet
+
+class FrontendTest {
+    private fun parse(source: String): Program =
+        (Frontend.parse("test.luch", source.toByteArray(Charsets.UTF_8)) as ParseResult.Success).program
+
+    @Test fun `lowers function control flow and expression precedence`() {
+        val program = parse("fn f(x: i8) -> i8 { let a: i8 = -((128i8)); while x < 3 { if x == 1 { break; } else if false { continue; } else { x = x + 1; } } return f(a); }")
+        val fn = program.functions.single()
+        assertEquals("f", fn.name)
+        assertEquals(ScalarType.I8, fn.returnType)
+        assertEquals(ScalarType.I8, fn.parameters.single().type)
+        val decl = fn.body.statements[0] as Statement.Let
+        val unary = decl.initializer as Expression.Unary
+        assertEquals(UnaryOp.NEGATE, unary.op)
+        val grouped = unary.operand as Expression.Group
+        assertEquals("128i8", ((grouped.expression as Expression.Group).expression as Expression.IntLiteral).text)
+        val loop = fn.body.statements[1] as Statement.While
+        val branch = loop.body.statements.single() as Statement.If
+        assertInstanceOf(Statement.Break::class.java, branch.thenBranch.statements.single())
+        assertInstanceOf(Statement.If::class.java, branch.elseBranch)
+        val call = (fn.body.statements[2] as Statement.Return).value as Expression.Call
+        assertEquals("f", (call.callee as Expression.Name).name)
+        assertEquals("a", (call.arguments.single() as Expression.Name).name)
+
+        val sum = (parse("fn f() { 1 + 2 * 3 - 4; }").functions.single().body.statements.single() as Statement.ExpressionStatement).expression as Expression.Binary
+        assertEquals(BinaryOp.SUB, sum.op)
+        val addition = sum.left as Expression.Binary
+        assertEquals(BinaryOp.ADD, addition.op)
+        assertEquals(BinaryOp.MUL, (addition.right as Expression.Binary).op)
+    }
+
+    @Test fun `preserves byte positions across BOM supplementary Unicode and CRLF`() {
+        val source = "\uFEFF// 😀кириллица\r\nfn main() { let x: i32 = 42; }"
+        val bytes = source.toByteArray(Charsets.UTF_8)
+        val decl = parse(source).functions.single().body.statements.single() as Statement.Let
+        val expectedStart = source.substring(0, source.indexOf("42")).toByteArray(Charsets.UTF_8).size
+        assertEquals(SourceSpan("test.luch", expectedStart, expectedStart + 2), decl.initializer.span)
+        assertTrue(decl.span.end <= bytes.size)
+        assertEquals(SourceSpan("test.luch", expectedStart - 9, expectedStart - 8), decl.nameSpan)
+    }
+
+    @Test fun `all precedence boundaries and equal priority operators associate left`() {
+        val source = "fn f() { 1 || 2 && 3 == 4 + 5 * 6 as i32; 1 - 2 | 3 ^ 4; }"
+        val stmts = parse(source).functions.single().body.statements
+        val or = (stmts[0] as Statement.ExpressionStatement).expression as Expression.Binary
+        assertEquals(BinaryOp.OR, or.op)
+        val and = or.right as Expression.Binary
+        assertEquals(BinaryOp.AND, and.op)
+        val comparison = and.right as Expression.Binary
+        assertEquals(BinaryOp.EQ, comparison.op)
+        val add = comparison.right as Expression.Binary
+        assertEquals(BinaryOp.ADD, add.op)
+        val multiply = add.right as Expression.Binary
+        assertEquals(BinaryOp.MUL, multiply.op)
+        assertInstanceOf(Expression.Cast::class.java, multiply.right)
+        val xor = (stmts[1] as Statement.ExpressionStatement).expression as Expression.Binary
+        assertEquals(BinaryOp.BIT_XOR, xor.op)
+        val bitOr = xor.left as Expression.Binary
+        assertEquals(BinaryOp.BIT_OR, bitOr.op)
+        assertEquals(BinaryOp.SUB, (bitOr.left as Expression.Binary).op)
+    }
+
+    @Test fun `rejects malformed UTF8 and lexical or syntactic errors without AST`() {
+        val malformed = Frontend.parse("bad", byteArrayOf(0x66, 0x6e, 0x20, 0xc3.toByte(), 0x28)) as ParseResult.Failure
+        assertEquals(FrontendErrorCode.INVALID_UTF8, malformed.diagnostics.single().code)
+        assertEquals(SourceSpan("bad", 3, 4), malformed.diagnostics.single().span)
+        val lexical = Frontend.parse("test.luch", "// 😀\nfn main() { § }".toByteArray()) as ParseResult.Failure
+        val error = lexical.diagnostics.single()
+        assertEquals(FrontendErrorCode.LEXICAL_ERROR, error.code)
+        val expectedStart = "// 😀\nfn main() { ".toByteArray().size
+        assertEquals(SourceSpan("test.luch", expectedStart, expectedStart + 2), error.span)
+        val syntax = Frontend.parse("bad", "fn f() { return".toByteArray()) as ParseResult.Failure
+        assertEquals(FrontendErrorCode.SYNTAX_ERROR, syntax.diagnostics.first().code)
+        assertEquals(SourceSpan("bad", 15, 15), syntax.diagnostics.first().span)
+        assertInstanceOf(ParseResult.Failure::class.java, Frontend.parse("bad", "fn f() {}\uFEFF".toByteArray()))
+    }
+
+    @Test fun `representative programs have no grammar ambiguities`() {
+        val programs = listOf(
+            "fn f(x: i32) -> i32 { if (x < 0) { return 0; } else if x == 0 { return 1; } else { return x * f(x - 1); } }",
+            "fn main() { let x: u8 = 1 +| 2; while x < 5 { x = x + 1; }; f()(x); }",
+        )
+        for (program in programs) {
+            var ambiguityCount = 0
+            val lexer = LuchBaseLexer(CharStreams.fromString(program))
+            val parser = LuchBaseParser(CommonTokenStream(lexer))
+            parser.interpreter.predictionMode = PredictionMode.LL_EXACT_AMBIG_DETECTION
+            parser.addErrorListener(object : BaseErrorListener() {
+                override fun reportAmbiguity(
+                    recognizer: Parser, dfa: DFA, startIndex: Int, stopIndex: Int,
+                    exact: Boolean, ambigAlts: BitSet?, configs: ATNConfigSet,
+                ) { ambiguityCount++ }
+            })
+            parser.program()
+            assertEquals(0, parser.numberOfSyntaxErrors)
+            assertEquals(0, ambiguityCount)
+        }
+    }
+}

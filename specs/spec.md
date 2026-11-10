@@ -6,8 +6,11 @@
 - [R-SKILLS-4: Prune skills with no intent in this repo](2026-10-07-prune-skills.md)
 - [R-RUNTIME-1: Fix the ITMO CLAB contract and land the runtime prototype](2026-10-12-clab-contract.md)
 - [R-RUNTIME-2: Verify the standalone `flash` profile on SDK-1.1M (F427)](2026-10-29-standalone-f427.md)
+- [R-LANG-BASE-1: Начальный слой языка](2026-11-10-language-base.md)
 
 ## Changelog
+- 2026-11-10: расширена R-LANG-BASE-1 планом связи ANTLR, AST, статического анализа и проверяемого скалярного LLVM-среза.
+- 2026-11-10: создана R-LANG-BASE-1 для скалярных типов, семантического ядра и поэтапной архитектуры компилятора.
 - 2026-09-18: created R-SKILLS.
 - 2026-09-18: created R-SKILLS-2 for prompt archival, Kotlin, compiler, and Graphviz skills.
 - 2026-09-18: extended R-SKILLS-2 with researched ANTLR4 compiler guidance.

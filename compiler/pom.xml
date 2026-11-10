@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>luch</groupId>
+  <artifactId>compiler</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>17</maven.compiler.release>
+    <kotlin.version>2.4.21</kotlin.version>
+    <antlr.version>4.13.2</antlr.version>
+    <junit.version>5.11.4</junit.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId><artifactId>kotlin-stdlib</artifactId><version>${kotlin.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.antlr</groupId><artifactId>antlr4-runtime</artifactId><version>${antlr.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>${junit.version}</version><scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.antlr</groupId><artifactId>antlr4-maven-plugin</artifactId><version>${antlr.version}</version>
+        <executions><execution><goals><goal>antlr4</goal></goals></execution></executions>
+        <configuration>
+          <sourceDirectory>${project.basedir}/src/main/antlr</sourceDirectory>
+          <visitor>true</visitor>
+          <arguments><argument>-package</argument><argument>luch.grammar</argument></arguments>
+        </configuration>
+      </plugin>
+      <!-- Kotlin видит Java-исходники генератора до компиляции Java. -->
+      <plugin>
+        <groupId>org.jetbrains.kotlin</groupId><artifactId>kotlin-maven-plugin</artifactId><version>${kotlin.version}</version>
+        <executions>
+          <execution><id>compile-kotlin</id><phase>compile</phase><goals><goal>compile</goal></goals>
+            <configuration><sourceDirs>
+              <sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
+              <sourceDir>${project.build.directory}/generated-sources/antlr4</sourceDir>
+            </sourceDirs></configuration>
+          </execution>
+          <execution><id>test-kotlin</id><phase>test-compile</phase><goals><goal>test-compile</goal></goals>
+            <configuration><sourceDirs>
+              <sourceDir>${project.basedir}/src/test/kotlin</sourceDir>
+              <sourceDir>${project.basedir}/src/test/java</sourceDir>
+            </sourceDirs></configuration>
+          </execution>
+        </executions>
+        <configuration><jvmTarget>17</jvmTarget></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
+        <executions>
+          <execution><id>default-compile</id><phase>none</phase></execution>
+          <execution><id>default-testCompile</id><phase>none</phase></execution>
+          <execution><id>java-compile</id><phase>compile</phase><goals><goal>compile</goal></goals></execution>
+          <execution><id>java-test-compile</id><phase>test-compile</phase><goals><goal>testCompile</goal></goals></execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version>
+      </plugin>
+      <!-- Унаследованные тесты пока используют main, их также обязательно выполнять. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version>
+        <executions>
+          <execution><id>grammar-checks</id><phase>test</phase><goals><goal>java</goal></goals>
+            <configuration><mainClass>GrammarTests</mainClass><classpathScope>test</classpathScope></configuration>
+          </execution>
+          <execution><id>scalar-checks</id><phase>test</phase><goals><goal>java</goal></goals>
+            <configuration><mainClass>luch.semantics.ScalarTestsKt</mainClass><classpathScope>test</classpathScope></configuration>
+          </execution>
+          <execution><id>checker-checks</id><phase>test</phase><goals><goal>java</goal></goals>
+            <configuration><mainClass>luch.checker.CheckerTests</mainClass><classpathScope>test</classpathScope></configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.0</version>
+        <executions><execution><phase>package</phase><goals><goal>shade</goal></goals>
+          <configuration>
+            <createDependencyReducedPom>false</createDependencyReducedPom>
+            <transformers>
+              <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                <mainClass>luch.Main</mainClass>
+              </transformer>
+            </transformers>
+          </configuration>
+        </execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

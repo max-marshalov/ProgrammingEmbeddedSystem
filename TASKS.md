@@ -3,6 +3,7 @@
 <!-- Local tasks. Status: backlog | todo | in-progress | done | dropped -->
 | ID | Title | Status | Links |
 |---|---|---|---|
+| T-18 | Начальный слой языка | in-progress | [tasks/T-18.md](tasks/T-18.md), R-LANG-BASE-1 |
 | T-1 | Terminate the trace from the fault handler | todo | [tasks/T-1.md](tasks/T-1.md), [ADR-0003](adrs/0003-terminate-the-trace-on-every-path.md), R-RUNTIME-1 |
 | T-2 | Confirm DWARF debugging on the stand | done | [tasks/T-2.md](tasks/T-2.md), R-RUNTIME-1, R-RUNTIME-2 |
 | T-3 | Promote the prototype runtime core | todo | [tasks/T-3.md](tasks/T-3.md), R-RUNTIME-1 |
