@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "GNU ld distinguishes not-loadable NOLOAD sections from non-allocatable legacy section types.",
+    "quoted_support": "The section should be marked as not loadable",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Manual flags ELF-specific behavior as a possible future change; pin toolchain."
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "OpenOCD gdb-attach target event fires when GDB connects.",
+    "quoted_support": "When GDB connects.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "OpenOCD",
+    "stance": "supports"
+  }
+]

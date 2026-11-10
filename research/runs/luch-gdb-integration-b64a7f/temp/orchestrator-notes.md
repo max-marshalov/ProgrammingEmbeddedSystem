@@ -1,0 +1,11 @@
+# Orchestrator notes
+
+Step 2: 74 unique primary-source notes and 92 claims ingested into the actual Hyperresearch SQLite vault. Coverage Q1–Q9 has at least three relevant pages per item; pages within a single upstream are not independent consensus. DOI/ranking commands completed; documentation has no DOI records to score. Explicit claim paths were required because the pinned CLI defaults to legacy research/temp rather than the per-run directory.
+
+Step 3: Three high-impact tensions identified. Only the LLVM example-signature mismatch is a possible same-scope document conflict; ARM and QEMU tensions primarily correct project assumptions or scope differences. Consensus array intentionally empty: do not manufacture three independent sources agreeing about one proposition.
+
+Control experiments: Python coordinate model passed (not ANTLR); Clang22 produced ARM objects with host CFI and optional EHABI dependency. Installed GDB17.2 is x86-only; an unsupported architecture command can coexist with final exit 0. No final firmware ELF, QEMU or board test performed.
+
+Resume 2026-11-10: 85 primary pages/files, 103 ingested unique claims; digest112 entries includes deliberate acceptance cross-references. All three curated reading lists include all three interims and have distinct angle-specific extras (36/37/42 notes). The extra9 pages answer concrete corpus-critic gaps; no unrestricted source expansion. Runtime-gap documentary details narrow target identity: source snapshot usesLMA, remoteCRC32 is not bytes, caches/shadows and executableVMA need explicit evidence. StrictD17 remains untested.
+
+Synthesis watchlist: preserve the causal chain while avoiding repeating the same NOTTESTED disclaimer in every paragraph. Source-language bindings and identifier parsing are separate from storage; backend CFIs and current stopped-frame state jointly determine caller values. Source links in drafts are relative to run/temp and must be rebased for the final report under research/notes. Do not copy current-doc API examples into a claimed LLVM23 executable recipe. All six dossiers remain the detailed evidence layer; final report should give decisions and distinguish semantic versus empirical open issues.

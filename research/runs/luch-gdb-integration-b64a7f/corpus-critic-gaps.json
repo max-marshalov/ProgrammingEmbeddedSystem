@@ -1,0 +1,108 @@
+{
+  "vault_tag": "luch-gdb-integration-b64a7f",
+  "pipeline_step": "8",
+  "reviewer": "independent-corpus-critic",
+  "reviewed_at_client_date": "2026-10-29",
+  "period_pinned_preflight": {
+    "time_periods": [],
+    "result": "not applicable: no fiscal/historical reporting period requested; software and ABI version provenance still matters"
+  },
+  "overall_verdict": "The LLVM/O0 scalar architecture remains defensible as a proposed design. The corpus is adequate for that choice, but cannot establish a working Luch integration. Critical risks are version-pinned emitter behavior, unapproved language binding assumptions and promotion of documentary/control evidence into implementation PASS.",
+  "gaps": [
+    {
+      "id": "CG-01",
+      "type": "independent-verification",
+      "priority": "critical",
+      "target_position": "The intended LLVM23.1 emitter can use the described debug records/API and preserve the selected line/full and host-CFI contracts.",
+      "search_queries": [
+        "site:github.com/llvm/llvm-project llvmorg-23.1.0 llvm/include/llvm/IR/DebugInfoMetadata.h DbgVariableRecord",
+        "site:github.com/llvm/llvm-project llvmorg-23.1.0 llvm/test/Assembler debug records dbg_declare dbg_assign",
+        "site:github.com/llvm/llvm-project llvmorg-23.1.0 llvm/lib/CodeGen/AsmPrinter/ARMException.cpp CFI"
+      ],
+      "source_type": "version-pinned upstream source, parser/verifier tests and release documentation",
+      "rationale": "Current LLVM pages and doxygen move ahead of the intended toolchain; two current examples differ, while the only executed control is Clang22. A version-pinned parser/API source could confirm the minimal declare/value path or overturn an assumed syntax/flag recipe. Even a successful source fetch cannot establish the future compiler's actual binding or installed LLVM23 capabilities.",
+      "can_research_resolve": true,
+      "research_resolution_boundary": "Resolve the documented version contract if accessible; actual parser acceptance, codegen and final linkage remain empirical G0/P0 gates.",
+      "existing_evidence": ["hpr-llvm-01", "hpr-llvm-04", "hpr-llvm-13", "hpr-llvm-16", "hpr-arm-10", "research/experiments/gdb/clang-arm-result.json"],
+      "overturning_observation": "The pinned version requires a materially different record/API format, or produces CFI/runtime dependencies inconsistent with the proposed minimal path."
+    },
+    {
+      "id": "CG-02",
+      "type": "overturning",
+      "priority": "critical",
+      "target_position": "Same-block shadowing starts after initializer completion and therefore the initializer reads the previous x.",
+      "search_queries": [],
+      "source_type": "authoritative project language decision or existing semantic implementation/tests",
+      "rationale": "The source snapshot allows same-block shadowing and visibility from the declaration, but does not settle self-name binding during initializer evaluation. DWARF start_scope, synthetic lexical blocks and GDB C language mode cannot define this custom-language rule. The original draft mandate must be removed or marked proposed; a constant-initializer baseline avoids deciding the language by accident. Valid Luch identifiers that are C keywords also remain a compatibility test, not an established unquoted-expression guarantee.",
+      "can_research_resolve": false,
+      "research_resolution_boundary": "Document the ambiguity and preserve G0 semantic confirmation. Additional generic language/DWARF sources cannot choose Luch semantics, and implementation is not requested in this research task.",
+      "existing_evidence": ["research/inputs/gdb/second-steps/docs/language_spec.md", "research/gdb-integration/02-variables-and-scopes.md", "interim-compiler-scope-capabilities"],
+      "overturning_observation": "The language owner or actual semantic tests establish a different initializer binding or reject the expression."
+    },
+    {
+      "id": "CG-03",
+      "type": "strengthening",
+      "priority": "high",
+      "target_position": "Core reset, initial MSP/PC and VTOR facts are sufficient to define an STM32F407 RAM/flash startup sequence.",
+      "search_queries": [
+        "site:st.com RM0090 STM32F407 memory map boot alias SRAM flash SYSCFG MEMRMP",
+        "site:st.com STM32F407VGT6 boot configuration main flash system memory embedded SRAM debug SWD"
+      ],
+      "source_type": "STM32F407 device reference manual/datasheet or official boot-configuration documentation",
+      "rationale": "PM0214 establishes Cortex-M4 reset behavior, not the selected MCU's boot alias, memory remapping, board reset wiring or loader-owned state. A device-specific source can strengthen the profile invariants and prevent a core-level fact from becoming a universal launch recipe. It still cannot identify an unknown probe or prove the SDK-1.1M board sequence.",
+      "can_research_resolve": true,
+      "research_resolution_boundary": "Resolve documented F407 memory/boot conditions; actual board/probe, startup and loader behavior remain NOT TESTED.",
+      "existing_evidence": ["hpr-depth-runtime-01", "hpr-runtime-17", "research/inputs/gdb/second-steps/docs/hardware.md"],
+      "overturning_observation": "The selected boot/remap state or RAM startup route differs from the assumed reset alias and ELF-derived entry invariants."
+    },
+    {
+      "id": "CG-04",
+      "type": "independent-verification",
+      "priority": "high",
+      "target_position": "compare-sections/readback provides the required firmware identity check before software breakpoints.",
+      "search_queries": [
+        "site:sourceware.org/gdb compare-sections qCRC remote section load address",
+        "site:sourceware.org/gdb General-Query-Packets qCRC CRC32",
+        "site:sourceware.org/gdb memory read software breakpoint original instruction shadow"
+      ],
+      "source_type": "GDB remote-protocol documentation or upstream compare-sections/memory-transfer implementation",
+      "rationale": "The existing documentation establishes a useful comparison command, but the report should state exactly what its backend checks: byte readback versus a remote CRC, which address/ranges are compared, and how debugger breakpoint shadows/cache affect the result. This need not become cryptographic attestation; avoid claiming more identity assurance than the selected mechanism provides. The current pre-breakpoint ordering is sensible but requires target execution to validate.",
+      "can_research_resolve": true,
+      "research_resolution_boundary": "Clarify the mechanism and assurance claim; target readback availability, selected ranges and actual mismatch detection remain D17 tests.",
+      "existing_evidence": ["hpr-runtime-20", "hpr-runtime-09", "hpr-arm-15", "research/gdb-integration/04-launch-attach-and-targets.md"],
+      "overturning_observation": "The chosen command compares an unexpected range/address model, cannot observe the expected bytes, or its result is presented as stronger attestation than the protocol supports."
+    },
+    {
+      "id": "CG-05",
+      "type": "strengthening",
+      "priority": "high",
+      "target_position": "The mandatory .debug_frame wording and associated register/CFA obligations are normative for the intended Arm32 profile as of the research date.",
+      "search_queries": [
+        "site:github.com/ARM-software/abi-aa/blob/2025Q4/aadwarf32/aadwarf32.rst debug_frame producers",
+        "site:github.com/ARM-software/abi-aa/blob/2025Q4/aapcs32/aapcs32.rst stack alignment",
+        "site:github.com/ARM-software/abi-aa/blob/2025Q4/ehabi32/ehabi32.rst CANTUNWIND"
+      ],
+      "source_type": "dated/release-pinned Arm ABI normative texts",
+      "rationale": "AAELF32 main was already found to carry a future issue date, demonstrating why moving main should not silently serve as the date-pinned normative authority. The other main documents reportedly identify the earlier release, but pinning their clauses and applicability would strengthen the central .debug_frame decision. A contradictory or differently scoped normative clause would warrant calibration; absence of a three-organization consensus would not.",
+      "can_research_resolve": true,
+      "research_resolution_boundary": "Confirm the release-pinned ABI obligations and their scope; selected backend final CFI accuracy still requires D07/D12/D15.",
+      "existing_evidence": ["hpr-arm-01", "hpr-arm-02", "hpr-arm-04", "hpr-arm-depth-01"],
+      "overturning_observation": "The release-pinned normative clause is narrower than the proposed mandatory contract, or a documented target ABI exception applies."
+    },
+    {
+      "id": "CG-06",
+      "type": "independent-verification",
+      "priority": "critical",
+      "target_position": "The collected sources and successful controls establish readiness or acceptance of the real Luch/LLVM23/ARM-GDB integration.",
+      "search_queries": [],
+      "source_type": "actual compiler/build artifacts, installed target-capability probes and emulator/board execution evidence",
+      "rationale": "The research correctly records a missing compiler and x86-only local GDB, and its controls produce relocatable C/Clang22 objects rather than final Luch ELF. More pages cannot close those dependencies. Preserve the distinct reference-model, control-object, final-ELF, offline-GDB, QEMU and STM32 statuses throughout synthesis, the updated spec and the final user report. In particular, no D-ID receives PASS merely because a preparatory control passed.",
+      "can_research_resolve": false,
+      "research_resolution_boundary": "Record these empirical prerequisites and reproducible future checks; do not demand implementation during this research run or delay documentary completion indefinitely.",
+      "existing_evidence": ["research/experiments/gdb/tool-capabilities-result.json", "research/experiments/gdb/clang-arm-result.json", "research/experiments/gdb/source-coordinates-result.json", "research/gdb-integration/06-toolchain-and-acceptance.md"],
+      "overturning_observation": "Actual project compiler and ARM-capable GDB produce and execute the same final build with the required assertions; until then the implementation status remains pending."
+    }
+  ],
+  "source_tension_hygiene": "The current source-tensions artifact already labels purpose/version differences rather than invented expert camps. Preserve that qualification in the final report. Different pages of one upstream are coverage, not independent empirical consensus.",
+  "recommended_next_action": "Attempt CG-01 and the high-priority source clarifications with a small targeted fetch wave, record inaccessible pinned sources explicitly, then draft with unchanged empirical boundaries. CG-02 and CG-06 require documented limits rather than further web searching."
+}

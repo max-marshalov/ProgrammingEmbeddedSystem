@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "Clang gline-tables-only поддерживает function/file/line stack traces без описаний locals и parameters.",
+    "quoted_support": "Generate line number tables only.",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "Название LLVM emission mode не заменяет проверку фактических возможностей P0/P1.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

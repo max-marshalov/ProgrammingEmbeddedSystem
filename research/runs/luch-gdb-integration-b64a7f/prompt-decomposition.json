@@ -1,0 +1,43 @@
+{
+  "sub_questions": [
+    "Which repository, platform and toolchain prerequisites of R-DEBUG-1 are confirmed, unavailable or version-sensitive?",
+    "How must UTF-8 SourceSpan, ANTLR code-point indices, Kotlin UTF-16 and source paths map to DWARF lines?",
+    "Which LLVM metadata/debug records, modes and verification interfaces are appropriate for the intended backend?",
+    "How should six integers, bool, parameters, static and shadowed let values be described and tracked?",
+    "How can the ARM backend produce usable host unwind without unwanted runtime dependencies?",
+    "How should final ELF/BIN, linker scripts, load addresses and target firmware identity be verified?",
+    "How do physical flash/RAM launch, non-programming attach, QEMU and cLab differ?",
+    "How should GDB CLI/Python/MI orchestration distinguish execution states and handle failures?",
+    "Which static, offline, emulator and hardware tests support D01-D20, and which remain untested?"
+  ],
+  "entities": [
+    {"name": "R-DEBUG-1", "type": "integration-spec", "required_fields": ["evidence", "counterevidence", "implementation decision", "test", "open gap"]},
+    {"name": "Kotlin and ANTLR4", "type": "frontend", "required_fields": ["coordinates", "scope", "identity"]},
+    {"name": "LLVM and DWARF", "type": "backend", "required_fields": ["metadata", "variable locations", "unwind", "versioning"]},
+    {"name": "GDB and OpenOCD", "type": "debug stack", "required_fields": ["launch", "attach", "state", "breakpoint limits"]},
+    {"name": "STM32F407, QEMU netduinoplus2 and cLab", "type": "targets", "required_fields": ["load contract", "capabilities", "validation limits"]}
+  ],
+  "required_formats": ["linked research dossiers", "source registry", "spec-to-evidence coverage matrix", "verification experiments"],
+  "required_sections": [],
+  "required_section_headings": [
+    "## 1. Готовность проекта и совместимость инструментов",
+    "## 2. Координаты, пути и происхождение кода",
+    "## 3. LLVM, DWARF и значения переменных",
+    "## 4. Стек ARM и границы поддержки",
+    "## 5. Артефакты, запуск и подключение",
+    "## 6. Проверка D01–D20 и решения для спецификации"
+  ],
+  "time_horizons": [],
+  "time_periods": [],
+  "scope_conditions": ["Research for R-DEBUG-1 on specs/gdb-integration", "primary technical sources", "no implementation or hardware PASS claims", "no unrelated volatile research"],
+  "pipeline_tier": "full",
+  "response_format": "structured",
+  "citation_style": "inline",
+  "levers": {
+    "register": "analyze",
+    "register_confidence": "high",
+    "domain_notes": "Use official LLVM, DWARF, GDB, OpenOCD, QEMU, ANTLR, Kotlin and Arm/ST documentation plus upstream source. Distinguish specification from implementation and current/master from version-pinned behavior; source variants from one project are not independent consensus. Actual tool output and reproducible tests outrank unverified tutorial assumptions.",
+    "inference_depth": "standard",
+    "rationale": {"register": "Research must defend implementation choices for the existing spec", "inference_depth": "Primary specifications and upstream tests should cover most mechanisms; local tool/board compatibility remains experimental"}
+  }
+}

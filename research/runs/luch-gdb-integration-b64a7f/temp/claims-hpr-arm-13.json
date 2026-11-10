@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "QEMU download page lists version11.1.3 dated 2026-10-28.",
+    "quoted_support": "11.1.3",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Publication only; local emulator/model capability remains untested."
+  }
+]

@@ -1,0 +1,473 @@
+{
+  "sources": [
+    {
+      "id": "hpr-llvm-01",
+      "url": "https://llvm.org/docs/SourceLevelDebugging.html",
+      "title": "Source Level Debugging with LLVM",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        4,
+        8
+      ],
+      "acceptance_ids": [
+        "D04",
+        "D11",
+        "D15"
+      ],
+      "critical_findings": [
+        "Debug records и legacy debug intrinsics нельзя смешивать внутри одного LLVM module.",
+        "Физическое положение переменной меняется после backend transforms; frontend не назначает окончательные регистры."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-02",
+      "url": "https://llvm.org/docs/LangRef.html",
+      "title": "LLVM Language Reference — specialized debug metadata",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        5,
+        8
+      ],
+      "acceptance_ids": [
+        "D10",
+        "D11",
+        "D14"
+      ],
+      "critical_findings": [
+        "DILocation обязан ссылаться на допустимый lexical block или subprogram scope.",
+        "DIBasicType задаёт размер и encoding примитивного исходного типа, включая boolean."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-03",
+      "url": "https://llvm.org/docs/RemoveDIsDebugInfo.html",
+      "title": "LLVM migration from intrinsics to debug records",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3"
+      ],
+      "spec_sections": [
+        4,
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "Debug records не являются обычными IR instructions; обход и вставка должны учитывать новый формат.",
+        "Текстовый IR и binding API требуют проверки against установленной версии LLVM."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-04",
+      "url": "https://llvm.org/docs/AssignmentTracking.html",
+      "title": "LLVM Debug Info Assignment Tracking",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "Проход declare-to-assign не подразумевается при произвольном запуске opt.",
+        "DIAssignID связывает assignment record с store-like instruction и помогает отслеживанию locations."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-05",
+      "url": "https://llvm.org/docs/HowToUpdateDebugInfo.html",
+      "title": "How to Update Debug Info — pass author rules and debugify",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4",
+        "Q9"
+      ],
+      "spec_sections": [
+        5,
+        8,
+        13
+      ],
+      "acceptance_ids": [
+        "D02",
+        "D10",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "Обычный check-debugify требует synthetic DI и пропускает модули с существующей debug info.",
+        "При отсутствии однозначного source origin debug location иногда необходимо намеренно удалить, а не выдумывать."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-06",
+      "url": "https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl09.html",
+      "title": "Kaleidoscope chapter 9 — Adding Debug Information",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        4,
+        8
+      ],
+      "acceptance_ids": [
+        "D04",
+        "D11",
+        "D14"
+      ],
+      "critical_findings": [
+        "Ранний debug profile без оптимизаций упрощает проверку source positions и values.",
+        "DIBuilder tutorial является механизмом примера, а не готовым ABI/layout контрактом языка «луч»."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-07",
+      "url": "https://llvm.org/docs/CommandGuide/llvm-dwarfdump.html",
+      "title": "llvm-dwarfdump — verify, source and variable coverage options",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q9"
+      ],
+      "spec_sections": [
+        7,
+        13
+      ],
+      "acceptance_ids": [
+        "D02",
+        "D10",
+        "D11",
+        "D18",
+        "D19"
+      ],
+      "critical_findings": [
+        "--verify проверяет структуру DWARF, связи DIE и диапазоны.",
+        "Проверка metadata structure сама по себе не является runtime-приёмкой GDB."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-08",
+      "url": "https://llvm.org/docs/KeyInstructionsDebugInfo.html",
+      "title": "LLVM Key Instructions debug info",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q9"
+      ],
+      "spec_sections": [
+        5,
+        8,
+        13
+      ],
+      "acceptance_ids": [
+        "D02",
+        "D05",
+        "D08"
+      ],
+      "critical_findings": [
+        "is_stmt отмечает рекомендуемые остановки и не эквивалентен любому наличию source location.",
+        "Key Instructions требует отдельных metadata fields и поддержки frontend; его нельзя считать включённым автоматически."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-09",
+      "url": "https://llvm.org/docs/InstrRefDebugInfo.html",
+      "title": "LLVM Instruction Referencing for debug info",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D12",
+        "D15"
+      ],
+      "critical_findings": [
+        "Нельзя сохранять frontend-предположение о конечном аппаратном регистре после register allocation.",
+        "Если backend потерял достоверное location, корректнее сообщить недоступность, чем показывать старое значение."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-10",
+      "url": "https://clang.llvm.org/docs/UsersManual.html",
+      "title": "Clang Users Manual — controlling debug information",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3"
+      ],
+      "spec_sections": [
+        7,
+        8
+      ],
+      "acceptance_ids": [
+        "D01",
+        "D02",
+        "D07",
+        "D11"
+      ],
+      "critical_findings": [
+        "Clang gline-tables-only поддерживает function/file/line stack traces без описаний locals и parameters.",
+        "Название LLVM emission mode не заменяет проверку фактических возможностей P0/P1."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-11",
+      "url": "https://dwarfstd.org/doc/DWARF4.pdf",
+      "title": "DWARF Version 4 — object scopes and location lists",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q4"
+      ],
+      "spec_sections": [
+        5,
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D14",
+        "D15"
+      ],
+      "critical_findings": [
+        "DW_AT_start_scope допускает начало области объекта внутри lexical block.",
+        "Location lists описывают объект, чьё местоположение меняется во время жизни."
+      ],
+      "independence_group": "dwarf-committee"
+    },
+    {
+      "id": "hpr-llvm-12",
+      "url": "https://dwarfstd.org/doc/DWARF5.pdf",
+      "title": "DWARF Version 5 — base types and language attributes",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        7,
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15"
+      ],
+      "critical_findings": [
+        "DWARF base type encoding и storage size должны соответствовать реальному исходному типу.",
+        "DWARF5 format features нельзя требовать от выбранного DWARF4-профиля."
+      ],
+      "independence_group": "dwarf-committee"
+    },
+    {
+      "id": "hpr-llvm-13",
+      "url": "https://llvm.org/doxygen/classllvm_1_1DIBuilder.html",
+      "title": "LLVM DIBuilder class API",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        4,
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D14"
+      ],
+      "critical_findings": [
+        "DIBuilder.finalize достраивает отложенные debug descriptors.",
+        "createLexicalBlock принимает родительский scope, source file и coordinates."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-14",
+      "url": "https://llvm.org/doxygen/DebugInfoMetadata_8h_source.html",
+      "title": "LLVM DebugInfoMetadata.h — emission-kind model",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3"
+      ],
+      "spec_sections": [
+        7,
+        8
+      ],
+      "acceptance_ids": [
+        "D02",
+        "D11",
+        "D19"
+      ],
+      "critical_findings": [
+        "DICompileUnit различает несколько debug emission modes.",
+        "API current DebugInfoMetadata.h нельзя автоматически считать API проектной версии LLVM."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-15",
+      "url": "https://llvm.org/doxygen/Verifier_8cpp_source.html",
+      "title": "LLVM IR verifier — debug-record and argument checks",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4",
+        "Q9"
+      ],
+      "spec_sections": [
+        5,
+        8,
+        13
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "Verifier проверяет конфликтующие debug descriptors одного аргумента.",
+        "Отсутствие структурной ошибки не доказывает правильность source value на целевой машине."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-16",
+      "url": "https://llvm.org/doxygen/group__LLVMCCoreDebugInfo.html",
+      "title": "LLVM C API — Debug Information",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        4,
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15"
+      ],
+      "critical_findings": [
+        "Новые C API insertion functions имеют предусловие new debug format.",
+        "Bindings должны обеспечивать поддержанную версию debug record APIs либо использовать проверенный textual IR."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-17",
+      "url": "https://llvm.org/doxygen/Debugify_8cpp_source.html",
+      "title": "LLVM Debugify.cpp — synthetic and original preservation modes",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q9"
+      ],
+      "spec_sections": [
+        5,
+        13
+      ],
+      "acceptance_ids": [
+        "D10",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "Debugify имеет synthetic и original modes с разными целями проверки.",
+        "Debugify нельзя считать заменой пользовательским GDB expectations и source fixtures."
+      ],
+      "independence_group": "llvm-project"
+    },
+    {
+      "id": "hpr-llvm-18",
+      "url": "https://dwarfstd.org/languages.html",
+      "title": "DWARF Language Codes — registration and C99 value",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3",
+        "Q4"
+      ],
+      "spec_sections": [
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D19"
+      ],
+      "critical_findings": [
+        "DWARF language codes являются реестром, новые значения можно запрашивать официально.",
+        "Наличие DW_LANG_C99 в реестре не доказывает полную C-совместимость собственного языка."
+      ],
+      "independence_group": "dwarf-committee"
+    }
+  ],
+  "failed": [
+    {
+      "url": "https://llvm.org/docs/DebuggingTools.html",
+      "reason": "web fetch cache miss; not counted"
+    },
+    {
+      "url": "https://llvm.org/docs/DebugInfoAssignmentTracking.html",
+      "reason": "unavailable obsolete seed; replaced by AssignmentTracking.html"
+    },
+    {
+      "url": "https://llvm.org/docs/Debugify.html",
+      "reason": "unavailable standalone seed; use HowToUpdateDebugInfo.html and Debugify.cpp"
+    },
+    {
+      "url": "https://www.llvm.org/doxygen/Debugify_8cpp_source.html",
+      "reason": "www endpoint inaccessible; canonical llvm.org endpoint read"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/debuginfo-tests/dexter/README.md",
+      "reason": "cache miss; not counted"
+    },
+    {
+      "url": "https://github.com/llvm/llvm-project/blob/main/debuginfo-tests/dexter/README.md",
+      "reason": "404; not counted"
+    }
+  ],
+  "searches": [
+    "site:llvm.org/docs RemoveDIsDebugInfo debug records migration",
+    "site:llvm.org/docs DebugInfoAssignmentTracking debug declare dbg assign",
+    "site:llvm.org/docs Debugify debug info test",
+    "site:llvm.org/docs LineTablesOnly DISubprogram debug information",
+    "site:llvm.org docs Dexter debugging experience testing",
+    "site:github.com/llvm/llvm-project llvm test DebugInfo lexical-block shadow"
+  ],
+  "limitations": [
+    "Current doxygen pages identify LLVM 24.0.0git; not a tested 23.1 API.",
+    "18 distinct pages from two related organizations do not constitute 18 independent consensus voices.",
+    "Only relevant sections read; no hardware or compiler tests performed."
+  ]
+}

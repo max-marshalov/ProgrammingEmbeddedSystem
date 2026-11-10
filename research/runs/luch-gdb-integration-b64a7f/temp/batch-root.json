@@ -1,0 +1,216 @@
+{
+  "sources": [
+    {
+      "id": "hpr-root-01",
+      "url": "https://www.antlr.org/api/Java/org/antlr/v4/runtime/CodePointCharStream.html",
+      "title": "ANTLR CodePointCharStream",
+      "read_status": "opened",
+      "topics": [
+        "Q2"
+      ],
+      "spec_sections": [
+        "5"
+      ],
+      "acceptance_ids": [
+        "D10"
+      ],
+      "critical_findings": [
+        "Input is a series of Unicode code points rather than UTF-16 units; stream offsets therefore cannot be copied into UTF-8 byte spans. Build a mapping using the actual stream implementation."
+      ]
+    },
+    {
+      "id": "hpr-root-02",
+      "url": "https://www.antlr.org/api/Java/org/antlr/v4/runtime/Token.html",
+      "title": "ANTLR Token API",
+      "read_status": "opened",
+      "topics": [
+        "Q2"
+      ],
+      "spec_sections": [
+        "5"
+      ],
+      "acceptance_ids": [
+        "D10"
+      ],
+      "critical_findings": [
+        "Token start/stop are character-stream indices, the stop denotes the last character, and optional indices may be -1. Half-open spans need conversion and explicit handling of synthetic/EOF tokens."
+      ]
+    },
+    {
+      "id": "hpr-root-03",
+      "url": "https://www.antlr.org/api/Java/org/antlr/v4/runtime/CharStreams.html",
+      "title": "ANTLR CharStreams constructors",
+      "read_status": "opened",
+      "topics": [
+        "Q2"
+      ],
+      "spec_sections": [
+        "5"
+      ],
+      "acceptance_ids": [
+        "D10"
+      ],
+      "critical_findings": [
+        "The modern stream constructors support non-BMP Unicode and explicit decoding error handling. Select one decoding/stream policy and retain immutable original bytes; do not mix legacy and code-point index conventions."
+      ]
+    },
+    {
+      "id": "hpr-root-04",
+      "url": "https://kotlinlang.org/docs/characters.html",
+      "title": "Kotlin characters and Unicode",
+      "read_status": "opened",
+      "topics": [
+        "Q2"
+      ],
+      "spec_sections": [
+        "5"
+      ],
+      "acceptance_ids": [
+        "D10"
+      ],
+      "critical_findings": [
+        "Kotlin Char is a UTF-16 code unit; a supplementary Unicode character occupies two Char values. A code-point offset can therefore differ from Kotlin String indexing and encoded UTF-8 byte offsets."
+      ]
+    },
+    {
+      "id": "hpr-root-05",
+      "url": "https://kotlinlang.org/docs/strings.html",
+      "title": "Kotlin immutable strings and newline transformations",
+      "read_status": "opened",
+      "topics": [
+        "Q2"
+      ],
+      "spec_sections": [
+        "5"
+      ],
+      "acceptance_ids": [
+        "D10"
+      ],
+      "critical_findings": [
+        "String contents are immutable, while trimIndent/trimMargin create a transformed string and normalize its newline separators. Compiler source loading must avoid applying such transformations after source offsets have been calculated."
+      ]
+    },
+    {
+      "id": "hpr-root-06",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Source-Path.html",
+      "title": "GDB source search and substitution",
+      "read_status": "opened",
+      "topics": [
+        "Q2"
+      ],
+      "spec_sections": [
+        "6"
+      ],
+      "acceptance_ids": [
+        "D10"
+      ],
+      "critical_findings": [
+        "GDB searches recorded paths and configured source directories; substitution rewrites recorded directory prefixes. This locates sources but does not attest that their contents match compilation. Preserve full logical paths and test moved trees."
+      ]
+    },
+    {
+      "id": "hpr-root-07",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Unsupported-Languages.html",
+      "title": "GDB unsupported languages",
+      "read_status": "opened",
+      "topics": [
+        "Q4"
+      ],
+      "spec_sections": [
+        "8"
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D14"
+      ],
+      "critical_findings": [
+        "GDB offers minimal for unsupported source languages. This provides limited debugger expression facilities, not the language's own semantics. A new DWARF tag or source suffix does not create a Luch expression parser."
+      ]
+    },
+    {
+      "id": "hpr-root-08",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Supported-Languages.html",
+      "title": "GDB supported languages",
+      "read_status": "opened",
+      "topics": [
+        "Q4"
+      ],
+      "spec_sections": [
+        "8"
+      ],
+      "acceptance_ids": [
+        "D11"
+      ],
+      "critical_findings": [
+        "The documented language list does not include Luch. The source-debugging compatibility profile must promise only tested scalar names/types and explicitly describe the expression syntax actually accepted by GDB."
+      ]
+    },
+    {
+      "id": "hpr-root-09",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Manually.html",
+      "title": "GDB working language selection",
+      "read_status": "opened",
+      "topics": [
+        "Q4"
+      ],
+      "spec_sections": [
+        "8"
+      ],
+      "acceptance_ids": [
+        "D11"
+      ],
+      "critical_findings": [
+        "Selecting a working language manually prevents automatic per-frame selection. The same expression text can have different meaning in different languages; setting C is a compatibility decision with documented limits, not a semantic translation."
+      ]
+    },
+    {
+      "id": "hpr-root-10",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Symbols.html",
+      "title": "GDB symbol and scope inspection",
+      "read_status": "opened",
+      "topics": [
+        "Q4"
+      ],
+      "spec_sections": [
+        "8",
+        "13"
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D14"
+      ],
+      "critical_findings": [
+        "GDB can inspect variable types, symbol locations and lexical scopes; file-qualified names may require quoting. Test these facilities alongside values so a same-named global cannot accidentally satisfy an assertion about a local."
+      ]
+    },
+    {
+      "id": "hpr-root-11",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Automatically.html",
+      "title": "GDB automatic language inference",
+      "read_status": "opened",
+      "topics": [
+        "Q4"
+      ],
+      "spec_sections": [
+        "8"
+      ],
+      "acceptance_ids": [
+        "D11"
+      ],
+      "critical_findings": [
+        "Automatic mode normally selects the language recorded for the current frame, while unknown file/frame situations can retain a previous language with a warning. Tests must inspect the actual selected language instead of inferring it from the .luch suffix."
+      ]
+    }
+  ],
+  "failed": [
+    {
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Program-Variables.html",
+      "reason": "web tool inaccessible; not counted"
+    }
+  ],
+  "searches": [
+    "ANTLR Token CodePointCharStream indices",
+    "Kotlin UTF16 characters and immutable strings",
+    "GDB source path and unsupported language"
+  ]
+}

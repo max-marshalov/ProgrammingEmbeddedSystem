@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "Kotlin2.4 release line and 2.4.21 are documented official releases before the research date.",
+    "quoted_support": "2.4.21 Released: October 8, 2026",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Official release history; actual project build and dependencies absent/unverified."
+  }
+]

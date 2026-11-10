@@ -1,0 +1,28 @@
+{
+  "recommendations": [
+    {
+      "id": "rec-1",
+      "category": "make-list",
+      "severity": "moderate",
+      "section": "## 6. Проверка D01–D20 и решения для спецификации",
+      "current": "Порядок реализации: найти compiler/build и закрыть G0; доказать P0 на одном точном launch profile; принять P1 со всеми scalar/type/scope assertions. ",
+      "recommended": "Порядок реализации:\n\n1. Найти compiler/build и закрыть G0.\n2. Доказать P0 на одном точном launch profile.\n3. Принять P1 со всеми scalar/type/scope assertions.\n\n",
+      "rationale": "Numbering exposes the three sequential acceptance stages and makes their required order easier to scan."
+    }
+  ],
+  "summary": {
+    "total_recommendations": 1,
+    "by_category": {
+      "merge-paragraphs": 0,
+      "break-paragraph": 0,
+      "make-list": 1,
+      "make-table": 0,
+      "bold-keyterms": 0,
+      "split-sentence": 0,
+      "remove-hr": 0,
+      "add-whitespace": 0
+    },
+    "highest_severity": "moderate",
+    "expected_net_char_delta": 11
+  }
+}

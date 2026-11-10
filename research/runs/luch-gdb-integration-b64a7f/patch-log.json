@@ -1,0 +1,38 @@
+{
+  "total_findings": 5,
+  "applied": [
+    {
+      "id": "INS-01",
+      "severity": "major",
+      "location": "sections 1, 3 and 5",
+      "action": "Defined JNI, PC and MSP at their first relevant mentions without adding a dependency or changing startup contracts."
+    },
+    {
+      "id": "width-1",
+      "severity": "minor",
+      "location": "section 3, after DW_LANG_C99 paragraph; Sources",
+      "action": "Required actual working-language inspection after frame selection; distinguished manual selection from auto unknown-context behavior, citing registry61/63 and adding their exact URLs to Sources."
+    },
+    {
+      "id": "DEPTH-01",
+      "severity": "minor",
+      "location": "section 4, after AAPCS32 acceptance paragraph",
+      "action": "Added the proposed discriminating CFI fixture using different frame values and supported PC checkpoints around LR preservation/SP changes; explicitly retained the limit on arbitrary prologue PCs."
+    },
+    {
+      "id": "DEPTH-02",
+      "severity": "minor",
+      "location": "section 6, PendingAction paragraph",
+      "action": "Explained that early registration prevents losing a fast stop during command-result processing or wait setup; combined with the compatible dialectic edit."
+    },
+    {
+      "id": "DIALECTIC-01",
+      "severity": "minor",
+      "location": "section 6, generation and PendingAction paragraphs",
+      "action": "Narrowed generation to local bookkeeping, required ordered/session-bound serialized processing, rejected ambiguous correlation and retained delayed-event D19 transcript tests."
+    }
+  ],
+  "skipped": [],
+  "conflicts": [],
+  "orchestrator_escalated": []
+}

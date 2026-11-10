@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "DWARF language codes являются реестром, новые значения можно запрашивать официально.",
+    "quoted_support": "new language codes may be added",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "Наличие DW_LANG_C99 в реестре не доказывает полную C-совместимость собственного языка.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

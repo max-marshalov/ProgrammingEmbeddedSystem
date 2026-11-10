@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "LLD implements NOLOAD as SHT_NOBITS and distinguishes it from non-allocatable output section types.",
+    "quoted_support": "NOLOAD: set sh_type to SHT_NOBITS.",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Documentation identifies itself as 24.0.0git, not pinned LLVM23.1 validation."
+  }
+]

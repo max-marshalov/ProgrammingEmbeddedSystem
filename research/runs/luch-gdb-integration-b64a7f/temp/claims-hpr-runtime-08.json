@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "GDB stepi executes one machine instruction and then stops.",
+    "quoted_support": "Execute one machine instruction, then stop",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "stepping",
+    "stance": "supports"
+  }
+]

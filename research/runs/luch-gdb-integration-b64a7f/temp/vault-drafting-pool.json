@@ -1,0 +1,1461 @@
+{
+  "ok": true,
+  "data": [
+    {
+      "id": "hpr-arm-01",
+      "title": "AAPCS32: стек и сохраняемые регистры",
+      "path": "research/notes/hpr-arm-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 83,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-02",
+      "title": "AADWARF32: host unwind и Canonical Frame Address",
+      "path": "research/notes/hpr-arm-02.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 91,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-03",
+      "title": "AAELF32: Thumb symbols и адреса функций",
+      "path": "research/notes/hpr-arm-03.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 91,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-04",
+      "title": "EHABI32: CANTUNWIND и personality dependencies",
+      "path": "research/notes/hpr-arm-04.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 87,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-05",
+      "title": "llvm-objcopy: raw binary сохраняет образ, а не символы",
+      "path": "research/notes/hpr-arm-05.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 91,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-06",
+      "title": "LLD linker scripts: NOLOAD и SHF_ALLOC",
+      "path": "research/notes/hpr-arm-06.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 82,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-07",
+      "title": "GNU as CFI: выбор .debug_frame или .eh_frame",
+      "path": "research/notes/hpr-arm-07.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 89,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-08",
+      "title": "GNU readelf: frames, decodedline и ARM unwind",
+      "path": "research/notes/hpr-arm-08.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 78,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-09",
+      "title": "LLVM ARMFrameLowering: CFI следует фактическому прологу",
+      "path": "research/notes/hpr-arm-09.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 88,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-10",
+      "title": "LLVM ARMException: debug CFI и EHABI управляются раздельно",
+      "path": "research/notes/hpr-arm-10.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 83,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-11",
+      "title": "LLVM 23.1.0: официальный релиз",
+      "path": "research/notes/hpr-arm-11.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 77,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-12",
+      "title": "GDB18.1: дата релиза и Windows source paths",
+      "path": "research/notes/hpr-arm-12.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 82,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-13",
+      "title": "QEMU11.1: опубликованные maintenance releases",
+      "path": "research/notes/hpr-arm-13.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 69,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-14",
+      "title": "Kotlin2.4: официальный release history",
+      "path": "research/notes/hpr-arm-14.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 76,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-15",
+      "title": "GNU ld: VMA и LMA",
+      "path": "research/notes/hpr-arm-15.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 93,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-16",
+      "title": "GNU ld: NOLOAD не равно non-allocatable",
+      "path": "research/notes/hpr-arm-16.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 88,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-17",
+      "title": "llvm-readobj: machine-readable ELF inspection",
+      "path": "research/notes/hpr-arm-17.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 78,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-18",
+      "title": "LLVM ARMAsmPrinter: Thumb function marking",
+      "path": "research/notes/hpr-arm-18.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 73,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-19",
+      "title": "LLVM release process: main не равен stable",
+      "path": "research/notes/hpr-arm-19.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 89,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-20",
+      "title": "Историческое LLVM-обсуждение: unwind flags требуют version check",
+      "path": "research/notes/hpr-arm-20.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 87,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-arm-depth-01",
+      "title": "AAELF32 2025Q4: версия до даты исследования",
+      "path": "research/notes/hpr-arm-depth-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "locus-arm-unwind-artifacts",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 80,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-depth-runtime-01",
+      "title": "ST PM0214: Cortex-M4 reset, MSP, PC и VTOR",
+      "path": "research/notes/hpr-depth-runtime-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "locus-session-startup-identity",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 88,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-gap-arm-01",
+      "title": "AADWARF32 2025Q4: датированный контракт debugger CFI",
+      "path": "research/notes/hpr-gap-arm-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gap-fetch",
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 66,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-gap-arm-02",
+      "title": "AAPCS32 2025Q4: stack и register preservation",
+      "path": "research/notes/hpr-gap-arm-02.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gap-fetch",
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 61,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-gap-arm-03",
+      "title": "EHABI32 2025Q4: purpose и runtime dependencies",
+      "path": "research/notes/hpr-gap-arm-03.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gap-fetch",
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 64,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-gap-arm-04",
+      "title": "LLVM23.1 ARMException: точный source tag для Debug CFI",
+      "path": "research/notes/hpr-gap-arm-04.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gap-fetch",
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 74,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-gap-arm-05",
+      "title": "LLVM23.1 DebugInfo C API: Declare и DbgValue records",
+      "path": "research/notes/hpr-gap-arm-05.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gap-fetch",
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 73,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-gap-arm-06",
+      "title": "LLVM23.1 SourceLevelDebugging: минимальный textual record contract",
+      "path": "research/notes/hpr-gap-arm-06.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gap-fetch",
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 70,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-01",
+      "title": "Source Level Debugging with LLVM",
+      "path": "research/notes/hpr-llvm-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 91,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-02",
+      "title": "LLVM Language Reference — specialized debug metadata",
+      "path": "research/notes/hpr-llvm-02.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 87,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-03",
+      "title": "LLVM migration from intrinsics to debug records",
+      "path": "research/notes/hpr-llvm-03.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 93,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-04",
+      "title": "LLVM Debug Info Assignment Tracking",
+      "path": "research/notes/hpr-llvm-04.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 88,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-05",
+      "title": "How to Update Debug Info — pass author rules and debugify",
+      "path": "research/notes/hpr-llvm-05.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 95,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-06",
+      "title": "Kaleidoscope chapter 9 — Adding Debug Information",
+      "path": "research/notes/hpr-llvm-06.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 88,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-07",
+      "title": "llvm-dwarfdump — verify, source and variable coverage options",
+      "path": "research/notes/hpr-llvm-07.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 94,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-08",
+      "title": "LLVM Key Instructions debug info",
+      "path": "research/notes/hpr-llvm-08.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 90,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-09",
+      "title": "LLVM Instruction Referencing for debug info",
+      "path": "research/notes/hpr-llvm-09.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 89,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-10",
+      "title": "Clang Users Manual — controlling debug information",
+      "path": "research/notes/hpr-llvm-10.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 91,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-11",
+      "title": "DWARF Version 4 — object scopes and location lists",
+      "path": "research/notes/hpr-llvm-11.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 94,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-12",
+      "title": "DWARF Version 5 — base types and language attributes",
+      "path": "research/notes/hpr-llvm-12.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 94,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-13",
+      "title": "LLVM DIBuilder class API",
+      "path": "research/notes/hpr-llvm-13.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 87,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-14",
+      "title": "LLVM DebugInfoMetadata.h — emission-kind model",
+      "path": "research/notes/hpr-llvm-14.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 89,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-15",
+      "title": "LLVM IR verifier — debug-record and argument checks",
+      "path": "research/notes/hpr-llvm-15.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 92,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-16",
+      "title": "LLVM C API — Debug Information",
+      "path": "research/notes/hpr-llvm-16.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 93,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-17",
+      "title": "LLVM Debugify.cpp — synthetic and original preservation modes",
+      "path": "research/notes/hpr-llvm-17.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "code",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 93,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-llvm-18",
+      "title": "DWARF Language Codes — registration and C99 value",
+      "path": "research/notes/hpr-llvm-18.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 87,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-process-01",
+      "title": "Python subprocess lifecycle",
+      "path": "research/notes/hpr-process-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 92,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-process-02",
+      "title": "Java Process streams and wait",
+      "path": "research/notes/hpr-process-02.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 90,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-process-03",
+      "title": "Java ProcessHandle identity and descendants",
+      "path": "research/notes/hpr-process-03.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 91,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-01",
+      "title": "ANTLR CodePointCharStream",
+      "path": "research/notes/hpr-root-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 76,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-02",
+      "title": "ANTLR Token API",
+      "path": "research/notes/hpr-root-02.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 70,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-03",
+      "title": "ANTLR CharStreams constructors",
+      "path": "research/notes/hpr-root-03.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 75,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-04",
+      "title": "Kotlin characters and Unicode",
+      "path": "research/notes/hpr-root-04.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 74,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-05",
+      "title": "Kotlin immutable strings and newline transformations",
+      "path": "research/notes/hpr-root-05.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 69,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-06",
+      "title": "GDB source search and substitution",
+      "path": "research/notes/hpr-root-06.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 77,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-07",
+      "title": "GDB unsupported languages",
+      "path": "research/notes/hpr-root-07.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 68,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-08",
+      "title": "GDB supported languages",
+      "path": "research/notes/hpr-root-08.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 73,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-09",
+      "title": "GDB working language selection",
+      "path": "research/notes/hpr-root-09.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 77,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-10",
+      "title": "GDB symbol and scope inspection",
+      "path": "research/notes/hpr-root-10.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 76,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-root-11",
+      "title": "GDB automatic language inference",
+      "path": "research/notes/hpr-root-11.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 85,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-01",
+      "title": "GDB/MI Output Syntax",
+      "path": "research/notes/hpr-runtime-01.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 101,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-02",
+      "title": "GDB/MI Result Records",
+      "path": "research/notes/hpr-runtime-02.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 99,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-03",
+      "title": "GDB/MI Async Records",
+      "path": "research/notes/hpr-runtime-03.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 106,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-04",
+      "title": "GDB/MI Program Execution",
+      "path": "research/notes/hpr-runtime-04.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 110,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-05",
+      "title": "GDB/MI Input Syntax",
+      "path": "research/notes/hpr-runtime-05.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 105,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-06",
+      "title": "GDB Events in Python",
+      "path": "research/notes/hpr-runtime-06.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 110,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-07",
+      "title": "GDB Frames in Python",
+      "path": "research/notes/hpr-runtime-07.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 115,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-08",
+      "title": "GDB Continuing and Stepping",
+      "path": "research/notes/hpr-runtime-08.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 117,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-09",
+      "title": "GDB Setting Breakpoints",
+      "path": "research/notes/hpr-runtime-09.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 107,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-10",
+      "title": "GDB Commands to Specify Files",
+      "path": "research/notes/hpr-runtime-10.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 110,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-11",
+      "title": "GDB Auto-loading Safe Path",
+      "path": "research/notes/hpr-runtime-11.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 106,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-12",
+      "title": "OpenOCD GDB Integration",
+      "path": "research/notes/hpr-runtime-12.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 111,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-13",
+      "title": "OpenOCD Target Events",
+      "path": "research/notes/hpr-runtime-13.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 103,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-14",
+      "title": "OpenOCD Server Configuration",
+      "path": "research/notes/hpr-runtime-14.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 108,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-15",
+      "title": "OpenOCD Reset Configuration",
+      "path": "research/notes/hpr-runtime-15.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 111,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-16",
+      "title": "QEMU GDB Usage",
+      "path": "research/notes/hpr-runtime-16.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 107,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-17",
+      "title": "QEMU Generic Loader",
+      "path": "research/notes/hpr-runtime-17.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 112,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-18",
+      "title": "QEMU STM32 Machines",
+      "path": "research/notes/hpr-runtime-18.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 102,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-19",
+      "title": "GDB Connecting to Remote Targets",
+      "path": "research/notes/hpr-runtime-19.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 109,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-20",
+      "title": "GDB Examining Memory and Comparing Sections",
+      "path": "research/notes/hpr-runtime-20.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 110,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-21",
+      "title": "GDB Breakpoints in Python",
+      "path": "research/notes/hpr-runtime-21.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 111,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "hpr-runtime-22",
+      "title": "GDB MI Asynchronous and Non-stop Modes",
+      "path": "research/notes/hpr-runtime-22.md",
+      "status": "review",
+      "type": "raw",
+      "tier": "ground_truth",
+      "content_type": "docs",
+      "tags": [
+        "gdb-research",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 122,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "interim-arm-unwind-artifacts",
+      "title": "Interim: ARM debugger unwind и доказательство артефактов",
+      "path": "research/notes/interim-arm-unwind-artifacts.md",
+      "status": "review",
+      "type": "interim",
+      "tier": null,
+      "content_type": null,
+      "tags": [
+        "locus-arm-unwind-artifacts",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 459,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "interim-compiler-scope-capabilities",
+      "title": "Compiler scope and capability truth for scalar P1",
+      "path": "research/notes/interim-compiler-scope-capabilities.md",
+      "status": "review",
+      "type": "interim",
+      "tier": null,
+      "content_type": null,
+      "tags": [
+        "locus-compiler-scope-capabilities",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 472,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    },
+    {
+      "id": "interim-session-startup-identity",
+      "title": "Сеанс, startup и идентичность target: committed position",
+      "path": "research/notes/interim-session-startup-identity.md",
+      "status": "review",
+      "type": "interim",
+      "tier": null,
+      "content_type": null,
+      "tags": [
+        "locus-session-startup-identity",
+        "luch-gdb-integration-b64a7f"
+      ],
+      "word_count": 319,
+      "summary": null,
+      "created": "2026-10-29T00:00:00+00:00",
+      "updated": null
+    }
+  ],
+  "count": 85,
+  "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+  "timestamp": "2026-11-10T16:34:28.518696+00:00"
+}

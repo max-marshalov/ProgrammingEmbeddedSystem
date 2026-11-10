@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "The GDB build must know the CPU target used with OpenOCD.",
+    "quoted_support": "built to know about the target CPU",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "OpenOCD",
+    "stance": "supports"
+  }
+]

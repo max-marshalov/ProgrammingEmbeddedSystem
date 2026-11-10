@@ -1,0 +1,20 @@
+{
+  "pairs": 57,
+  "checked": 57,
+  "supported_before_patch": 51,
+  "findings": 6,
+  "critical": 5,
+  "major": 1,
+  "new_sources_required": 0,
+  "ranges": {
+    "a": [
+      0,
+      29
+    ],
+    "b": [
+      29,
+      57
+    ]
+  },
+  "scope": "Every extracted binding checked, not a sample; figures did not require correction. Wrong-source includes marker placement in mixed paragraphs."
+}

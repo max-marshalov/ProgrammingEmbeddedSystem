@@ -1,0 +1,51 @@
+{
+  "gaps": ["CG-03", "CG-04"],
+  "additional_source_cap": 3,
+  "additional_sources_used": 3,
+  "sources": [
+    {
+      "id": "hpr-gap-runtime-01",
+      "url": "https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+      "title": "RM0090 Rev17: F407 boot alias и MEMRMP",
+      "read_status": "relevant-sections-read-local-pdf",
+      "topics": ["Q7"],
+      "spec_sections": [3,10,13],
+      "acceptance_ids": ["D01","D16","D17"],
+      "critical_findings": ["F407 boot alias and software MEM_MODE remap are defined by RM0090 Rev17 pp69–70/289–290; setting PC alone does not recreate reset initialization."],
+      "gap": "CG-03",
+      "version_scope": "RM0090 Rev17 June2018; local SHA2566b0e1d3bd9dfd0af230f65195652909dda687d784facae3f5f3d592e2c130495",
+      "fetch_date": "2026-11-10"
+    },
+    {
+      "id": "hpr-gap-runtime-02",
+      "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/General-Query-Packets.html",
+      "title": "GDB qCRC: CRC32 заданного диапазона",
+      "read_status": "relevant-sections-read",
+      "topics": ["Q6","Q7","Q9"],
+      "spec_sections": [7,10,13],
+      "acceptance_ids": ["D17"],
+      "critical_findings": ["qCRC compares CRC32 for a requested range, not byte capture or cryptographic attestation."],
+      "gap": "CG-04",
+      "version_scope": "current manual §E.5 qCRC",
+      "fetch_date": "2026-11-10"
+    },
+    {
+      "id": "hpr-gap-runtime-03",
+      "url": "https://gnu.googlesource.com/binutils-gdb/+/d01e823438c7dc264d6885fbbfeace4d8955dcb7/gdb/remote.c",
+      "title": "GDB remote.c: compare-sections LMA и CRC fallback",
+      "read_status": "relevant-sections-read",
+      "topics": ["Q6","Q7","Q9"],
+      "spec_sections": [7,10,13],
+      "acceptance_ids": ["D17"],
+      "critical_findings": ["Pinned upstream source selects nonempty SEC_LOAD and optionally SEC_READONLY sections, verifies s->lma ranges and can use qCRC with simple_verify_memory fallback."],
+      "gap": "CG-04",
+      "version_scope": "commit d01e823438c7dc264d6885fbbfeace4d8955dcb7; blob7dc057c056884ad5f42242b66757b4d871f1de3d",
+      "fetch_date": "2026-11-10"
+    }
+  ],
+  "failed": [
+    {"url":"https://sourceware.org/git/?p=binutils-gdb.git;a=blob_plain;f=gdb/target.c;hb=HEAD","reason":"web-tool URL inaccessible","replacement":"pinned GNU googlesource remote.c"},
+    {"url":"https://raw.githubusercontent.com/bminor/binutils-gdb/master/gdb/target.c","reason":"HTTP404","replacement":"pinned GNU googlesource remote.c"},
+    {"url":"https://raw.githubusercontent.com/bminor/binutils-gdb/master/gdb/target.cpp","reason":"web-tool cache miss","replacement":"pinned GNU googlesource remote.c"}
+  ]
+}

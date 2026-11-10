@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "LLVM23.1.0 has an official signed release tag and release packages.",
+    "quoted_support": "LLVM 23.1.0 Release",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Release existence confirmed on 2026-10-29; installed tool compatibility not checked."
+  }
+]

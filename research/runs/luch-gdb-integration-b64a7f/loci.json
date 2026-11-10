@@ -1,0 +1,21 @@
+{
+  "analysts": ["loci-a.json", "loci-b.json"],
+  "merge_rationale": "Both analysts converged on five closely related questions. Merge scalar/scope and capability truth into one compiler locus; merge startup, MI epochs and identity into one session locus. Keep host CFI independent. Three investigators cover all original questions without duplicate fetches.",
+  "loci": [
+    {"name": "compiler-scope-capabilities", "one_line": "Minimal version-pinned LLVM/DWARF contract for truthful scalar P1, source scopes and observed debug capabilities", "flavor": "dialectical", "importance": 10, "uncertainty": 7, "disagreement": 3, "decision_impact": 10, "composite_score": 30, "source_budget": 14, "rationale": "Current web/API drift, flag ordering and missing ARM GDB can otherwise create false PASS; stable slots do not solve source shadowing or expression semantics."},
+    {"name": "arm-unwind-artifacts", "one_line": "Mandatory debugger CFI without unwanted runtime unwind dependencies, with correct ELF/BIN and load-range identity", "flavor": "technical", "importance": 10, "uncertainty": 4, "disagreement": 2, "decision_impact": 10, "composite_score": 26, "source_budget": 10, "rationale": "Arm normative requirements and Clang22 controls establish a strong direction, but final LLVM23 linkage, prologue coverage and target GDB are still empirical gates."},
+    {"name": "session-startup-identity", "one_line": "One falsifiable state/identity chain across flash/RAM launch, attach, QEMU and asynchronous GDB execution", "flavor": "synthesis", "importance": 10, "uncertainty": 6, "disagreement": 3, "decision_impact": 10, "composite_score": 29, "source_budget": 10, "rationale": "A correct line table cannot compensate for stale stop/frame state, mismatched firmware or an invalid RAM reset/startup path. Resolve old -S observations without universal workarounds."}
+  ],
+  "skip_loci": [
+    {"from": "a", "name": "unicode-coordinate-basics", "reason": "Already documented and reference-modelled; preserve actual ANTLR frontend test gate."},
+    {"from": "a", "name": "invented-independent-consensus", "reason": "Do not manufacture independent agreement from multiple pages of one upstream."},
+    {"from": "a", "name": "full-optimized-debugging-and-P2", "reason": "Outside scalar O0 P0/P1; retain extension boundary."},
+    {"from": "a", "name": "prove-hardware-compatibility-by-more-pages", "reason": "Missing implementation/board/toolchain needs execution, not more sources."},
+    {"from": "b", "name": "Further generic explanations of GDB commands and standard integer DWARF encodings", "reason": "Existing primary coverage adequate; new broad pages do not resolve prerequisites."},
+    {"from": "b", "name": "UTF-8/code-point/UTF-16 conversion as a contested theory", "reason": "Preserve frontend tests; do not frame agreed representation contracts as controversy."},
+    {"from": "b", "name": "Complete optimized debugging, aggregates, ISR/RTOS unwinding and a new GDB language parser", "reason": "Outside initial P0/P1."},
+    {"from": "b", "name": "More searching to prove cLab GDB availability or missing local tools", "reason": "Access/capability gates cannot be inferred from searches."}
+  ],
+  "inference_depth": "standard",
+  "additional_source_budget_total": 34
+}

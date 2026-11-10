@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "Проход declare-to-assign не подразумевается при произвольном запуске opt.",
+    "quoted_support": "`opt` will not run the pass unless asked",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "DIAssignID связывает assignment record с store-like instruction и помогает отслеживанию locations.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

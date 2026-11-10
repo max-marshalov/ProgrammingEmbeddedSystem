@@ -1,0 +1,99 @@
+{
+  "analyst_id": "a",
+  "pipeline_position": "4",
+  "corpus_review": {
+    "source_pages_reported": 74,
+    "claims_reported": 92,
+    "local_controls_read": [
+      "research/experiments/gdb/clang-arm-result.json",
+      "research/experiments/gdb/tool-capabilities-result.json",
+      "research/experiments/gdb/source-coordinates-result.json"
+    ],
+    "epistemic_boundary": "Clang22 ARM object/IR observations are controls, not Luch final-ELF or LLVM23/GDB acceptance. Current documentation and project assumptions are not equal evidence."
+  },
+  "loci": [
+    {
+      "name": "host-cfi-without-runtime-unwind",
+      "one_line": "Какая минимальная ARM codegen/link strategy даёт достоверный host unwind, не вводя EHABI personality dependencies?",
+      "flavor": "dialectical",
+      "importance": 10,
+      "uncertainty": 4,
+      "disagreement": 2,
+      "decision_impact": 10,
+      "composite_score": 26,
+      "source_budget": 8,
+      "rationale": "Это защищает D07/D12/D18 и ограничение runtime без libc. AADWARF32 и EHABI описывают разные задачи; спор находится в проектном толковании, не между стандартами. Clang22 уже показал .debug_frame с -g даже при -fno-unwind-tables и неопределённый __aeabi_unwind_cpp_pr0 при -funwind-tables, что позволяет выбрать узкую, проверяемую стратегию вместо универсального 'другой unwind тоже подойдёт'.",
+      "corpus_evidence": ["hpr-arm-01", "hpr-arm-02", "hpr-arm-04", "hpr-arm-10", "hpr-llvm-07"],
+      "opposing_positions": ["Любая присутствующая .ARM.exidx/frame pointer достаточна для bt.", "Host CFI обязана соответствовать каждому поддержанному PC; runtime EXIDX_CANTUNWIND и personality metadata не заменяют эту задачу."],
+      "depth_deliverable": "Матрица debug/none/runtime-unwind flags и sections/dependencies, конкретные final-link/CFI проверки и явная граница ordinary functions."
+    },
+    {
+      "name": "scalar-profile-scope-truth",
+      "one_line": "Можно ли обещать scalar P1 через C-совместимый профиль, сохранив правила Luch shadowing, initialization и storage?",
+      "flavor": "technical",
+      "importance": 10,
+      "uncertainty": 7,
+      "disagreement": 2,
+      "decision_impact": 10,
+      "composite_score": 29,
+      "source_budget": 9,
+      "rationale": "Шесть integer types и bool просты по layout, но имя языка управляет parser/printing GDB, а Luch same-block shadowing не равен C scope. DWARF4 start_scope и LLVM lexical scopes дают механизмы, но выбор encoding и реальные GDB lookup results не проверены. Недоступный ARM GDB оставляет именно implementation gate, а не литературный пробел.",
+      "corpus_evidence": ["hpr-llvm-01", "hpr-llvm-02", "hpr-llvm-11", "hpr-llvm-18", "hpr-root-07", "hpr-root-08", "hpr-root-09", "hpr-root-10", "hpr-root-11"],
+      "opposing_positions": ["Задать DW_LANG_C99 и имена достаточно для полной отладки переменных.", "Нужны правильная declaration identity, ranges, locations, выбранный working language и отдельная проверка source lookup; выражения Luch остаются вне профиля."],
+      "depth_deliverable": "Зафиксированный scalar compatibility contract и fixtures, которые различают старый x в initializer, новый x после declaration, globals и caller values."
+    },
+    {
+      "name": "requested-mode-versus-observed-capability",
+      "one_line": "Как не принять silent downgrade debug mode или неподходящий toolchain за успешную P0/P1-сборку?",
+      "flavor": "dialectical",
+      "importance": 10,
+      "uncertainty": 7,
+      "disagreement": 3,
+      "decision_impact": 10,
+      "composite_score": 30,
+      "source_budget": 10,
+      "rationale": "Две current страницы LLVM показывают разные #dbg_assign argument order; одни лишь flags не определяют output. Clang22 с -gdwarf-4 затем -gline-tables-only даёт LineTablesOnly/0 locals, обратный порядок — FullDebug/7 locals. Локальный gdb17.2 заканчивает batch с exit0 даже после 'Undefined item: arm'. Эти три независимых вида ложного успеха делают artifact/capability assertions важнее названий флагов и exit code.",
+      "corpus_evidence": ["hpr-llvm-01", "hpr-llvm-03", "hpr-llvm-04", "hpr-llvm-07", "hpr-llvm-10", "hpr-llvm-15", "hpr-arm-11", "hpr-arm-12"],
+      "opposing_positions": ["Запрошены -g/line/full, процесс завершился нулём — требуемая capability реализована.", "Должны быть проверены final metadata mode, нужные descriptors, ARM architecture, parser support и выбранные versions; exit0 без assertions недостаточен."],
+      "depth_deliverable": "G0/P0/P1 capability matrix и fail-closed probes для syntax, debug-info errors, flag ordering и GDB target architecture."
+    },
+    {
+      "name": "ram-entry-and-stopped-execution-contract",
+      "one_line": "Как отделить корректный reset/startup contract RAM-образа от способов, которыми loader и async runner лишь меняют PC?",
+      "flavor": "dialectical",
+      "importance": 9,
+      "uncertainty": 7,
+      "disagreement": 3,
+      "decision_impact": 10,
+      "composite_score": 29,
+      "source_budget": 7,
+      "rationale": "Исторический probe сообщил проблему -S, тогда как QEMU документирует stopped start. Generic loader задаёт адреса/PC, но не гарантирует MSP/VTOR/reset semantics Cortex-M. MI foreground/background дополнительно меняет момент возврата continue. Без разделения этих механизмов быстрый workaround можно ошибочно объявить обязательной архитектурой загрузки или потерять SRAM image при reset.",
+      "corpus_evidence": ["hpr-runtime-16", "hpr-runtime-17", "hpr-runtime-18", "hpr-runtime-22", "hpr-runtime-13"],
+      "opposing_positions": ["Двойная загрузка BIN или cpu-num автоматически воспроизводят reset/cLab; -S не работает.", "Нужно отдельно проверить memory placement, initial SP/PC/VTOR, startup и actual stopped/running events на конкретной версии."],
+      "depth_deliverable": "Профильная таблица initial state, restart effects и runner synchronization; план воспроизведения старого -S наблюдения без универсальных утверждений."
+    },
+    {
+      "name": "identity-check-with-nonprogramming-attach",
+      "one_line": "Какие доказательства идентичности firmware совместимы с attach без download/reset и не дают ложного mismatch?",
+      "flavor": "technical",
+      "importance": 9,
+      "uncertainty": 5,
+      "disagreement": 2,
+      "decision_impact": 10,
+      "composite_score": 26,
+      "source_budget": 6,
+      "rationale": "Хеш ELF не доказывает target identity; readonly readback помогает, но startup copy, LMA/VMA, SW breakpoint replacement, debugger caching и server attach hooks могут исказить проверку. Контракт должен различать verified, mismatch и unverifiable без автоматического erase/reset. Это напрямую соединяет безопасность attach D16 и достоверность source debugging D17.",
+      "corpus_evidence": ["hpr-runtime-09", "hpr-runtime-10", "hpr-runtime-13", "hpr-runtime-20", "hpr-arm-03", "hpr-arm-05", "hpr-arm-06"],
+      "opposing_positions": ["Одинаковый host manifest/hash достаточен для доверия символам на устройстве.", "Нужно независимое readback/проверенное происхождение с отдельным unverifiable статусом; mutable data и SW breakpoint modifications исключаются из наивного сравнения."],
+      "depth_deliverable": "Порядок attach validation и range-selection policy, отрицательные тесты mismatch/readback denied/auto-reset hook, без ложной аппаратной приёмки."
+    }
+  ],
+  "skip_loci": [
+    {"name": "unicode-coordinate-basics", "reason": "Q2 покрыт нормативными ANTLR/Kotlin/DWARF/GDB источниками и reference-model experiment. Остался тест реального ANTLR frontend, а не противоречие, требующее новой глубинной литературы; сохранить в dossier и D10."},
+    {"name": "invented-independent-consensus", "reason": "Несколько страниц LLVM/GDB не являются независимыми исследовательскими голосами. Утверждения standards/API подтверждаются своей нормативной компетенцией; не повышать disagreement из-за количества страниц одной организации."},
+    {"name": "full-optimized-debugging-and-P2", "reason": "Optimized SSA/Key Instructions, aggregates/pretty-printers и native Luch expression parser выходят за обязательный P0/P1 и не должны расширять текущую приёмку."},
+    {"name": "prove-hardware-compatibility-by-more-pages", "reason": "Нет ARM-capable GDB, board/probe и project compiler. Дополнительные web pages не закрывают эти экспериментальные gates; нужно обозначить NOT TESTED и воспроизводимый план."}
+  ],
+  "inference_depth_recommendation": "standard",
+  "inference_depth_rationale": "Открытые вопросы ограничены версиями и экспериментами, а не скрытой литературой или неопубликованной gray evidence. Увеличение inference depth не заменит отсутствующий compiler/target."
+}

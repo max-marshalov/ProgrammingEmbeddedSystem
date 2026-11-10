@@ -1,0 +1,132 @@
+{
+  "manifest_version": 1,
+  "vault_tag": "luch-gdb-integration-b64a7f",
+  "profile": "full",
+  "profile_steps": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+  ],
+  "status": "done",
+  "started_at": "2026-10-29T16:44:00.714355+00:00",
+  "updated_at": "2026-11-10T17:17:25.052194+00:00",
+  "budget_usd": null,
+  "blocked_on": null,
+  "steps": {
+    "1": {
+      "status": "done",
+      "started_at": "2026-10-29T16:44:01.089832+00:00",
+      "finished_at": "2026-10-29T16:45:03.142414+00:00"
+    },
+    "2": {
+      "status": "done",
+      "started_at": "2026-10-29T16:45:03.740481+00:00",
+      "finished_at": "2026-10-29T16:59:20.676668+00:00"
+    },
+    "3": {
+      "status": "done",
+      "started_at": "2026-10-29T16:59:21.106225+00:00",
+      "finished_at": "2026-10-29T16:59:21.484932+00:00"
+    },
+    "4": {
+      "status": "done",
+      "started_at": "2026-10-29T16:59:21.868066+00:00",
+      "finished_at": "2026-10-29T17:03:06.397446+00:00"
+    },
+    "5": {
+      "status": "done",
+      "started_at": "2026-10-29T17:03:06.851669+00:00",
+      "finished_at": "2026-10-29T17:10:36.982924+00:00"
+    },
+    "6": {
+      "status": "done",
+      "started_at": "2026-10-29T17:10:37.371672+00:00",
+      "finished_at": "2026-10-29T17:10:37.788098+00:00"
+    },
+    "7": {
+      "status": "done",
+      "started_at": "2026-10-29T17:10:38.185304+00:00",
+      "finished_at": "2026-10-29T17:10:38.527671+00:00"
+    },
+    "8": {
+      "status": "done",
+      "started_at": "2026-10-29T17:10:38.893424+00:00",
+      "finished_at": "2026-11-10T16:36:11.204865+00:00"
+    },
+    "9": {
+      "status": "done",
+      "started_at": "2026-11-10T16:36:11.977571+00:00",
+      "finished_at": "2026-11-10T16:36:12.683570+00:00"
+    },
+    "10": {
+      "status": "done",
+      "started_at": "2026-11-10T16:36:13.396028+00:00",
+      "finished_at": "2026-11-10T16:42:01.126930+00:00"
+    },
+    "11": {
+      "status": "done",
+      "started_at": "2026-11-10T16:42:01.721465+00:00",
+      "finished_at": "2026-11-10T16:50:59.288912+00:00"
+    },
+    "12": {
+      "status": "done",
+      "started_at": "2026-11-10T16:51:00.166565+00:00",
+      "finished_at": "2026-11-10T16:56:10.288613+00:00"
+    },
+    "13": {
+      "status": "done",
+      "started_at": "2026-11-10T16:56:11.282118+00:00",
+      "finished_at": "2026-11-10T16:56:13.038986+00:00"
+    },
+    "14": {
+      "status": "done",
+      "started_at": "2026-11-10T16:56:13.832929+00:00",
+      "finished_at": "2026-11-10T16:59:27.132427+00:00"
+    },
+    "14.5": {
+      "status": "done",
+      "started_at": "2026-11-10T16:59:27.958343+00:00",
+      "finished_at": "2026-11-10T17:10:11.762105+00:00"
+    },
+    "15": {
+      "status": "done",
+      "started_at": "2026-11-10T17:10:13.249777+00:00",
+      "finished_at": "2026-11-10T17:14:44.014118+00:00"
+    },
+    "16": {
+      "status": "done",
+      "started_at": "2026-11-10T17:14:45.233554+00:00",
+      "finished_at": "2026-11-10T17:17:14.690056+00:00"
+    }
+  },
+  "chapters": {},
+  "spend": {
+    "estimated_usd": 0.0,
+    "sources_fetched": 85,
+    "notes_written": 89,
+    "agents_spawned": 19
+  },
+  "levers": {
+    "register": "analyze",
+    "inference_depth": "standard",
+    "domain_notes": "Use official LLVM, DWARF, GDB, OpenOCD, QEMU, ANTLR, Kotlin and Arm/ST documentation plus upstream source. Distinguish specification from implementation and current/master from version-pinned behavior; source variants from one project are not independent consensus. Actual tool output and reproducible tests outrank unverified tutorial assumptions."
+  },
+  "verify": {
+    "passed": true,
+    "at": "2026-11-10T17:17:25.034479+00:00",
+    "failed_checks": []
+  }
+}

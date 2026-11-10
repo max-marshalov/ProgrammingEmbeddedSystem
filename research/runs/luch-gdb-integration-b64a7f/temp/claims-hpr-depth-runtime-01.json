@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "Cortex-M4 reset loads the MSP from the first vector word; loading only PC does not establish the full reset state.",
+    "quoted_support": "the processor loads the MSP",
+    "confidence": "high",
+    "evidence_type": "vendor-programming-manual",
+    "stance_target": "Cortex-M4 startup contract",
+    "stance": "supports"
+  }
+]

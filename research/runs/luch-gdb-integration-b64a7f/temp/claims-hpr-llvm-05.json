@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "Обычный check-debugify требует synthetic DI и пропускает модули с существующей debug info.",
+    "quoted_support": "modules with existing DI will be skipped",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "При отсутствии однозначного source origin debug location иногда необходимо намеренно удалить, а не выдумывать.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

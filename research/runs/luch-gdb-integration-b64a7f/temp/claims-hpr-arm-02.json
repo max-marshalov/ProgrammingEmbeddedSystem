@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "AADWARF32 requires .debug_frame for debugger unwinding and defines CFA as the caller call-site SP.",
+    "quoted_support": "producers must always generate .debug_frame sections",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Normative Arm ABI main branch; implementation conformance remains untested."
+  }
+]

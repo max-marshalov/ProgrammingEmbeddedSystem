@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "readelf provides separate inspection modes for ELF headers, architecture attributes, unwind and DWARF frame information.",
+    "quoted_support": "--debug-dump=frames",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Current binutils manual; command presence is not execution correctness."
+  }
+]

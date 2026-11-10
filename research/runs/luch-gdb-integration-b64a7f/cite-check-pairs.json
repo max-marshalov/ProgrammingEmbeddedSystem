@@ -1,0 +1,636 @@
+{
+  "report": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\notes\\final_report_luch-gdb-integration-b64a7f.md",
+  "summary": {
+    "total": 57,
+    "supported_mechanical": 0,
+    "dangling": 0,
+    "needs_llm": 57
+  },
+  "sampled_for_llm": [
+    {
+      "sentence": "LLVM связывает исходные сущности с машинной программой; DWARF хранит их отладочное описание. Для начального профиля отдельный протокол переменных и специальный firmware runtime не нужны. [32](https://llvm.org/docs/SourceLevelDebugging.html)",
+      "note_id": "hpr-llvm-01",
+      "numbers": [
+        "32"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "G0, этап проверки готовности, устанавливает реальные возможности инструментов. [75](https://openocd.org/doc/html/GDB-and-OpenOCD.html)",
+      "note_id": "hpr-runtime-12",
+      "numbers": [
+        "0,",
+        "75"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Native DIBuilder удобен при уже имеющемся binding; проверенный текстовый IR тоже подходит. [44](https://llvm.org/doxygen/classllvm_1_1DIBuilder.html) JNI — интерфейс JVM с native-кодом; новый слой ради повторения tutorial не является условием отладки.",
+      "note_id": "hpr-llvm-13",
+      "numbers": [
+        "44",
+        "1",
+        "1"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Header точного LLVM23.1 тега содержит создание auto/parameter descriptors и вставку declare/value records с предусловием нового debug format. Это документальная API-поверхность, а не доказательство её доступности выбранному Kotlin binding. Минимальный G0 probe должен пройти настоящий parser/verifier и ARM backend; для binding также проверяется совместимость с загруженной native library. [27](https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/include/llvm-c/DebugInfo.h)",
+      "note_id": "hpr-gap-arm-05",
+      "numbers": [
+        "23.1",
+        "0",
+        "27",
+        "23.1",
+        "0"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "LLVM различает development main, release branch и final tag; moving doxygen полезен для навигации, но не заменяет закреплённый контракт версии. [19](https://llvm.org/docs/HowToReleaseLLVM.html)",
+      "note_id": "hpr-arm-19",
+      "numbers": [
+        "19"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Зрелость LLVM/GDB обосновывает стандартную архитектуру, но не заменяет проверку связки. Начальный smoke последовательно проходит минимальный IR, ARM object, final link, symbols/lines/frames и offline открытие ELF. `llvm-dwarfdump --verify` проверяет структурные инварианты DWARF. Ожидаемые пользовательские значения и исполнение проверяются на следующих уровнях, отдельными assertions. [38](https://llvm.org/docs/CommandGuide/llvm-dwarfdump.html)",
+      "note_id": "hpr-llvm-07",
+      "numbers": [
+        "38"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "UTF-8 задаёт ещё одну длину. Даже ASCII token после Unicode-комментария получает разные code-point, String и byte offsets. [53](https://www.antlr.org/api/Java/org/antlr/v4/runtime/CodePointCharStream.html) [56](https://kotlinlang.org/docs/characters.html)",
+      "note_id": "hpr-root-01",
+      "numbers": [
+        "8",
+        "53",
+        "4",
+        "56"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "UTF-8 задаёт ещё одну длину. Даже ASCII token после Unicode-комментария получает разные code-point, String и byte offsets. [53](https://www.antlr.org/api/Java/org/antlr/v4/runtime/CodePointCharStream.html) [56](https://kotlinlang.org/docs/characters.html)",
+      "note_id": "hpr-root-04",
+      "numbers": [
+        "8",
+        "53",
+        "4",
+        "56"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Token.stopIndex включителен, optional indices могут отсутствовать. Для EOF, synthetic token и parser recovery нужны отдельные правила: `stop+1` не является универсальным переводом, особенно при отрицательном индексе или иной единице измерения. [54](https://www.antlr.org/api/Java/org/antlr/v4/runtime/Token.html)",
+      "note_id": "hpr-root-02",
+      "numbers": [
+        "1",
+        "54",
+        "4"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Modern CharStreams поддерживает non-BMP ввод и явную обработку decoding errors. Политика ошибок и CRLF закрепляется до вычисления spans; тесты должны различать byte offset и номер строки, не полагаясь на удачное совпадение LF/ASCII fixtures. [55](https://www.antlr.org/api/Java/org/antlr/v4/runtime/CharStreams.html)",
+      "note_id": "hpr-root-03",
+      "numbers": [
+        "55",
+        "4"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Kotlin `trimIndent`/`trimMargin` создают изменённый результат и нормализуют разделители строк. Такая подготовка compiler input способна оставить арифметически корректные offsets, относящиеся уже к другому содержимому. Исходный файл и его hash сохраняются до конца сборки. [57](https://kotlinlang.org/docs/strings.html)",
+      "note_id": "hpr-root-05",
+      "numbers": [
+        "57"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Condition, call, assignment и return должны давать объяснимые checkpoints. Служебные startup/runtime инструкции не получают случайную соседнюю строку ради непустой metadata. [33](https://llvm.org/docs/LangRef.html)",
+      "note_id": "hpr-llvm-02",
+      "numbers": [
+        "33"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "При transform без однозначного происхождения LLVM допускает удаление или изменение debug location вместо выдуманного соответствия. Для «луча» нужна проверяемая политика source origin и artificial operations: потерянная позиция пользовательского вычисления и честное отсутствие позиции у служебного действия — разные случаи. [36](https://llvm.org/docs/HowToUpdateDebugInfo.html)",
+      "note_id": "hpr-llvm-05",
+      "numbers": [
+        "36"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Remap меняет поиск, сохраняя требование совпадения исходников. [58](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Source-Path.html)",
+      "note_id": "hpr-root-06",
+      "numbers": [
+        "58"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Frontend сообщает семантические связи; backend определяет хранение после instruction selection и register allocation. Одного пользовательского имени для идентичности недостаточно. [32](https://llvm.org/docs/SourceLevelDebugging.html)",
+      "note_id": "hpr-llvm-01",
+      "numbers": [
+        "32"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Textual emitter проверяется фактическим parser, API emitter — доступным binding. Похожий current пример не становится грамматикой выбранной версии. [28](https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/docs/SourceLevelDebugging.md)",
+      "note_id": "hpr-gap-arm-06",
+      "numbers": [
+        "28",
+        "23.1",
+        "0"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Assignment tracking полезен для сопровождения assignments через stores, но не обязан предшествовать простому O0. Он требует DIAssignID и соответствующего pipeline; произвольный `opt` не подразумевает declare-to-assign. Расхождение current примеров `#dbg_assign` — повод для pinned parser probe, а не доказанный дефект LLVM23. Усложнение оправдано реальными transforms выбранного compiler. [35](https://llvm.org/docs/AssignmentTracking.html)",
+      "note_id": "hpr-llvm-04",
+      "numbers": [
+        "0.",
+        "23.",
+        "35"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Full требует работающих scalar descriptors и locations. [41](https://clang.llvm.org/docs/UsersManual.html)",
+      "note_id": "hpr-llvm-10",
+      "numbers": [
+        "41"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "DWARF различает scope и меняющиеся location ranges, поэтому выделенная память ещё не означает доступного значения до инициализации или после выхода из области. [42](https://dwarfstd.org/doc/DWARF4.pdf)",
+      "note_id": "hpr-llvm-11",
+      "numbers": [
+        "42",
+        "4."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "P1 следует [снимку языка](../inputs/gdb/second-steps/docs/language_spec.md): i8/i16/i32, u8/u16/u32 и bool, параметры, let/static. Проверяются исходные size/encoding, signedness и storage; SSA i1 не объявляет память однобитной. Нужны отрицательные границы signed, старший бит/максимум unsigned, false/true и принятый однобайтный bool layout. `DIBasicType` описывает исходный тип, не случайный IR контейнер. [33](https://llvm.org/docs/LangRef.html)",
+      "note_id": "hpr-llvm-02",
+      "numbers": [
+        "1",
+        "8",
+        "16",
+        "32,",
+        "8",
+        "16",
+        "32",
+        "1",
+        "33"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "`DW_AT_start_scope` и lexical ranges описывают уже определённую видимость внутри блока, не выбирая семантику. Работу encoding проверяет GDB fixture: до декларации, после инициализации, после выхода из блока, с различающими типами/значениями. Чтение старого объекта или одноимённого global должно специально проваливать тест. [42](https://dwarfstd.org/doc/DWARF4.pdf)",
+      "note_id": "hpr-llvm-11",
+      "numbers": [
+        "42",
+        "4."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Saturating operators, `as` и builtins не входят в обещание C-профиля. Полная поддержка выражений — отдельная задача. [59](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Unsupported-Languages.html)",
+      "note_id": "hpr-root-07",
+      "numbers": [
+        "59"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "После выбора frame fixture фиксирует фактический working language (`show language`) при принятой manual/auto policy. Ручной выбор отключает смену языка по кадрам; auto в неизвестном контексте может сохранить прежний язык, поэтому одного DW_LANG или suffix недостаточно. [61](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Manually.html) [63](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Automatically.html)",
+      "note_id": "hpr-root-09",
+      "numbers": [
+        "61",
+        "63"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "После выбора frame fixture фиксирует фактический working language (`show language`) при принятой manual/auto policy. Ручной выбор отключает смену языка по кадрам; auto в неизвестном контексте может сохранить прежний язык, поэтому одного DW_LANG или suffix недостаточно. [61](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Manually.html) [63](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Automatically.html)",
+      "note_id": "hpr-root-11",
+      "numbers": [
+        "61",
+        "63"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "GDB symbol/scope inspection используется рядом со значением, чтобы одноимённый объект не маскировал ошибку lookup. Переименование fixture ради прохода скрывает дефект совместимости. [62](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Symbols.html)",
+      "note_id": "hpr-root-10",
+      "numbers": [
+        "62"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Frontend не назначает окончательный machine register; потерянное location становится недоступным. На обязательном O0 checkpoint живой поддержанный scalar обязан читаться. Для неохваченного промежуточного prologue PC (счётчика команд) допустима явная unavailable-диагностика. [40](https://llvm.org/docs/InstrRefDebugInfo.html)",
+      "note_id": "hpr-llvm-09",
+      "numbers": [
+        "0",
+        "40"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "AADWARF32 редакции2025Q4, issue2026-01-23, требует `.debug_frame` от применимых producers relocatable files и задаёт CFA, canonical frame address, через call-site SP предыдущего кадра. Для выбранного Arm32 профиля host CFI обязательна. [23](https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aadwarf32/aadwarf32.rst)",
+      "note_id": "hpr-gap-arm-01",
+      "numbers": [
+        "32",
+        "2025",
+        "4,",
+        "2026",
+        "01",
+        "23,",
+        "32",
+        "23",
+        "2025",
+        "4",
+        "32",
+        "32."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Наличие `.ARM.exidx` кажется удобной заменой, но EHABI обслуживает runtime exception propagation и допускает CANTUNWIND. Запись не гарантирует пригодного восстановления при debugger stop. Стандарты решают разные задачи. Следует сохранять host CFI и не подключать автоматически exception runtime ради GDB. [25](https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/ehabi32/ehabi32.rst)",
+      "note_id": "hpr-gap-arm-03",
+      "numbers": [
+        "25",
+        "2025",
+        "4",
+        "32",
+        "32."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "ARMException точного LLVM23 тега выбирает Debug CFI отдельно от CantUnwind/personality. Это поддерживает архитектуру, но не доказывает её включение любыми flags. Нужны emitted object, final linker retention и caller values. Ручные frontend offsets создадут ненадёжную вторую модель будущего machine layout. [26](https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp)",
+      "note_id": "hpr-gap-arm-04",
+      "numbers": [
+        "23",
+        "26",
+        "23.1",
+        "0"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Backend формирует фактические prologue/epilogue rules; приёмка сопоставляет их с disassembly и выполняет цепочку функций, рекурсию, разные возвраты, выбор caller и чтение его отличающихся locals. [24](https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aapcs32/aapcs32.rst)",
+      "note_id": "hpr-gap-arm-02",
+      "numbers": [
+        "24",
+        "2025",
+        "4",
+        "32",
+        "32."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Ordinary stack не принимает ISR/HardFault, exception frames, RTOS и FPU context switching. Начальные гарантии ограничены обычными O0 функциями; расширения требуют своих fixtures. [67](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Program-Execution.html)",
+      "note_id": "hpr-runtime-04",
+      "numbers": [
+        "0",
+        "67",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Raw binary output от objcopy теряет symbols и relocations, поэтому требовать DWARF внутри BIN неправильно. Происхождение пары ELF/BIN необходимо, но не подтверждает исполняемые устройством байты. [5](https://llvm.org/docs/CommandGuide/llvm-objcopy.html)",
+      "note_id": "hpr-arm-05",
+      "numbers": [
+        "5"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Object control не устанавливает конечные segment flags или зависимости реальной линковки. [6](https://lld.llvm.org/ELF/linker_script.html)",
+      "note_id": "hpr-arm-06",
+      "numbers": [
+        "6"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "AAELF32 задаёт младший бит Thumb function symbol value. Его нельзя напрямую сравнивать с instruction address. Нормализация применяется к конкретным PC/symbol comparisons, сохраняя исходные значения; слепое очищение бита во всех metadata/manifest полях способно повредить корректную информацию. [21](https://github.com/ARM-software/abi-aa/blob/2025Q4/aaelf32/aaelf32.rst)",
+      "note_id": "hpr-arm-depth-01",
+      "numbers": [
+        "32",
+        "21",
+        "2025",
+        "4",
+        "32",
+        "32."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Startup может копировать данные или код; изменяемая `.data` после запуска не обязана совпадать с initializer. Проверяются неизменяемые диапазоны нужной фазы, а при VMA≠LMA — также исполняемая копия. Хеш host ELF этого не доказывает. [15](https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html)",
+      "note_id": "hpr-arm-15",
+      "numbers": [
+        "15"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Match полезен для обнаружения несоответствий, но не сохраняет все байты и не является криптографической аттестацией. Проектный строгий D17 требует подтверждённого byte-readback; CRC-only остаётся пониженной гарантией без строгого PASS. [30](https://sourceware.org/gdb/current/onlinedocs/gdb.html/General-Query-Packets.html)",
+      "note_id": "hpr-gap-runtime-02",
+      "numbers": [
+        "17",
+        "30"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Evidence record хранит версии, sections, address/length, LMA/VMA, halted state и `crc32|byte-readback|unknown`. Строгий режим отдельно подтверждает actual read path, caches, trusted readonly memory и breakpoint shadows. Снимок кода не устанавливает поведение неизвестного server. [31](https://gnu.googlesource.com/binutils-gdb/+/d01e823438c7dc264d6885fbbfeace4d8955dcb7/gdb/remote.c)",
+      "note_id": "hpr-gap-runtime-03",
+      "numbers": [
+        "32",
+        "31",
+        "01",
+        "823438",
+        "7",
+        "264",
+        "6885",
+        "4",
+        "8955",
+        "7"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Hardware slots конечны и могут понадобиться next/finish; ресурсная ошибка завершает конкретную проверку, а не скрывается продолжением исполнения. [72](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html)",
+      "note_id": "hpr-runtime-09",
+      "numbers": [
+        "72"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "PM0214 описывает эти core-level правила и VTOR, регистр адреса таблицы. Запись только PC не доказывает готовность стека, векторов и runtime initialization. Вход прямо в пользовательский main обходит проверяемый startup. [22](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)",
+      "note_id": "hpr-depth-runtime-01",
+      "numbers": [
+        "0214",
+        "22",
+        "0214",
+        "32",
+        "4"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Board wiring и текущие BOOT/MEMRMP/VTOR не измерены. Эти предпосылки профиль проверяет на стенде. [29](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)",
+      "note_id": "hpr-gap-runtime-01",
+      "numbers": [
+        "29",
+        "00031020",
+        "32",
+        "405415",
+        "32",
+        "407417",
+        "32",
+        "427437",
+        "32",
+        "429439",
+        "32"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "OpenOCD считает reset зависимым от системы, поэтому adapter/reset wiring проверяются для платы. Старые RAM адреса [clab-probe](../inputs/gdb/second-steps/experiments/clab-probe/README.md) относятся к конкретному linker/runtime и не становятся defaults любой программы. [78](https://openocd.org/doc/html/Reset-Configuration.html)",
+      "note_id": "hpr-runtime-15",
+      "numbers": [
+        "78"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "D16 проверяет server config/log и допустимое влияние на CPU, включая отсутствие programming/reset. Запрет flash programming может усиливать подготовленный профиль; молча менять внешний server нельзя. [76](https://openocd.org/doc/html/CPU-Configuration.html)",
+      "note_id": "hpr-runtime-13",
+      "numbers": [
+        "16",
+        "76"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Remote и extended-remote также различаются: обычный target remote не поддерживает `run`. Профиль явно задаёт способ подключения и продолжения; запуск firmware, смена host symbols и reconnect не объединяются в одну команду с неясными побочными действиями. [82](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Connecting.html)",
+      "note_id": "hpr-runtime-19",
+      "numbers": [
+        "82"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Generic loader определяет загрузку и установку PC при cpu-num, но не обещает все Cortex-M startup invariants. [79](https://www.qemu.org/docs/master/system/gdb.html) [80](https://www.qemu.org/docs/master/system/generic-loader.html)",
+      "note_id": "hpr-runtime-16",
+      "numbers": [
+        "79",
+        "80"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Generic loader определяет загрузку и установку PC при cpu-num, но не обещает все Cortex-M startup invariants. [79](https://www.qemu.org/docs/master/system/gdb.html) [80](https://www.qemu.org/docs/master/system/generic-loader.html)",
+      "note_id": "hpr-runtime-17",
+      "numbers": [
+        "79",
+        "80"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "QEMU полезен для CPU/source smoke, но не принимает probe, flash, GPIO, timing и физические лимиты F407. [81](https://www.qemu.org/docs/master/system/arm/stm32.html)",
+      "note_id": "hpr-runtime-18",
+      "numbers": [
+        "407.",
+        "81",
+        "32."
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Runner принимает наблюдаемую остановку, не успешную отправку команды. В MI, машинном интерфейсе GDB, token коррелирует result record, а async events обычно tokenless. `^done`/`^running` не означают достижения checkpoint. Предлагаемая модель хранит session/artifact/inferior/thread и execution generation; generation — локальный учёт tooling, который не извлекается из stop и сам не доказывает его свежесть. [64](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Output-Syntax.html) [65](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Result-Records.html)",
+      "note_id": "hpr-runtime-01",
+      "numbers": [
+        "64",
+        "002",
+        "65",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Runner принимает наблюдаемую остановку, не успешную отправку команды. В MI, машинном интерфейсе GDB, token коррелирует result record, а async events обычно tokenless. `^done`/`^running` не означают достижения checkpoint. Предлагаемая модель хранит session/artifact/inferior/thread и execution generation; generation — локальный учёт tooling, который не извлекается из stop и сам не доказывает его свежесть. [64](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Output-Syntax.html) [65](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Result-Records.html)",
+      "note_id": "hpr-runtime-02",
+      "numbers": [
+        "64",
+        "002",
+        "65",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Async mode задаётся до run/attach и проверяется на target. [66](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Async-Records.html) [85](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Asynchronous-and-non_002dstop-modes.html)",
+      "note_id": "hpr-runtime-03",
+      "numbers": [
+        "66",
+        "002",
+        "85",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Async mode задаётся до run/attach и проверяется на target. [66](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Async-Records.html) [85](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Asynchronous-and-non_002dstop-modes.html)",
+      "note_id": "hpr-runtime-22",
+      "numbers": [
+        "66",
+        "002",
+        "85",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Regex human CLI не является устойчивым интерфейсом значений. [70](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Frames-In-Python.html)",
+      "note_id": "hpr-runtime-07",
+      "numbers": [
+        "70"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "D19 включает пробелы, Unicode, кавычки, backslashes и ведущий дефис. Правильный span не защищает от команды breakpoint или загрузки файла, испорченной неверным encoding. [68](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Input-Syntax.html)",
+      "note_id": "hpr-runtime-05",
+      "numbers": [
+        "19",
+        "68",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Timeout сохраняет последнюю стадию/события, отклоняет pending action и запускает ограниченный teardown. Фиксированный sleep не доказывает готовность сервера или остановку CPU. [51](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Process.html)",
+      "note_id": "hpr-process-02",
+      "numbers": [
+        "51",
+        "25"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "D20 проверяет сбой до connect, позднего потомка, зависший shutdown и сохранение чужого server; механизм зависит от ОС. [52](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ProcessHandle.html)",
+      "note_id": "hpr-process-03",
+      "numbers": [
+        "20",
+        "52",
+        "25"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Auto-loading safe-path задаёт доверенные каталоги scripts. Воспроизводимый runner фиксирует разрешённые scripts и локальные настройки, не расширяя доверие глобально ради теста. Это отделяет управление firmware от неявного исполнения постороннего project/source script при открытии файла. [74](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Auto_002dloading-safe-path.html)",
+      "note_id": "hpr-runtime-11",
+      "numbers": [
+        "74",
+        "002"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Execution oracle независимо связывает marker, фазу до/после инструкции, declaration, frame, тип и математически известное значение. [36](https://llvm.org/docs/HowToUpdateDebugInfo.html) [38](https://llvm.org/docs/CommandGuide/llvm-dwarfdump.html)",
+      "note_id": "hpr-llvm-05",
+      "numbers": [
+        "36",
+        "38"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    },
+    {
+      "sentence": "Execution oracle независимо связывает marker, фазу до/после инструкции, declaration, frame, тип и математически известное значение. [36](https://llvm.org/docs/HowToUpdateDebugInfo.html) [38](https://llvm.org/docs/CommandGuide/llvm-dwarfdump.html)",
+      "note_id": "hpr-llvm-07",
+      "numbers": [
+        "36",
+        "38"
+      ],
+      "strong": true,
+      "verdict": "needs-llm"
+    }
+  ],
+  "dangling": []
+}

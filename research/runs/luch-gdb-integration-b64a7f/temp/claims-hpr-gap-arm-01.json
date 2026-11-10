@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "Release2025Q4 AADWARF32 retains the debugger .debug_frame obligation, caller-SP CFA definition and producer/consumer CIE rules.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_official_documentation",
+    "stance_target": "CG-05",
+    "stance": "supports",
+    "scope_conditions": "Documentary contract only; no LLVM23 parser/binding/target execution tested"
+  }
+]

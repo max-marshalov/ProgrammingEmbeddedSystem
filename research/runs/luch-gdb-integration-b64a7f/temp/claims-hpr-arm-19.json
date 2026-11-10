@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "LLVM distinguishes main development versions, release branches and final release tags.",
+    "quoted_support": "LLVM is released on a time-based schedule",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Release procedure is a process description, not a guarantee of this target regression status."
+  }
+]

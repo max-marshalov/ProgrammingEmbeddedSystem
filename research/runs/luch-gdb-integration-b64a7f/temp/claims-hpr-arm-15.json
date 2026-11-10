@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "A linker section has distinct VMA and LMA and startup may copy initialized data between them.",
+    "quoted_support": "Every section has a virtual address (VMA) and a load address (LMA)",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "GNU ld semantics; compare LLD deviations and actual project linker script."
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "-exec-return changes the current function context without executing the inferior.",
+    "quoted_support": "Doesn’t execute the inferior.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "MI",
+    "stance": "supports"
+  }
+]

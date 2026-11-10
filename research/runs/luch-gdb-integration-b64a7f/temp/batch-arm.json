@@ -1,0 +1,460 @@
+{
+  "sources": [
+    {
+      "id": "hpr-arm-01",
+      "url": "https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst",
+      "title": "AAPCS32: стек и сохраняемые регистры",
+      "read_status": "read",
+      "topics": [
+        "Q1",
+        "Q5"
+      ],
+      "spec_sections": [
+        3,
+        9
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12"
+      ],
+      "critical_findings": [
+        "AAPCS32 requires double-word stack alignment at public interfaces and preservation of its designated callee-saved registers."
+      ],
+      "version_scope": "ABI main branch; platform PCS variant must be selected."
+    },
+    {
+      "id": "hpr-arm-02",
+      "url": "https://github.com/ARM-software/abi-aa/blob/main/aadwarf32/aadwarf32.rst",
+      "title": "AADWARF32: host unwind и Canonical Frame Address",
+      "read_status": "read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        9,
+        13
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D18"
+      ],
+      "critical_findings": [
+        "AADWARF32 requires .debug_frame for debugger unwinding and defines CFA as the caller call-site SP."
+      ],
+      "version_scope": "Normative Arm ABI main branch; implementation conformance remains untested."
+    },
+    {
+      "id": "hpr-arm-03",
+      "url": "https://github.com/ARM-software/abi-aa/blob/main/aaelf32/aaelf32.rst",
+      "title": "AAELF32: Thumb symbols и адреса функций",
+      "read_status": "read",
+      "topics": [
+        "Q1",
+        "Q6"
+      ],
+      "spec_sections": [
+        3,
+        7,
+        10
+      ],
+      "acceptance_ids": [
+        "D01",
+        "D17",
+        "D18"
+      ],
+      "critical_findings": [
+        "AAELF32 distinguishes Thumb symbol values with bit zero set from instruction addresses used for relocation."
+      ],
+      "version_scope": "Arm ELF32 ABI main branch; actual symbol/emulator behavior needs validation."
+    },
+    {
+      "id": "hpr-arm-04",
+      "url": "https://github.com/ARM-software/abi-aa/blob/main/ehabi32/ehabi32.rst",
+      "title": "EHABI32: CANTUNWIND и personality dependencies",
+      "read_status": "read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        9,
+        13
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D18"
+      ],
+      "critical_findings": [
+        "EXIDX_CANTUNWIND denotes frames that cannot be unwound; EHABI personality references create explicit link dependencies."
+      ],
+      "version_scope": "EHABI runtime contract; not a claim that GDB cannot use other unwind strategies."
+    },
+    {
+      "id": "hpr-arm-05",
+      "url": "https://llvm.org/docs/CommandGuide/llvm-objcopy.html",
+      "title": "llvm-objcopy: raw binary сохраняет образ, а не символы",
+      "read_status": "read",
+      "topics": [
+        "Q6"
+      ],
+      "spec_sections": [
+        7,
+        13
+      ],
+      "acceptance_ids": [
+        "D17",
+        "D18"
+      ],
+      "critical_findings": [
+        "llvm-objcopy binary output discards symbol and relocation information and produces the loadable memory image."
+      ],
+      "version_scope": "Current documentation; exact options and section behavior must match pinned executable."
+    },
+    {
+      "id": "hpr-arm-06",
+      "url": "https://lld.llvm.org/ELF/linker_script.html",
+      "title": "LLD linker scripts: NOLOAD и SHF_ALLOC",
+      "read_status": "read",
+      "topics": [
+        "Q6"
+      ],
+      "spec_sections": [
+        7,
+        13
+      ],
+      "acceptance_ids": [
+        "D18"
+      ],
+      "critical_findings": [
+        "LLD implements NOLOAD as SHT_NOBITS and distinguishes it from non-allocatable output section types."
+      ],
+      "version_scope": "Documentation identifies itself as 24.0.0git, not pinned LLVM23.1 validation."
+    },
+    {
+      "id": "hpr-arm-07",
+      "url": "https://sourceware.org/binutils/docs/as/CFI-directives.html",
+      "title": "GNU as CFI: выбор .debug_frame или .eh_frame",
+      "read_status": "read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        9,
+        13
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D18"
+      ],
+      "critical_findings": [
+        "GNU as can select .debug_frame using .cfi_sections; its documented default is .eh_frame."
+      ],
+      "version_scope": "GNU assembler interface, not an LLVM IR API or tested project command."
+    },
+    {
+      "id": "hpr-arm-08",
+      "url": "https://sourceware.org/binutils/docs/binutils/readelf.html",
+      "title": "GNU readelf: frames, decodedline и ARM unwind",
+      "read_status": "read",
+      "topics": [
+        "Q5",
+        "Q6",
+        "Q9"
+      ],
+      "spec_sections": [
+        7,
+        9,
+        13
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D10",
+        "D18"
+      ],
+      "critical_findings": [
+        "readelf provides separate inspection modes for ELF headers, architecture attributes, unwind and DWARF frame information."
+      ],
+      "version_scope": "Current binutils manual; command presence is not execution correctness."
+    },
+    {
+      "id": "hpr-arm-09",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/ARM/ARMFrameLowering.cpp",
+      "title": "LLVM ARMFrameLowering: CFI следует фактическому прологу",
+      "read_status": "read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        4,
+        9
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D15"
+      ],
+      "critical_findings": [
+        "ARMFrameLowering derives CFI from finalized prologue instructions and actual saved-register/frame layout."
+      ],
+      "version_scope": "Read main source; LLVM23.1-tagged raw URL failed, so exact pinned behavior remains open."
+    },
+    {
+      "id": "hpr-arm-10",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+      "title": "LLVM ARMException: debug CFI и EHABI управляются раздельно",
+      "read_status": "read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        4,
+        9
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D18"
+      ],
+      "critical_findings": [
+        "ARMException separately emits debug CFI and may emit EHABI CantUnwind when no unwind entry/personality is required."
+      ],
+      "version_scope": "Main source; do not copy old undocumented flags or claim local test."
+    },
+    {
+      "id": "hpr-arm-11",
+      "url": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.0",
+      "title": "LLVM 23.1.0: официальный релиз",
+      "read_status": "read",
+      "topics": [
+        "Q1"
+      ],
+      "spec_sections": [
+        3,
+        7
+      ],
+      "acceptance_ids": [
+        "D18"
+      ],
+      "critical_findings": [
+        "LLVM23.1.0 has an official signed release tag and release packages."
+      ],
+      "version_scope": "Release existence confirmed on 2026-10-29; installed tool compatibility not checked."
+    },
+    {
+      "id": "hpr-arm-12",
+      "url": "https://sourceware.org/gdb/news/",
+      "title": "GDB18.1: дата релиза и Windows source paths",
+      "read_status": "read",
+      "topics": [
+        "Q1"
+      ],
+      "spec_sections": [
+        3,
+        6,
+        8
+      ],
+      "acceptance_ids": [
+        "D10",
+        "D14"
+      ],
+      "critical_findings": [
+        "GDB18.1 was released on 2026-09-25; release notes describe Windows path and shadowing display changes."
+      ],
+      "version_scope": "Version publication confirmed; local build capabilities remain separate."
+    },
+    {
+      "id": "hpr-arm-13",
+      "url": "https://www.qemu.org/download/",
+      "title": "QEMU11.1: опубликованные maintenance releases",
+      "read_status": "read",
+      "topics": [
+        "Q1"
+      ],
+      "spec_sections": [
+        3,
+        10
+      ],
+      "acceptance_ids": [
+        "D09"
+      ],
+      "critical_findings": [
+        "QEMU download page lists version11.1.3 dated 2026-10-28."
+      ],
+      "version_scope": "Publication only; local emulator/model capability remains untested."
+    },
+    {
+      "id": "hpr-arm-14",
+      "url": "https://kotlinlang.org/docs/releases.html",
+      "title": "Kotlin2.4: официальный release history",
+      "read_status": "read",
+      "topics": [
+        "Q1"
+      ],
+      "spec_sections": [
+        3
+      ],
+      "acceptance_ids": [],
+      "critical_findings": [
+        "Kotlin2.4 release line and 2.4.21 are documented official releases before the research date."
+      ],
+      "version_scope": "Official release history; actual project build and dependencies absent/unverified."
+    },
+    {
+      "id": "hpr-arm-15",
+      "url": "https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html",
+      "title": "GNU ld: VMA и LMA",
+      "read_status": "read",
+      "topics": [
+        "Q6"
+      ],
+      "spec_sections": [
+        7,
+        10,
+        13
+      ],
+      "acceptance_ids": [
+        "D17",
+        "D18"
+      ],
+      "critical_findings": [
+        "A linker section has distinct VMA and LMA and startup may copy initialized data between them."
+      ],
+      "version_scope": "GNU ld semantics; compare LLD deviations and actual project linker script."
+    },
+    {
+      "id": "hpr-arm-16",
+      "url": "https://sourceware.org/binutils/docs/ld/Output-Section-Type.html",
+      "title": "GNU ld: NOLOAD не равно non-allocatable",
+      "read_status": "read",
+      "topics": [
+        "Q6"
+      ],
+      "spec_sections": [
+        7,
+        13
+      ],
+      "acceptance_ids": [
+        "D18"
+      ],
+      "critical_findings": [
+        "GNU ld distinguishes not-loadable NOLOAD sections from non-allocatable legacy section types."
+      ],
+      "version_scope": "Manual flags ELF-specific behavior as a possible future change; pin toolchain."
+    },
+    {
+      "id": "hpr-arm-17",
+      "url": "https://llvm.org/docs/CommandGuide/llvm-readobj.html",
+      "title": "llvm-readobj: machine-readable ELF inspection",
+      "read_status": "read",
+      "topics": [
+        "Q6",
+        "Q9"
+      ],
+      "spec_sections": [
+        7,
+        13
+      ],
+      "acceptance_ids": [
+        "D17",
+        "D18"
+      ],
+      "critical_findings": [
+        "llvm-readobj supports ELF JSON-style structural output and distinct unwind/ARM-attribute inspection."
+      ],
+      "version_scope": "Current command manual; JSON schema stability/version must be checked."
+    },
+    {
+      "id": "hpr-arm-18",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/ARM/ARMAsmPrinter.cpp",
+      "title": "LLVM ARMAsmPrinter: Thumb function marking",
+      "read_status": "read",
+      "topics": [
+        "Q1",
+        "Q5",
+        "Q6"
+      ],
+      "spec_sections": [
+        4,
+        9
+      ],
+      "acceptance_ids": [
+        "D01",
+        "D17"
+      ],
+      "critical_findings": [
+        "LLVM ARMAsmPrinter emits Thumb function marking as part of ordinary backend function-label generation."
+      ],
+      "version_scope": "Main source, not verified LLVM23.1 local output."
+    },
+    {
+      "id": "hpr-arm-19",
+      "url": "https://llvm.org/docs/HowToReleaseLLVM.html",
+      "title": "LLVM release process: main не равен stable",
+      "read_status": "read",
+      "topics": [
+        "Q1"
+      ],
+      "spec_sections": [
+        3,
+        7
+      ],
+      "acceptance_ids": [
+        "D18"
+      ],
+      "critical_findings": [
+        "LLVM distinguishes main development versions, release branches and final release tags."
+      ],
+      "version_scope": "Release procedure is a process description, not a guarantee of this target regression status."
+    },
+    {
+      "id": "hpr-arm-20",
+      "url": "https://lists.llvm.org/pipermail/llvm-dev/2014-February/070119.html",
+      "title": "Историческое LLVM-обсуждение: unwind flags требуют version check",
+      "read_status": "read",
+      "topics": [
+        "Q1",
+        "Q5"
+      ],
+      "spec_sections": [
+        3,
+        9
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D18"
+      ],
+      "critical_findings": [
+        "Historical LLVM maintainers distinguished exception-language support from unwind-table generation and discussed changing ARM-specific controls."
+      ],
+      "version_scope": "Historical 2014 discussion; deliberately not normative for current LLVM."
+    }
+  ],
+  "failed": [
+    {
+      "url": "https://refspecs.linuxfoundation.org/elf/gabi4+/ch5.pheader.html",
+      "reason": "Anubis access denied; not counted"
+    },
+    {
+      "url": "https://github.com/llvm/llvm-project/blob/main/llvm/test/DebugInfo/ARM/debug-frame.ll",
+      "reason": "cache miss; guessed test path not counted"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+      "reason": "cache miss; current main is read, exact version remains open"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/lib/Target/ARM/ARMFrameLowering.cpp",
+      "reason": "cache miss; current main is read, exact version remains open"
+    }
+  ],
+  "searches": [
+    "site:github.com/llvm/llvm-project/releases \"23.1.0\"",
+    "site:github.com/llvm/llvm-project \"ARMAsmPrinter\" \"emitCFISections\"",
+    "site:github.com/llvm/llvm-project \"debug-frame\" \"thumbv7\"",
+    "site:llvm.org/doxygen \"ARMAsmPrinter::emitStartOfAsmFile\"",
+    "site:github.com/llvm/llvm-project \"ARM\" \"debug_frame\" \"RUN\" \"llc\"",
+    "site:llvm.org/doxygen \"ARMException\" \"CantUnwind\""
+  ]
+}

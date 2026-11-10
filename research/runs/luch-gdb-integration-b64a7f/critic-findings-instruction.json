@@ -1,0 +1,15 @@
+{
+  "critic_type": "instruction",
+  "findings": [
+    {
+      "id": "INS-01",
+      "severity": "major",
+      "atomic_item": "readability-structural: How do physical flash/RAM launch, non-programming attach, QEMU and cLab differ?",
+      "failure_mode": "missing-definitions",
+      "location": "Sections 1, 4 and 5: first mentions of JNI, PC and initial MSP",
+      "issue": "The report defines ELF, IR, CFI, CFA and VTOR, but still introduces JNI, PC and MSP without a short explanation, leaving three consequential implementation/startup terms implicit for a reader learning the integration stack.",
+      "requires_orchestrator_restructure": false,
+      "recommendation": "Add brief inline explanations at the first relevant mentions: JNI as the JVM/native-code interface, PC as the program counter/instruction address, and MSP as the main stack pointer. Keep the existing technical names and evidence; no new section, source collection or broader beginner tutorial is needed."
+    }
+  ]
+}

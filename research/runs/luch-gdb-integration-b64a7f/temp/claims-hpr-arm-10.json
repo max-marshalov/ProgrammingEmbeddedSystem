@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "ARMException separately emits debug CFI and may emit EHABI CantUnwind when no unwind entry/personality is required.",
+    "quoted_support": "ATS.emitCantUnwind();",
+    "confidence": "high",
+    "evidence_type": "upstream_source",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Main source; do not copy old undocumented flags or claim local test."
+  }
+]

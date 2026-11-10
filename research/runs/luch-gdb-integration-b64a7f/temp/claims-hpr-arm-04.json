@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "EXIDX_CANTUNWIND denotes frames that cannot be unwound; EHABI personality references create explicit link dependencies.",
+    "quoted_support": "associated frames cannot be unwound",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "EHABI runtime contract; not a claim that GDB cannot use other unwind strategies."
+  }
+]

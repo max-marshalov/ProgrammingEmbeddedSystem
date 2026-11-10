@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "Hardware breakpoints have finite target resources.",
+    "quoted_support": "limited number of breakpoints",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "breakpoints",
+    "stance": "supports"
+  }
+]

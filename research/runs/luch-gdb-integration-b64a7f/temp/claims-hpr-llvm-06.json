@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "Ранний debug profile без оптимизаций упрощает проверку source positions и values.",
+    "quoted_support": "we’re going to avoid optimization",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "DIBuilder tutorial является механизмом примера, а не готовым ABI/layout контрактом языка «луч».",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

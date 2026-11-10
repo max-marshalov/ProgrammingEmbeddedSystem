@@ -1,0 +1,22 @@
+{
+  "locus": "arm-unwind-artifacts",
+  "additional_source_budget": 10,
+  "additional_sources_used": 1,
+  "sources": [
+    {
+      "id": "hpr-arm-depth-01",
+      "url": "https://github.com/ARM-software/abi-aa/blob/2025Q4/aaelf32/aaelf32.rst",
+      "title": "AAELF32 2025Q4: stable temporal pin",
+      "read_status": "read",
+      "topics": ["Q1", "Q5", "Q6"],
+      "spec_sections": [3, 7, 9, 10],
+      "acceptance_ids": ["D01", "D17", "D18"],
+      "critical_findings": ["Use stable2025Q4 issue2026-01-23; main raw currently declares issue2026-11-03, later than client date."],
+      "version_scope": "2025Q4 stable tag; same family as hpr-arm-03, not independent consensus"
+    }
+  ],
+  "reopened_existing_sources": ["hpr-arm-02", "hpr-arm-03", "hpr-arm-04", "hpr-arm-05", "hpr-arm-06", "hpr-arm-09", "hpr-arm-10", "hpr-arm-15", "hpr-arm-16"],
+  "local_evidence": ["research/experiments/gdb/clang-arm-result.json", "research/experiments/gdb/tool-capabilities-result.json", "research/experiments/gdb/artifacts/full.frames.txt", "research/experiments/gdb/README.md"],
+  "failed": [],
+  "searches": ["Re-open pinned Arm ABI2025Q4 after main issue date drift"]
+}

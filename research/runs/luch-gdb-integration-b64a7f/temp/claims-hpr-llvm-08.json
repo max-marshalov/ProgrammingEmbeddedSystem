@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "is_stmt отмечает рекомендуемые остановки и не эквивалентен любому наличию source location.",
+    "quoted_support": "O0 isn’t a key use-case",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "Key Instructions требует отдельных metadata fields и поддержки frontend; его нельзя считать включённым автоматически.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "GDB safe-path controls trusted directories for automatically loaded scripts.",
+    "quoted_support": "directories trusted for loading files",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "startup",
+    "stance": "supports"
+  }
+]

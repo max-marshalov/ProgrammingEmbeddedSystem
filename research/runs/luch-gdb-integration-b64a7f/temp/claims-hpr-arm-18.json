@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "LLVM ARMAsmPrinter emits Thumb function marking as part of ordinary backend function-label generation.",
+    "quoted_support": "TS.emitThumbFunc(CurrentFnSym);",
+    "confidence": "high",
+    "evidence_type": "upstream_source",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Main source, not verified LLVM23.1 local output."
+  }
+]

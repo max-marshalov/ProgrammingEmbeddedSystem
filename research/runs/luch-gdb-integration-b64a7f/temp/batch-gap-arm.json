@@ -1,0 +1,179 @@
+{
+  "gaps": [
+    "CG-01",
+    "CG-05"
+  ],
+  "additional_source_cap": 6,
+  "additional_sources_used": 6,
+  "sources": [
+    {
+      "id": "hpr-gap-arm-01",
+      "url": "https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aadwarf32/aadwarf32.rst",
+      "title": "AADWARF32 2025Q4: датированный контракт debugger CFI",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        9,
+        13
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D15"
+      ],
+      "critical_findings": [
+        "Release2025Q4 AADWARF32 retains the debugger .debug_frame obligation, caller-SP CFA definition and producer/consumer CIE rules."
+      ],
+      "gap": "CG-05",
+      "version_scope": "ABI2025Q4 issue2026-01-23"
+    },
+    {
+      "id": "hpr-gap-arm-02",
+      "url": "https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aapcs32/aapcs32.rst",
+      "title": "AAPCS32 2025Q4: stack и register preservation",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        3,
+        9
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12"
+      ],
+      "critical_findings": [
+        "Release2025Q4 AAPCS32 defines public-interface SP alignment and callee-saved register obligations while frame-chain policy remains platform-specific."
+      ],
+      "gap": "CG-05",
+      "version_scope": "ABI2025Q4 issue2026-01-23"
+    },
+    {
+      "id": "hpr-gap-arm-03",
+      "url": "https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/ehabi32/ehabi32.rst",
+      "title": "EHABI32 2025Q4: purpose и runtime dependencies",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q5"
+      ],
+      "spec_sections": [
+        9,
+        13
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D18"
+      ],
+      "critical_findings": [
+        "Release2025Q4 EHABI32 separates runtime exception propagation from debugger observation and retains CANTUNWIND/personality-dependency semantics."
+      ],
+      "gap": "CG-05",
+      "version_scope": "ABI2025Q4 issue2026-01-23"
+    },
+    {
+      "id": "hpr-gap-arm-04",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+      "title": "LLVM23.1 ARMException: точный source tag для Debug CFI",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3"
+      ],
+      "spec_sections": [
+        4,
+        9
+      ],
+      "acceptance_ids": [
+        "D07",
+        "D12",
+        "D18"
+      ],
+      "critical_findings": [
+        "llvmorg23.1.0 ARMException separately emits Debug CFI and EHABI CantUnwind/personality behavior."
+      ],
+      "gap": "CG-01",
+      "version_scope": "llvmorg-23.1.0"
+    },
+    {
+      "id": "hpr-gap-arm-05",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/include/llvm-c/DebugInfo.h",
+      "title": "LLVM23.1 DebugInfo C API: Declare и DbgValue records",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3"
+      ],
+      "spec_sections": [
+        4,
+        8
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "llvmorg23.1.0 exposes C APIs for Declare/DbgValue record insertion with the new-debug-format precondition."
+      ],
+      "gap": "CG-01",
+      "version_scope": "llvmorg-23.1.0"
+    },
+    {
+      "id": "hpr-gap-arm-06",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/docs/SourceLevelDebugging.md",
+      "title": "LLVM23.1 SourceLevelDebugging: минимальный textual record contract",
+      "read_status": "relevant-sections-read",
+      "topics": [
+        "Q3"
+      ],
+      "spec_sections": [
+        4,
+        8,
+        13
+      ],
+      "acceptance_ids": [
+        "D11",
+        "D15",
+        "D19"
+      ],
+      "critical_findings": [
+        "llvmorg23.1.0 documents declare/value record syntax and prohibits mixing debug records with legacy intrinsics within one module."
+      ],
+      "gap": "CG-01",
+      "version_scope": "llvmorg-23.1.0"
+    }
+  ],
+  "failed": [
+    {
+      "url": "https://github.com/llvm/llvm-project/blob/llvmorg-23.1.0/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+      "reason": "web cache miss; same pinned raw file later read by HTTPS200"
+    },
+    {
+      "url": "https://github.com/llvm/llvm-project/blob/llvmorg-23.1.0/llvm/include/llvm-c/DebugInfo.h",
+      "reason": "web cache miss; same pinned raw file later read by HTTPS200"
+    },
+    {
+      "url": "https://github.com/llvm/llvm-project/blob/llvmorg-23.1.0/llvm/docs/SourceLevelDebugging.rst",
+      "reason": "web cache miss; actual pinned path uses.md"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/docs/SourceLevelDebugging.rst",
+      "reason": "HTTP404; documented path correction to.md"
+    },
+    {
+      "url": "https://github.com/llvm/llvm-project/tree/llvmorg-23.1.0/llvm/test/Assembler",
+      "reason": "web cache miss; no parser tests counted"
+    },
+    {
+      "url": "https://github.com/llvm/llvm-project/commit/ea7d852",
+      "reason": "web cache miss; full SHA not inferred from abbreviation"
+    }
+  ],
+  "http_log": "gap-arm-http-results.json",
+  "resolution": {
+    "CG-01": "documentary version contract resolved for declare/value C API/text docs and ARM Debug CFI; parser/verifier/binding execution untested",
+    "CG-05": "resolved: dated release-pinned clauses/applicability confirmed; backend final CFI correctness remains empirical"
+  }
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "AAPCS32 requires double-word stack alignment at public interfaces and preservation of its designated callee-saved registers.",
+    "quoted_support": "SP mod 8 = 0.",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "ABI main branch; platform PCS variant must be selected."
+  }
+]

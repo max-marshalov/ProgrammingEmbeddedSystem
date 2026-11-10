@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "GDB target remote does not support the run command.",
+    "quoted_support": "The run command is not supported.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "remote",
+    "stance": "supports"
+  }
+]

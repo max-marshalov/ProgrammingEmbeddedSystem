@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "Release2025Q4 AAPCS32 defines public-interface SP alignment and callee-saved register obligations while frame-chain policy remains platform-specific.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_official_documentation",
+    "stance_target": "CG-05",
+    "stance": "supports",
+    "scope_conditions": "Documentary contract only; no LLVM23 parser/binding/target execution tested"
+  }
+]

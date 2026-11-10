@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "Debug records и legacy debug intrinsics нельзя смешивать внутри одного LLVM module.",
+    "quoted_support": "these two models must never be mixed",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "Физическое положение переменной меняется после backend transforms; frontend не назначает окончательные регистры.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

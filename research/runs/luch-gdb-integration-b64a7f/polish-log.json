@@ -1,0 +1,35 @@
+{
+  "applied": [
+    {
+      "category": "filler",
+      "description": "Сокращены вводная оговорка и общий переход к smoke-проверке; исторические даты и непроверенные сценарии сохранены.",
+      "edits": 2,
+      "chars_removed": 129
+    },
+    {
+      "category": "redundancy",
+      "description": "Убраны повтор политики происхождения и общая завершающая фраза; требования к checkpoints и различению artificial locations сохранены.",
+      "edits": 3,
+      "chars_removed": 274
+    },
+    {
+      "category": "reference-hygiene",
+      "description": "В локальных ссылках указаны проверенные разделы языкового снимка: §§2.1/2.6, §3.2 и §1.1.",
+      "edits": 3,
+      "chars_removed": -23
+    },
+    {
+      "category": "readability",
+      "description": "Исправлены слитные пробелы и сокращены формулировки PATH-аудита и reset без изменения фактов.",
+      "edits": 3,
+      "chars_removed": 55
+    },
+    {
+      "category": "citation-boundaries",
+      "description": "Разделены физические строки фактов QEMU79/80 и MI66/85 без перемещения маркеров. Итого 13 хунков: 3243→3194 слова, 34556→34125 знаков (−431). Все шесть H2, 61 цитирование тела и Sources сохранены.",
+      "edits": 4,
+      "chars_removed": -4
+    }
+  ],
+  "escalations": []
+}

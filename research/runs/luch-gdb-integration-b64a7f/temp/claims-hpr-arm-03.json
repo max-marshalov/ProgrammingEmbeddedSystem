@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "AAELF32 distinguishes Thumb symbol values with bit zero set from instruction addresses used for relocation.",
+    "quoted_support": "its value is the address of the instruction with bit zero set",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Arm ELF32 ABI main branch; actual symbol/emulator behavior needs validation."
+  }
+]

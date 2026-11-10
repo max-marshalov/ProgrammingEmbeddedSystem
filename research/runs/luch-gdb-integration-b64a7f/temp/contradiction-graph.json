@@ -1,0 +1,29 @@
+[
+  {
+    "cluster_id": "debug-frame-versus-exidx",
+    "fight": "Does existing EHABI data substitute for debugger CFI?",
+    "side_a": {"position": "Existing .ARM.exidx might appear sufficient for stack unwinding", "claims": ["A generic fallback to another unwind mechanism appears in the input design"], "sources": ["project R-DEBUG-1 before research"]},
+    "side_b": {"position": "AADWARF32 requires .debug_frame; EHABI CANTUNWIND is not a usable recipe", "claims": ["Debugger and runtime unwind obligations differ"], "sources": ["hpr-arm-02", "hpr-arm-04", "hpr-arm-10"]},
+    "evidence_quality_delta": "Arm normative ABI and upstream backend outweigh a generic design assumption; local Clang22 control independently confirms separation",
+    "scope_overlap": "Different purposes, not contradictory standards; the disputed assumption is the project interpretation",
+    "decision_relevance": "high"
+  },
+  {
+    "cluster_id": "dbg-assign-signature",
+    "fight": "Which #dbg_assign example matches the chosen LLVM parser?",
+    "side_a": {"position": "SourceLevelDebugging shows one argument ordering", "claims": ["Web example may be copied into textual IR"], "sources": ["hpr-llvm-01"]},
+    "side_b": {"position": "AssignmentTracking presents a different ordering", "claims": ["Moving documentation is not a version-pinned grammar"], "sources": ["hpr-llvm-04"]},
+    "evidence_quality_delta": "Both current LLVM documentation pages; actual pinned parser/API is decisive",
+    "scope_overlap": "Apparent documentation mismatch; not an independently reproduced LLVM23 defect",
+    "decision_relevance": "high"
+  },
+  {
+    "cluster_id": "qemu-rcc-and-stopped-start",
+    "fight": "Can old probe limitations be treated as universal QEMU behavior?",
+    "side_a": {"position": "Prior project notes report zero clock registers and problematic continue with -S", "claims": ["These observations describe the old experiment"], "sources": ["research/inputs/gdb/second-steps/knowledge-base/itmo-clab-contract.md"]},
+    "side_b": {"position": "QEMU documents stopped startup and partial RCC reset/enable support", "claims": ["Generic loader does not promise full Cortex-M reset state"], "sources": ["hpr-runtime-16", "hpr-runtime-17", "hpr-runtime-18"]},
+    "evidence_quality_delta": "Current QEMU documentation defines intended behavior; historical project observations have narrower version/harness scope",
+    "scope_overlap": "Scoped differently; version-specific hardware model and runner-state behavior must be reproduced",
+    "decision_relevance": "high"
+  }
+]

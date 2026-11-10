@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "DICompileUnit различает несколько debug emission modes.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "upstream-source",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "API current DebugInfoMetadata.h нельзя автоматически считать API проектной версии LLVM.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "upstream-source",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

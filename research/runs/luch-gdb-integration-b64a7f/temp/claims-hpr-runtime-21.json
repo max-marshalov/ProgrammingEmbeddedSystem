@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "A GDB Python temporary breakpoint is deleted after being hit.",
+    "quoted_support": "Temporary breakpoints are deleted after they have been hit.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "Python",
+    "stance": "supports"
+  }
+]

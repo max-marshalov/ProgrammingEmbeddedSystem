@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "Without cpu-num, QEMU generic file loading does not set a CPU PC.",
+    "quoted_support": "and no CPU will have its PC set.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "QEMU",
+    "stance": "supports"
+  }
+]

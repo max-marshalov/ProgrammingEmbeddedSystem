@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "DILocation обязан ссылаться на допустимый lexical block или subprogram scope.",
+    "quoted_support": "The `scope:` field is mandatory",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "DIBasicType задаёт размер и encoding примитивного исходного типа, включая boolean.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "interpretation": "These are engineering/source-interpretation tensions, not fabricated expert factions. Most are different purposes or version scopes; one is a current-document syntax mismatch. No three-independent-source consensus is claimed.",
+  "tensions": [
+    {
+      "name": "Debugger CFI versus runtime exception tables",
+      "side_a": {"position": "Existing EHABI/frame data can look like enough unwind metadata", "evidence": "EHABI defines runtime tables and CANTUNWIND", "proponents": ["hpr-arm-04"]},
+      "side_b": {"position": "Debugger unwinding requires its own accurate .debug_frame contract", "evidence": "AADWARF32 requirement and separated ARMException paths", "proponents": ["hpr-arm-02", "hpr-arm-10"]},
+      "resolution": "Different purposes, not contradictory standards. Choose host .debug_frame, verify final linkage/CFI and keep runtime unwind only if independently required. Clang22 control supports feasibility, not final LLVM23 acceptance.",
+      "origin": "comparisons", "decision_relevance": "high"
+    },
+    {
+      "name": "Current LLVM examples versus pinned parser",
+      "side_a": {"position": "SourceLevelDebugging provides a serialized record example", "evidence": "Displayed #dbg_assign argument order", "proponents": ["hpr-llvm-01"]},
+      "side_b": {"position": "AssignmentTracking displays a different example ordering", "evidence": "A second current page and moving doxygen API", "proponents": ["hpr-llvm-04", "hpr-llvm-13"]},
+      "resolution": "Do not infer LLVM23 grammar from current web snippets. The pinned parser/API and a minimal verifier probe decide accepted syntax. Initial O0 does not need complex assignment tracking if declare/value accurately represents the actual codegen.",
+      "origin": "contradiction-graph", "decision_relevance": "high"
+    },
+    {
+      "name": "Source language semantics versus debugger compatibility",
+      "side_a": {"position": "A supported C-style debug language offers useful scalar expression facilities", "evidence": "GDB supported languages and working-language controls", "proponents": ["hpr-root-08", "hpr-root-09"]},
+      "side_b": {"position": "Source scopes and valid Luch names need not match C parsing or binding", "evidence": "DWARF start_scope, GDB minimal fallback, ambiguous project initializer semantics", "proponents": ["hpr-llvm-11", "hpr-root-07", "hpr-root-10"]},
+      "resolution": "Keep a narrow scalar compatibility profile with actual name/type/scope tests, including C-keyword identifiers. Resolve initializer binding in the language before encoding it. C99 tag is neither whole-language compatibility nor a way to define source semantics.",
+      "origin": "comparisons", "decision_relevance": "high"
+    },
+    {
+      "name": "Historical QEMU observations versus documented contracts",
+      "side_a": {"position": "Old probe observations suggest no RCC and a failing -S sequence", "evidence": "Version/harness-specific project snapshot", "proponents": []},
+      "side_b": {"position": "QEMU documents stopped start and partial RCC while generic loader only guarantees its own PC/load behavior", "evidence": "QEMU gdb, loader and STM32 model docs", "proponents": ["hpr-runtime-16", "hpr-runtime-17", "hpr-runtime-18"]},
+      "resolution": "Limit historical claims to their tested version/registers. Reproduce stopped-start with correct async waiting and verify SP/PC/VTOR from the profile. Do not generalize no--S, double-load or complete RCC absence.",
+      "origin": "orphan-scan", "decision_relevance": "high"
+    }
+  ]
+}

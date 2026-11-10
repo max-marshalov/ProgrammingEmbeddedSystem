@@ -1,0 +1,13 @@
+{
+  "critic_type": "width",
+  "findings": [
+    {
+      "severity": "minor",
+      "failure_mode": "under-covered",
+      "location": "## 3. LLVM, DWARF и значения переменных — paragraphs beginning DW_LANG_C99 and В keywords «луча»",
+      "issue": "The report covers the C-compatible profile and identifier lookup, but omits the corpus's distinct working-language selection contract: manual selection disables per-frame switching, while auto mode can retain a previous language in unknown contexts. A recorded DW_LANG or .luch suffix alone therefore does not establish which expression parser the assertion actually used.",
+      "evidence": "hpr-root-09; hpr-root-11; research/gdb-integration/02-variables-and-scopes.md, section Рабочий язык GDB и имена",
+      "recommendation": "Add one short sentence to the existing C-profile paragraph requiring the fixture to record/check the actual working language, for example show language, after frame selection and across the chosen manual/auto policy. Cite hpr-root-09 and/or hpr-root-11. Keep the compatibility result pending; no new section or source fetch is needed."
+    }
+  ]
+}

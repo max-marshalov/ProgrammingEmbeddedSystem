@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "Async MI events generally omit command tokens and should be treated as target state changes.",
+    "quoted_support": "it is generally omitted.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "MI",
+    "stance": "supports"
+  }
+]

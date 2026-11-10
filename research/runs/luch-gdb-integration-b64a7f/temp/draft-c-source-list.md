@@ -1,0 +1,46 @@
+# Draft C — must_read_note_ids (n=42)
+
+Angle: Практический ввод: capability gates, ELF/link/startup, MI state, attach safety, deadlines/process ownership и проверяемый маршрут D01–D20.
+
+- interim-compiler-scope-capabilities: Committed cross-locus position
+- interim-arm-unwind-artifacts: Committed cross-locus position
+- interim-session-startup-identity: Committed cross-locus position
+- hpr-root-01: ANTLR CodePointCharStream
+- hpr-root-02: ANTLR Token API
+- hpr-root-04: Kotlin characters and Unicode
+- hpr-root-06: GDB source search and substitution
+- hpr-root-07: GDB unsupported languages
+- hpr-gap-arm-01: AADWARF32 2025Q4: датированный контракт debugger CFI
+- hpr-gap-arm-05: LLVM23.1 DebugInfo C API: Declare и DbgValue records
+- hpr-gap-arm-06: LLVM23.1 SourceLevelDebugging: минимальный textual record contract
+- hpr-arm-depth-01: AAELF32 2025Q4: stable temporal pin
+- hpr-llvm-02: LLVM Language Reference — specialized debug metadata
+- hpr-llvm-07: llvm-dwarfdump — verify, source and variable coverage options
+- hpr-llvm-11: DWARF Version 4 — object scopes and location lists
+- hpr-runtime-01: GDB/MI Output Syntax
+- hpr-runtime-03: GDB/MI Async Records
+- hpr-runtime-12: OpenOCD GDB Integration
+- hpr-runtime-16: QEMU GDB Usage
+- hpr-runtime-18: QEMU STM32 Machines
+- hpr-gap-arm-02: AAPCS32 2025Q4: stack и register preservation
+- hpr-depth-runtime-01: ST PM0214: Cortex-M4 reset, MSP, PC и VTOR
+- hpr-arm-07: GNU as CFI: выбор .debug_frame или .eh_frame
+- hpr-arm-08: GNU readelf: frames, decodedline и ARM unwind
+- hpr-arm-15: GNU ld: VMA и LMA
+- hpr-arm-16: GNU ld: NOLOAD не равно non-allocatable
+- hpr-arm-17: llvm-readobj: machine-readable ELF inspection
+- hpr-runtime-05: GDB/MI Input Syntax
+- hpr-runtime-06: GDB Events in Python
+- hpr-runtime-07: GDB Frames in Python
+- hpr-runtime-11: GDB Auto-loading Safe Path
+- hpr-runtime-13: OpenOCD Target Events
+- hpr-runtime-14: OpenOCD Server Configuration
+- hpr-runtime-15: OpenOCD Reset Configuration
+- hpr-runtime-17: QEMU Generic Loader
+- hpr-runtime-22: GDB MI Asynchronous and Non-stop Modes
+- hpr-process-01: Python subprocess lifecycle
+- hpr-process-02: Java Process streams and wait
+- hpr-process-03: Java ProcessHandle identity and descendants
+- hpr-gap-runtime-01: RM0090 Rev17: F407 boot alias и MEMRMP
+- hpr-gap-runtime-02: GDB qCRC: CRC32 заданного диапазона
+- hpr-gap-runtime-03: GDB remote.c: compare-sections LMA и CRC fallback

@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "AAELF32 release2025Q4 dated2026-01-23 defines Thumb STT_FUNC symbol values with bit zero set; main currently carries a later issue date and is not the selected normative version.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_official_standard",
+    "stance_target": "version-pinned Thumb symbol semantics",
+    "stance": "supports",
+    "scope_conditions": "2025Q4 tag, client date2026-10-29; same document family as hpr-arm-03"
+  }
+]

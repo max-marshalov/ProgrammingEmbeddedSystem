@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "Historical LLVM maintainers distinguished exception-language support from unwind-table generation and discussed changing ARM-specific controls.",
+    "quoted_support": "The main difference I see between -fexceptions and -funwind-tables is:",
+    "confidence": "medium",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Historical 2014 discussion; deliberately not normative for current LLVM."
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "GNU as can select .debug_frame using .cfi_sections; its documented default is .eh_frame.",
+    "quoted_support": "The default if this directive is not used is .cfi_sections .eh_frame.",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "GNU assembler interface, not an LLVM IR API or tested project command."
+  }
+]

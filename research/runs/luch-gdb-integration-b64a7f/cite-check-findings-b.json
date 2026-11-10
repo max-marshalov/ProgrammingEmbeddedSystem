@@ -1,0 +1,42 @@
+[
+  {
+    "verdict": "wrong-source",
+    "severity": "critical",
+    "pair_index": 29,
+    "sentence": "Backend формирует фактические prologue/epilogue rules; приёмка сопоставляет их с disassembly и выполняет цепочку функций, рекурсию, разные возвраты, выбор caller и чтение его отличающихся locals. [24](https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aapcs32/aapcs32.rst)",
+    "cited_note_id": "hpr-gap-arm-02",
+    "correct_note_id": "hpr-arm-09",
+    "evidence": "AAPCS32 card specifies stack/register preservation and platform frame-chain policy, not LLVM backend CFI emission; the ARMFrameLowering card directly describes CFI derived from finalized prologue instructions.",
+    "suggested_fix": "Move [24] to the preceding sentence about AAPCS32 alignment/register preservation. Support the backend-emission sentence with hpr-arm-09 (registry [9]) and its exact URL, explicitly scoped to the read current source, not a tested LLVM23 recipe. Keep acceptance fixtures labelled as project design."
+  },
+  {
+    "verdict": "wrong-source",
+    "severity": "critical",
+    "pair_index": 41,
+    "sentence": "D16 проверяет server config/log и допустимое влияние на CPU, включая отсутствие programming/reset. Запрет flash programming может усиливать подготовленный профиль; молча менять внешний server нельзя. [76](https://openocd.org/doc/html/CPU-Configuration.html)",
+    "cited_note_id": "hpr-runtime-13",
+    "correct_note_id": "hpr-runtime-14",
+    "evidence": "Target Events supports attach hooks, halt and the need to audit server config; the separate Server Configuration card documents the ability to disable flash programming in an attach profile.",
+    "suggested_fix": "Move [76] immediately after the attach-events/default-halt fact it supports. Add hpr-runtime-14 (registry [77]) beside the optional flash-programming restriction and add the exact source to Sources; keep D16 and the ban on silently mutating an external server as project policy."
+  },
+  {
+    "verdict": "wrong-source",
+    "severity": "critical",
+    "pair_index": 43,
+    "sentence": "Generic loader определяет загрузку и установку PC при cpu-num, но не обещает все Cortex-M startup invariants. [79](https://www.qemu.org/docs/master/system/gdb.html) [80](https://www.qemu.org/docs/master/system/generic-loader.html)",
+    "cited_note_id": "hpr-runtime-16",
+    "correct_note_id": "hpr-runtime-17",
+    "evidence": "QEMU GDB Usage supports -S stopped startup; it does not specify generic-loader cpu-num/PC behavior. Generic Loader is already correctly cited by [80] for that latter sentence.",
+    "suggested_fix": "Move [79] to the earlier sentence stating that QEMU -S waits for GDB continuation. Leave [80] beside the generic-loader cpu-num/PC/startup-limits sentence. No new source or factual rewrite is needed."
+  },
+  {
+    "verdict": "wrong-source",
+    "severity": "critical",
+    "pair_index": 48,
+    "sentence": "Async mode задаётся до run/attach и проверяется на target. [66](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Async-Records.html) [85](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Asynchronous-and-non_002dstop-modes.html)",
+    "cited_note_id": "hpr-runtime-03",
+    "correct_note_id": "hpr-runtime-22",
+    "evidence": "Async Records describes repeated *running and stop reasons, not when to set MI async preference; Asynchronous and Non-stop Modes, already cited by [85], specifies configuration before run/attach and target capabilities.",
+    "suggested_fix": "Move [66] to the earlier repeated-*running/stop-reason sentence. Keep [85] alone beside the sentence about configuring async mode before run/attach and checking target capabilities. Do not weaken the proposed ordered/session-bound event model."
+  }
+]

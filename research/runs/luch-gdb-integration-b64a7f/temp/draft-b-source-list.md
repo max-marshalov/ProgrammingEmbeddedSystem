@@ -1,0 +1,41 @@
+# Draft B — must_read_note_ids (n=37)
+
+Angle: Проверка сильнейших возражений: C99 compatibility, shadowing, moving LLVM syntax, EHABI/CFI, false-positive identity и исторические QEMU выводы. Не выдумывать экспертные лагеря.
+
+- interim-compiler-scope-capabilities: Committed cross-locus position
+- interim-arm-unwind-artifacts: Committed cross-locus position
+- interim-session-startup-identity: Committed cross-locus position
+- hpr-root-01: ANTLR CodePointCharStream
+- hpr-root-02: ANTLR Token API
+- hpr-root-04: Kotlin characters and Unicode
+- hpr-root-06: GDB source search and substitution
+- hpr-root-07: GDB unsupported languages
+- hpr-gap-arm-01: AADWARF32 2025Q4: датированный контракт debugger CFI
+- hpr-gap-arm-05: LLVM23.1 DebugInfo C API: Declare и DbgValue records
+- hpr-gap-arm-06: LLVM23.1 SourceLevelDebugging: минимальный textual record contract
+- hpr-arm-depth-01: AAELF32 2025Q4: stable temporal pin
+- hpr-llvm-02: LLVM Language Reference — specialized debug metadata
+- hpr-llvm-07: llvm-dwarfdump — verify, source and variable coverage options
+- hpr-llvm-11: DWARF Version 4 — object scopes and location lists
+- hpr-runtime-01: GDB/MI Output Syntax
+- hpr-runtime-03: GDB/MI Async Records
+- hpr-runtime-12: OpenOCD GDB Integration
+- hpr-runtime-16: QEMU GDB Usage
+- hpr-runtime-18: QEMU STM32 Machines
+- hpr-root-08: GDB supported languages
+- hpr-root-09: GDB working language selection
+- hpr-root-10: GDB symbol and scope inspection
+- hpr-root-11: GDB automatic language inference
+- hpr-llvm-03: LLVM migration from intrinsics to debug records
+- hpr-llvm-04: LLVM Debug Info Assignment Tracking
+- hpr-llvm-05: How to Update Debug Info — pass author rules and debugify
+- hpr-llvm-08: LLVM Key Instructions debug info
+- hpr-llvm-09: LLVM Instruction Referencing for debug info
+- hpr-llvm-15: LLVM IR verifier — debug-record and argument checks
+- hpr-llvm-17: LLVM Debugify.cpp — synthetic and original preservation modes
+- hpr-gap-arm-03: EHABI32 2025Q4: purpose и runtime dependencies
+- hpr-gap-arm-04: LLVM23.1 ARMException: точный source tag для Debug CFI
+- hpr-arm-20: Историческое LLVM-обсуждение: unwind flags требуют version check
+- hpr-gap-runtime-01: RM0090 Rev17: F407 boot alias и MEMRMP
+- hpr-gap-runtime-02: GDB qCRC: CRC32 заданного диапазона
+- hpr-gap-runtime-03: GDB remote.c: compare-sections LMA и CRC fallback

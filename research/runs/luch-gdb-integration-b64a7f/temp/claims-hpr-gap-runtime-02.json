@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "GDB qCRC asks a remote stub for IEEE802.3 CRC32 of an address/length block; a CRC match is not full byte capture or cryptographic firmware attestation.",
+    "quoted_support": "Compute the CRC checksum of a block of memory using CRC-32 defined in IEEE 802.3.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "CG-04",
+    "stance": "qualifies",
+    "scope_conditions": "Current protocol manual; actual stub implementation not tested"
+  }
+]

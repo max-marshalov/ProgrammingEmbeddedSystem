@@ -1,0 +1,50 @@
+{
+  "total_findings": 6,
+  "applied": [
+    {
+      "id": "CC-01",
+      "severity": "major",
+      "cited_note_id": "hpr-llvm-13",
+      "correct_note_id": "hpr-gap-arm-06",
+      "action": "Kept [44] on native DIBuilder, gave the proposed textual declare/value alternative its own [28] binding and separated the JNI definition."
+    },
+    {
+      "id": "CC-02",
+      "severity": "critical",
+      "cited_note_id": "hpr-llvm-02",
+      "correct_note_id": "hpr-llvm-05",
+      "action": "Moved [33] to DILocation scope and bound the explicitly proposed no-invented-origin policy to [36], with separate paragraph boundaries."
+    },
+    {
+      "id": "CC-03",
+      "severity": "critical",
+      "cited_note_id": "hpr-gap-arm-02",
+      "correct_note_id": "hpr-arm-09",
+      "action": "Moved [24] to AAPCS32 preservation/alignment; cited [9] for the read current ARMFrameLowering CFI behavior, explicitly not tested LLVM23, and left acceptance as project design. Added exact [9] URL to Sources."
+    },
+    {
+      "id": "CC-04",
+      "severity": "critical",
+      "cited_note_id": "hpr-runtime-13",
+      "correct_note_id": "hpr-runtime-14",
+      "action": "Bound [76] to attach events/default halt; bound optional flash-programming restriction to [77] with installed-version syntax qualification, keeping D16/external-server policy distinct. Added exact [77] URL to Sources."
+    },
+    {
+      "id": "CC-05",
+      "severity": "critical",
+      "cited_note_id": "hpr-runtime-16",
+      "correct_note_id": "hpr-runtime-17",
+      "action": "Moved [79] directly to QEMU -S stopped startup; retained [80] alone on generic-loader cpu-num/PC limits."
+    },
+    {
+      "id": "CC-06",
+      "severity": "critical",
+      "cited_note_id": "hpr-runtime-03",
+      "correct_note_id": "hpr-runtime-22",
+      "action": "Moved [66] to repeated running/stop-reason facts; retained [85] alone on async-preference timing/capability. Preserved the proposed ordered/session-bound handler and delayed-event D19 checks."
+    }
+  ],
+  "skipped": [],
+  "conflicts": [],
+  "orchestrator_escalated": []
+}

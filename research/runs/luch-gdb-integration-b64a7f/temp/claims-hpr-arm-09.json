@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "ARMFrameLowering derives CFI from finalized prologue instructions and actual saved-register/frame layout.",
+    "quoted_support": "recording where each register ended up",
+    "confidence": "high",
+    "evidence_type": "upstream_source",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Read main source; LLVM23.1-tagged raw URL failed, so exact pinned behavior remains open."
+  }
+]

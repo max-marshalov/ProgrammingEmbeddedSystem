@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "GDB compare-sections -r compares all loadable read-only sections with target memory.",
+    "quoted_support": "compares all loadable read-only sections.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "identity",
+    "stance": "supports"
+  }
+]

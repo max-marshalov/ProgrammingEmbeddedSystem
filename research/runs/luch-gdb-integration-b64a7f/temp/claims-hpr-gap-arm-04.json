@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "llvmorg23.1.0 ARMException separately emits Debug CFI and EHABI CantUnwind/personality behavior.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_upstream_source",
+    "stance_target": "CG-01",
+    "stance": "supports",
+    "scope_conditions": "Documentary contract only; no LLVM23 parser/binding/target execution tested"
+  }
+]

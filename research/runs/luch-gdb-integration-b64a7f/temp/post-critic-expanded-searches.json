@@ -1,0 +1,371 @@
+[
+  {
+    "query": "language",
+    "result": {
+      "ok": true,
+      "data": {
+        "query": "language",
+        "results": [
+          {
+            "id": "hpr-root-07",
+            "title": "GDB unsupported languages",
+            "path": "research/notes/hpr-root-07.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 68,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.645981224741885,
+            "snippet": "GDB unsupported >>>languages<<< GDB offers minimal for unsupported source >>>languages<<<. This provides limited debugger expression facilities, not the >>>language<<<'s own semantics. A new DWARF tag or source suffix does not create a Luch expression parser. Supporting excerpt: a pseudo->>>language<<<, called Read: 2026-10-29; current documentation, not proof of the locally installed version. Coverage: Q4; R-DEBUG-1 sections 8; D11, D14...",
+            "body": "# GDB unsupported languages\n\nGDB offers minimal for unsupported source languages. This provides limited debugger expression facilities, not the language's own semantics. A new DWARF tag or source suffix does not create a Luch expression parser.\n\nSupporting excerpt: a pseudo-language, called `minimal`\n\nRead: 2026-10-29; current documentation, not proof of the locally installed version.\n\nCoverage: Q4; R-DEBUG-1 sections 8; D11, D14. Source was actually opened; no target execution claimed.\n\n"
+          },
+          {
+            "id": "hpr-root-11",
+            "title": "GDB automatic language inference",
+            "path": "research/notes/hpr-root-11.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 85,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.644593497964933,
+            "snippet": "GDB automatic >>>language<<< inference Automatic mode normally selects the >>>language<<< recorded for the current frame, while unknown file/frame situations can retain a previous >>>language<<< with a warning. Tests must inspect the actual selected >>>language<<< instead of inferring it from the .luch suffix. Supporting excerpt: GDB sets the working >>>language<<< to the >>>language<<< recorded for the function in that frame. Read: 2026-10-29...",
+            "body": "# GDB automatic language inference\n\nAutomatic mode normally selects the language recorded for the current frame, while unknown file/frame situations can retain a previous language with a warning. Tests must inspect the actual selected language instead of inferring it from the .luch suffix.\n\nSupporting excerpt: GDB sets the working language to the language recorded for the function in that frame.\n\nRead: 2026-10-29; current documentation, not proof of the locally installed version.\n\nCoverage: Q4; R-DEBUG-1 sections 8; D11. Source was actually opened; no target execution claimed.\n\n"
+          },
+          {
+            "id": "hpr-root-09",
+            "title": "GDB working language selection",
+            "path": "research/notes/hpr-root-09.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 77,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.643072756621946,
+            "snippet": "GDB working >>>language<<< selection Selecting a working >>>language<<< manually prevents automatic per-frame selection. The same expression text can have different meaning in different >>>languages<<<; setting C is a compatibility decision with documented limits, not a semantic translation. Supporting excerpt: Setting the >>>language<<< manually prevents GDB from updating the working >>>language<<< automatically. Read: 2026-10-29; current documentation, not proof of the locally installed...",
+            "body": "# GDB working language selection\n\nSelecting a working language manually prevents automatic per-frame selection. The same expression text can have different meaning in different languages; setting C is a compatibility decision with documented limits, not a semantic translation.\n\nSupporting excerpt: Setting the language manually prevents GDB from updating the working language automatically.\n\nRead: 2026-10-29; current documentation, not proof of the locally installed version.\n\nCoverage: Q4; R-DEBUG-1 sections 8; D11. Source was actually opened; no target execution claimed.\n\n"
+          },
+          {
+            "id": "hpr-root-08",
+            "title": "GDB supported languages",
+            "path": "research/notes/hpr-root-08.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 73,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.609566346541355,
+            "snippet": "GDB supported >>>languages<<< The documented >>>language<<< list does not include Luch. The source-debugging compatibility profile must promise only tested scalar names/types and explicitly describe the expression syntax actually accepted by GDB. Supporting excerpt: The following sections detail to what degree each source >>>language<<< is supported by GDB. Read: 2026-10-29; current documentation, not proof of the locally installed version. Coverage: Q4...",
+            "body": "# GDB supported languages\n\nThe documented language list does not include Luch. The source-debugging compatibility profile must promise only tested scalar names/types and explicitly describe the expression syntax actually accepted by GDB.\n\nSupporting excerpt: The following sections detail to what degree each source language is supported by GDB.\n\nRead: 2026-10-29; current documentation, not proof of the locally installed version.\n\nCoverage: Q4; R-DEBUG-1 sections 8; D11. Source was actually opened; no target execution claimed.\n\n"
+          },
+          {
+            "id": "hpr-llvm-18",
+            "title": "DWARF Language Codes — registration and C99 value",
+            "path": "research/notes/hpr-llvm-18.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 87,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.541727777376578,
+            "snippet": "DWARF >>>Language<<< Codes — registration and C99 value Официальный реестр перечисляет DWATlanguage, включая C99, и объясняет процедуру добавления языкового кода между версиями стандарта. Для «луча» нельзя придумывать занятый или неизвестный numeric value и ожидать поддержки debugger. Выбор C-совместимого scalar profile остаётся проверяемым компромиссом; регистрация честного языка и наличие его expression parser в GDB являются разными задачами. Короткая опорная цитата: «new >>>language<<< codes may be...",
+            "body": "# DWARF Language Codes — registration and C99 value\r\n\r\nОфициальный реестр перечисляет DW_AT_language, включая C99, и объясняет процедуру добавления языкового кода между версиями стандарта. Для «луча» нельзя придумывать занятый или неизвестный numeric value и ожидать поддержки debugger. Выбор C-совместимого scalar profile остаётся проверяемым компромиссом; регистрация честного языка и наличие его expression parser в GDB являются разными задачами.\r\n\r\nКороткая опорная цитата: «new language codes may be added».\r\n\r\nСвязь: R-DEBUG-1 §§8; D11, D19.\r\n\r\nМетод: relevant sections открыты через web tool; карточка не является полной копией страницы. Доступ проверен 2026-10-29.\r\n"
+          },
+          {
+            "id": "hpr-llvm-12",
+            "title": "DWARF Version 5 — base types and language attributes",
+            "path": "research/notes/hpr-llvm-12.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 94,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.521085470544137,
+            "snippet": "DWARF Version 5 — base types and >>>language<<< attributes DWARF5 задаёт базовые типы через размер storage и encoding, включая signed, unsigned и boolean; отдельные битовые атрибуты уточняют нестандартное размещение. Compilation unit содержит >>>language<<< attribute. Эти представления подходят для scalar подмножества, но не добавляют синтаксический анализ нового языка в debugger. Relevant reading: §5.1 и CU attributes; первоначальный профиль спецификации остаётся DWARF4. Короткая опорная цитата: «A...",
+            "body": "# DWARF Version 5 — base types and language attributes\r\n\r\nDWARF5 задаёт базовые типы через размер storage и encoding, включая signed, unsigned и boolean; отдельные битовые атрибуты уточняют нестандартное размещение. Compilation unit содержит language attribute. Эти представления подходят для scalar подмножества, но не добавляют синтаксический анализ нового языка в debugger. Relevant reading: §5.1 и CU attributes; первоначальный профиль спецификации остаётся DWARF4.\r\n\r\nКороткая опорная цитата: «A base type entry has a DW_AT_encoding attribute».\r\n\r\nСвязь: R-DEBUG-1 §§7, 8; D11, D15.\r\n\r\nМетод: relevant sections открыты через web tool; карточка не является полной копией страницы. Доступ проверен 2026-10-29.\r\n"
+          },
+          {
+            "id": "hpr-llvm-02",
+            "title": "LLVM Language Reference — specialized debug metadata",
+            "path": "research/notes/hpr-llvm-02.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 87,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.516601132785652,
+            "snippet": "LLVM >>>Language<<< Reference — specialized debug metadata LangRef определяет DICompileUnit, DISubprogram, DIBasicType, DILocalVariable, DILexicalBlock и DILocation. Размеры DI types и encoding описывают исходный тип, не автоматически SSA representation; bool в памяти требует правильного размера. Lexical blocks обычно distinct. Обязательная связь DILocation со scope позволяет проверять принадлежность инструкции. Поля current API необходимо сопоставить с закреплённой версией. Короткая опорная цитата: «The field is mandatory». Связь: R-DEBUG...",
+            "body": "# LLVM Language Reference — specialized debug metadata\r\n\r\nLangRef определяет DICompileUnit, DISubprogram, DIBasicType, DILocalVariable, DILexicalBlock и DILocation. Размеры DI types и encoding описывают исходный тип, не автоматически SSA representation; bool в памяти требует правильного размера. Lexical blocks обычно distinct. Обязательная связь DILocation со scope позволяет проверять принадлежность инструкции. Поля current API необходимо сопоставить с закреплённой версией.\r\n\r\nКороткая опорная цитата: «The `scope:` field is mandatory».\r\n\r\nСвязь: R-DEBUG-1 §§5, 8; D10, D11, D14.\r\n\r\nМетод: relevant sections открыты через web tool; карточка не является полной копией страницы. Доступ проверен 2026-10-29.\r\n"
+          },
+          {
+            "id": "interim-compiler-scope-capabilities",
+            "title": "Compiler scope and capability truth for scalar P1",
+            "path": "research/notes/interim-compiler-scope-capabilities.md",
+            "status": "review",
+            "type": "interim",
+            "tier": null,
+            "content_type": null,
+            "tags": [
+              "locus-compiler-scope-capabilities",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 472,
+            "summary": null,
+            "quality_score": 0.3887264076948034,
+            "score": 0.9967715909413312,
+            "snippet": "...GDB >>>language<<< fallback. Даже «простое имя» нуждается в compatibility check: «луч» допускает identifiers и , тогда как C parser GDB может трактовать их как ключевые слова. Добавлен proposed fixture для local/global/function, проверяемой quoting или symbol API формы и явной диагностики при отсутствии поддержки. Без такого теста нельзя обещать все допустимые имена без quoting. Постусловия вместо косвенных признаков G0 должен показать ARM capability GDB...",
+            "body": "# Compiler scope and capability truth\n\nЛокус score 30, дополнительный source budget 14. Новые источники не добавлялись: повторно открыты нормативные разделы уже имеющихся ANTLR/Kotlin, LLVM, DWARF и GDB страниц. Исследование углублено за счёт сопоставления этих механизмов с реальными Clang22 controls и текстом языкового контракта.\n\n## Что действительно установлено\n\nANTLR code-point indices, Kotlin UTF-16 и UTF-8 offsets различаются. Предлагаемый SourceManager должен сохранять оригинальные bytes, явно переводить индексы фактического stream и выделять EOF/synthetic spans. [ANTLR](https://www.antlr.org/api/Java/org/antlr/v4/runtime/CodePointCharStream.html), [Token](https://www.antlr.org/api/Java/org/antlr/v4/runtime/Token.html), [Kotlin](https://kotlinlang.org/docs/characters.html). Локальный reference model подтвердил различие offsets на CRLF/non-BMP примере, но не запускал Kotlin/ANTLR.\n\nLLVM даёт отдельные механизмы source metadata, lexical scopes и variable records. Stable O0 slots — разумное начальное решение, но они не заменяют DeclarationId, source visibility и backend location ranges. Текущие web signatures `#dbg_assign` расходятся, поэтому parser/API compatibility должен проверяться на принятой версии. [Debug model](https://llvm.org/docs/SourceLevelDebugging.html), [assignment tracking](https://llvm.org/docs/AssignmentTracking.html).\n\nЛокальный [Clang22 ARM control](../experiments/gdb/clang-arm-result.json) показал, что порядок `-gdwarf-4` и `-gline-tables-only` меняет emissionKind и descriptors. Это не основание запрещать LineTablesOnly для P0: Clang допускает file/line/function traces без locals. Правильное решение — output capability assertions. [Clang manual](https://clang.llvm.org/docs/UsersManual.html#controlling-debug-information).\n\n## Новый semantic blocker\n\n[Снимок языка](../inputs/gdb/second-steps/docs/language_spec.md) не определяет однозначно, к какому x относится initializer в повторном `let x: i32 = x + 1;`. R-DEBUG-1 первоначально выдавал после-initializer binding за установленную норму. Это следует заменить G0 prerequisite: debug emitter отражает actual semantic binding, а не определяет её. Базовый shadowing fixture должен иметь разные constant initializers; различающий initializer test появляется после утверждения семантики.\n\nDWARF start_scope и synthetic lexical blocks — возможные encodings более узкой области, но они не принимают языковое решение. [DWARF4](https://dwarfstd.org/doc/DWARF4.pdf). Аналогично DW_LANG_C99 — кандидат совместимости для скаляров, а не доказательство C semantics или полноценного parser «луча». [GDB language fallback](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Unsupported-Languages.html).\n\nДаже «простое имя» нуждается в compatibility check: «луч» допускает identifiers `auto` и `long`, тогда как C parser GDB может трактовать их как ключевые слова. Добавлен proposed fixture для local/global/function, проверяемой quoting или symbol API формы и явной диагностики при отсутствии поддержки. Без такого теста нельзя обещать все допустимые имена без quoting.\n\n## Постусловия вместо косвенных признаков\n\nG0 должен показать ARM capability GDB, принятие minimal debug IR и фактический emission mode. Локальный gdb17.2 имеет x86 target и выдаёт ошибку выбора ARM даже с общим exit0; такой результат не считается успешной проверкой. P1 должен проверять declaration/frame/type/value на обязательных checkpoints, а не просто наличие DIE или совпавшее значение одноимённого global. [GDB symbols](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Symbols.html).\n\nПодробные решения: [координаты и LLVM](../gdb-integration/01-source-and-llvm.md), [переменные и scopes](../gdb-integration/02-variables-and-scopes.md).\n\n## Committed position\n\nВыбираю version-pinned LLVM emitter со stable O0 slots и независимыми проверками source binding, metadata и actual debugger capabilities. Отвергаю автоматический PASS по флагу full, общему exit0, наличию секций или выбранному C99 tag. Уверенность высокая для архитектурного разделения и средняя для конкретного scalar compatibility profile. Позицию следует пересмотреть, если реальный compiler использует иной backend, утверждённая семантика initializer отличается от рассматриваемых вариантов, ARM GDB неверно разрешает выбранные scope ranges или backend не сохраняет обязательные values. До compiler/toolchain/target испытаний эти условия остаются открытыми, а P0/P1 не принимаются.\n"
+          }
+        ],
+        "total": 8
+      },
+      "count": 8,
+      "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+      "timestamp": "2026-11-10T16:54:13.566274+00:00"
+    }
+  },
+  {
+    "query": "CFI",
+    "result": {
+      "ok": true,
+      "data": {
+        "query": "CFI",
+        "results": [
+          {
+            "id": "hpr-arm-07",
+            "title": "GNU as CFI: выбор .debug_frame или .eh_frame",
+            "path": "research/notes/hpr-arm-07.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 89,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.588575790845885,
+            "snippet": "GNU as >>>CFI<<<: выбор .debugframe или .ehframe Ассемблерная директива .>>>cfisections<<< выбирает .ehframe, .debugframe либо обе секции; по умолчанию используется .ehframe. Правила CFA и сохранённых регистров задаются другими >>>CFI<<<-директивами. Это полезный независимый контракт формата для анализа backend output и ручного runtime assembly. Он не означает, что передача произвольного флага llc автоматически изменит выбранную LLVM ARM unwind strategy. Поддержка: «The default if this directive is...",
+            "body": "# GNU as CFI: выбор .debug_frame или .eh_frame\r\n\r\nАссемблерная директива .cfi_sections выбирает .eh_frame, .debug_frame либо обе секции; по умолчанию используется .eh_frame. Правила CFA и сохранённых регистров задаются другими CFI-директивами. Это полезный независимый контракт формата для анализа backend output и ручного runtime assembly. Он не означает, что передача произвольного флага llc автоматически изменит выбранную LLVM ARM unwind strategy.\r\n\r\nПоддержка: «The default if this directive is not used is .cfi_sections .eh_frame.».\r\n\r\nГраница: GNU assembler interface, not an LLVM IR API or tested project command.\r\n\r\nR-DEBUG-1: разделы 9, 13; D07, D12, D18.\r\n"
+          },
+          {
+            "id": "hpr-gap-arm-04",
+            "title": "LLVM23.1 ARMException: точный source tag для Debug CFI",
+            "path": "research/notes/hpr-gap-arm-04.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "code",
+            "tags": [
+              "gap-fetch",
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 74,
+            "summary": null,
+            "quality_score": 0.8369937087186142,
+            "score": 4.572890139483131,
+            "snippet": "...точный source tag для Debug >>>CFI<<< Точный llvmorg-23.1.0 файл прочитан через HTTPS после отказа web-cache. beginFunction выбирает >>>CFISection<<<::Debug и задаёт debug >>>CFI<<< output; markFunctionEnd завершает его. endFunction отдельно принимает решение о CantUnwind/personality. Таким образом ключевое разделение подтверждено именно в целевой линии, а не только в main. Файл не устанавливает команды frontend или наличие всех условий этого path в...",
+            "body": "# LLVM23.1 ARMException: точный source tag для Debug CFI\r\n\r\nТочный llvmorg-23.1.0 файл прочитан через HTTPS после отказа web-cache. beginFunction выбирает CFISection::Debug и задаёт debug CFI output; markFunctionEnd завершает его. endFunction отдельно принимает решение о CantUnwind/personality. Таким образом ключевое разделение подтверждено именно в целевой линии, а не только в main. Файл не устанавливает команды frontend или наличие всех условий этого path в конкретной сборке.\r\n\r\nСвязь: CG-01; R-DEBUG-1 §§4,9; D07,D12,D18.\r\n\r\nRaw source: `research/runs/luch-gdb-integration-b64a7f/temp/llvm23-arm-exception.source.txt`; SHA-256 `bd25e9809e2e4fe7652cf77020b4d920c076b6a8839721b8e59cb2e3c930ccf3`; HTTP200.\r\n"
+          },
+          {
+            "id": "hpr-arm-10",
+            "title": "LLVM ARMException: debug CFI и EHABI управляются раздельно",
+            "path": "research/notes/hpr-arm-10.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "code",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 83,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.570465799354977,
+            "snippet": "...debug >>>CFI<<< и EHABI управляются раздельно ARMException отдельно проверяет >>>CFISection<<<::Debug и выпускает >>>CFI<<< start/end, а EHABI path решает, нужны ли unwind table entry и personality. При отсутствии соответствующих требований вызывается emitCantUnwind. Это прямое опровержение предположения, будто наличие .fnstart/.ARM.exidx гарантирует debugger unwind. Код показывает возможный механизм host debug frame, но параметры конкретного compiler и итоговый ELF ещё требуется проверить. Поддержка: «ATS...",
+            "body": "# LLVM ARMException: debug CFI и EHABI управляются раздельно\r\n\r\nARMException отдельно проверяет CFISection::Debug и выпускает CFI start/end, а EHABI path решает, нужны ли unwind table entry и personality. При отсутствии соответствующих требований вызывается emitCantUnwind. Это прямое опровержение предположения, будто наличие .fnstart/.ARM.exidx гарантирует debugger unwind. Код показывает возможный механизм host debug frame, но параметры конкретного compiler и итоговый ELF ещё требуется проверить.\r\n\r\nПоддержка: «ATS.emitCantUnwind();».\r\n\r\nГраница: Main source; do not copy old undocumented flags or claim local test.\r\n\r\nR-DEBUG-1: разделы 4, 9; D07, D12, D18.\r\n"
+          },
+          {
+            "id": "hpr-gap-arm-01",
+            "title": "AADWARF32 2025Q4: датированный контракт debugger CFI",
+            "path": "research/notes/hpr-gap-arm-01.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gap-fetch",
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 66,
+            "summary": null,
+            "quality_score": 0.8369937087186142,
+            "score": 4.550410461207889,
+            "snippet": "...датированный контракт debugger >>>CFI<<< Закреплённая редакция имеет release2025Q4, issue date23 января2026 и статус Release. В разделе обязанностей producers of relocatable files подтверждается требование .debug_frame для debugger unwinding. CFA определяется относительно call-site SP предыдущего кадра; заданы CIE defaults и регистровая нумерация. Это документальная опора выбранного Arm32 ABI-профиля, а не доказательство реализации любого ARM backend или успешного bt в «луче». Связь: CG-05...",
+            "body": "# AADWARF32 2025Q4: датированный контракт debugger CFI\r\n\r\nЗакреплённая редакция имеет release2025Q4, issue date23 января2026 и статус Release. В разделе обязанностей producers of relocatable files подтверждается требование .debug_frame для debugger unwinding. CFA определяется относительно call-site SP предыдущего кадра; заданы CIE defaults и регистровая нумерация. Это документальная опора выбранного Arm32 ABI-профиля, а не доказательство реализации любого ARM backend или успешного bt в «луче».\r\n\r\nСвязь: CG-05; R-DEBUG-1 §§9,13; D07,D12,D15.\r\n"
+          },
+          {
+            "id": "hpr-arm-09",
+            "title": "LLVM ARMFrameLowering: CFI следует фактическому прологу",
+            "path": "research/notes/hpr-arm-09.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "code",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 88,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 4.541727777376578,
+            "snippet": "...>>>CFI<<< следует фактическому прологу Текущий ARM backend вставляет DWARF >>>CFI<<< после определения фактических prologue instructions: описывает сохранённые регистры и изменение CFA, включая переход на frame pointer. Источник также показывает, что выбор FP зависит от архитектуры и ОС. Это подтверждает границу ответственности: frontend сообщает semantic metadata, backend строит реальные frame rules. Копировать предполагаемые offsets из Kotlin emitter нельзя. Поддержка: «recording where each register ended up...",
+            "body": "# LLVM ARMFrameLowering: CFI следует фактическому прологу\r\n\r\nТекущий ARM backend вставляет DWARF CFI после определения фактических prologue instructions: описывает сохранённые регистры и изменение CFA, включая переход на frame pointer. Источник также показывает, что выбор FP зависит от архитектуры и ОС. Это подтверждает границу ответственности: frontend сообщает semantic metadata, backend строит реальные frame rules. Копировать предполагаемые offsets из Kotlin emitter нельзя.\r\n\r\nПоддержка: «recording where each register ended up».\r\n\r\nГраница: Read main source; LLVM23.1-tagged raw URL failed, so exact pinned behavior remains open.\r\n\r\nR-DEBUG-1: разделы 4, 9; D07, D12, D15.\r\n"
+          },
+          {
+            "id": "interim-arm-unwind-artifacts",
+            "title": "Interim: ARM debugger unwind и доказательство артефактов",
+            "path": "research/notes/interim-arm-unwind-artifacts.md",
+            "status": "review",
+            "type": "interim",
+            "tier": null,
+            "content_type": null,
+            "tags": [
+              "locus-arm-unwind-artifacts",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 459,
+            "summary": null,
+            "quality_score": 0.3887264076948034,
+            "score": 2.9480206776917046,
+            "snippet": "ARM debugger unwind и доказательство артефактов Вопрос и позиция R-DEBUG-1 должен строить минимальную отладочную поддержку через штатную host DWARF >>>CFI<<< без автоматического включения runtime exception unwinding. Это защищает проект от двух ложных решений: принять наличие .ARM.exidx за работающий стек либо включить -funwind-tables для любого GDB-сеанса и затем добавлять отсутствующую personality library. Для начальной P0/P1 цель — .debugframe, действительные locations...",
+            "body": "# ARM debugger unwind и доказательство артефактов\n\n## Вопрос и позиция\n\nR-DEBUG-1 должен строить минимальную отладочную поддержку через штатную host DWARF CFI без автоматического включения runtime exception unwinding. Это защищает проект от двух ложных решений: принять наличие .ARM.exidx за работающий стек либо включить -funwind-tables для любого GDB-сеанса и затем добавлять отсутствующую personality library. Для начальной P0/P1 цель — .debug_frame, действительные locations и раздельная проверка final ELF/target.\n\n## Разные уровни доказательства\n\n[AADWARF32](https://github.com/ARM-software/abi-aa/blob/main/aadwarf32/aadwarf32.rst) требует .debug_frame для debugger unwind и определяет CFA относительно call site предыдущего кадра. [EHABI32](https://github.com/ARM-software/abi-aa/blob/main/ehabi32/ehabi32.rst) описывает другую задачу runtime раскрутки, включая CANTUNWIND и зависимости от personality. Эти стандарты задают направление, но не подтверждают выбранные flags установленного compiler.\n\nВ [current ARMException](https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp) debug CFI и EHABI принимаются разными решениями. [ARMFrameLowering](https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/ARM/ARMFrameLowering.cpp) строит frame rules после фактического пролога. Это сильное основание сохранять ownership CFI в backend, но точный LLVM23.1 source path не удалось прочитать через web cache; нельзя объявлять все его параметры доказанными по main.\n\nЛокальный [Clang22 C-контроль](../experiments/gdb/clang-arm-result.json) подтверждает более узкое утверждение: -g -gdwarf-4 с -fno-unwind-tables -fno-asynchronous-unwind-tables оставляет .debug_frame с тремя FDE и не добавляет undefined runtime symbols; -funwind-tables в другом варианте добавляет __aeabi_unwind_cpp_pr0. Это объектные файлы для ARM, не Luch и не final ELF. [Установленный GDB17.2](../experiments/gdb/tool-capabilities-result.json) не принимает architecture arm, поэтому динамический bt/caller-locals здесь не проверен.\n\n## Артефакты и отсекаемые выводы\n\nПо [llvm-objcopy](https://llvm.org/docs/CommandGuide/llvm-objcopy.html) raw binary теряет symbols/relocations. По [GNU LMA](https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html) адрес загрузки и адрес исполнения могут отличаться. Следствие для проекта: manifest хранит ELF/BIN pair, профиль, адресные диапазоны и происхождение; host SHA не доказывает загруженные байты. Нужен readback неизменяемого code/readonly диапазона с корректным учётом программных точек.\n\n[LLD section rules](https://lld.llvm.org/ELF/linker_script.html) различают NOLOAD/SHT_NOBITS и non-allocatable секции. В контроле .debug_* имеют SHF_ALLOC=0, но отсутствие данных в PT_LOAD проверяется только после линковки. Предпочтение .debug_frame не оправдывает изменения рабочего startup, ABI, RAM reset или заполнение personality stubs.\n\nПри повторном чтении main AAELF32 найдена issue date после даты исследования; нормативный Thumb symbol rule закреплён на [2025Q4](https://github.com/ARM-software/abi-aa/blob/2025Q4/aaelf32/aaelf32.rst). Это correction provenance, не независимый новый голос.\n\n## Следующая проверка\n\nПолучить принятый LLVM23.1 и ARM GDB, повторить контроль на exact toolchain, связать final ELF с реальным linker script и startup. Сопоставить FDE ranges/CFI с disassembly, проверить unresolved symbols и сегменты, затем выполнить обычную цепочку из трёх вызовов, рекурсию, ранние возвраты и caller locals. Рецепт и ожидаемые ограничения описаны в [досье](../gdb-integration/03-arm-unwind-and-artifacts.md). До этих шагов D07/D12/D17/D18 не получают полный PASS.\n\n## Committed position\n\nВыбираю host .debug_frame через штатный LLVM backend и отдельную проверку ELF/BIN/target identity; runtime EHABI tables включаются только при собственной необходимости рантайма. Уверенность высокая в архитектурном разделении и наблюдении Clang22, средняя в переносимости рецепта на ещё не проверенный LLVM23.1. Позицию изменит воспроизводимый final-ELF/GDB тест на принятом toolchain, доказывающий, что другой поддержанный CFI механизм нужен для обычных кадров или что backend не может сохранить host CFI без обоснованной runtime-зависимости. Наличие секций, нулевой exit code или случайно красивый bt без caller-value assertions позицию не опровергают.\n"
+          },
+          {
+            "id": "hpr-gap-arm-03",
+            "title": "EHABI32 2025Q4: purpose и runtime dependencies",
+            "path": "research/notes/hpr-gap-arm-03.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gap-fetch",
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 64,
+            "summary": null,
+            "quality_score": 0.8369937087186142,
+            "score": 2.528209806959634,
+            "snippet": "...Отсутствие runtime unwind и наличие host >>>CFI<<< остаются разными решениями, что важно для freestanding runtime без дополнительных библиотек. Связь: CG-05; R-DEBUG-1 §§9,13; D07,D12,D18.",
+            "body": "# EHABI32 2025Q4: purpose и runtime dependencies\r\n\r\nРедакция2025Q4 от23 января2026 сохраняет CANTUNWIND=0x1, dependency-relocation к personality и разделение relocatable/executable representation. Она рассматривает runtime exception propagation, с ограничениями для leaf functions и prologue/epilogue. Эти правила не доказывают достаточность .ARM.exidx для любого debugger stop. Отсутствие runtime unwind и наличие host CFI остаются разными решениями, что важно для freestanding runtime без дополнительных библиотек.\r\n\r\nСвязь: CG-05; R-DEBUG-1 §§9,13; D07,D12,D18.\r\n"
+          },
+          {
+            "id": "hpr-arm-02",
+            "title": "AADWARF32: host unwind и Canonical Frame Address",
+            "path": "research/notes/hpr-arm-02.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 91,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 2.349095816440496,
+            "snippet": "...Следовательно, выбор .debugframe в R-DEBUG-1 имеет нормативную опору; наличие line table или frame pointer не заменяет >>>CFI<<<. Возможность конкретного LLVM backend и GDB всё равно проверяется на конечном ELF. Поддержка: «producers must always generate .debug_frame sections». Граница: Normative Arm ABI main branch; implementation conformance remains untested. R-DEBUG-1: разделы 9, 13; D07, D12, D18.",
+            "body": "# AADWARF32: host unwind и Canonical Frame Address\r\n\r\nArm DWARF ABI прямо требует генерацию .debug_frame для поддержки раскрутки отладчиком, включая случаи без других debug tables и с оптимизацией. CFA определяется как значение SP в точке вызова предыдущего кадра. Следовательно, выбор .debug_frame в R-DEBUG-1 имеет нормативную опору; наличие line table или frame pointer не заменяет CFI. Возможность конкретного LLVM backend и GDB всё равно проверяется на конечном ELF.\r\n\r\nПоддержка: «producers must always generate .debug_frame sections».\r\n\r\nГраница: Normative Arm ABI main branch; implementation conformance remains untested.\r\n\r\nR-DEBUG-1: разделы 9, 13; D07, D12, D18.\r\n"
+          }
+        ],
+        "total": 8
+      },
+      "count": 8,
+      "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+      "timestamp": "2026-11-10T16:54:14.453990+00:00"
+    }
+  }
+]

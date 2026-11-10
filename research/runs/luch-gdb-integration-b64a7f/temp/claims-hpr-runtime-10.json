@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "The symbol-file command reads symbol table information from the host file.",
+    "quoted_support": "Read symbol table information from file",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "ELF",
+    "stance": "supports"
+  }
+]

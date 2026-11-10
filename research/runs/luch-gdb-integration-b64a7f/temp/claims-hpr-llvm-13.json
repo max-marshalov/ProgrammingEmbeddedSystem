@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "DIBuilder.finalize достраивает отложенные debug descriptors.",
+    "quoted_support": "Construct any deferred debug info descriptors.",
+    "confidence": "high",
+    "evidence_type": "upstream-source",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "createLexicalBlock принимает родительский scope, source file и coordinates.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "upstream-source",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

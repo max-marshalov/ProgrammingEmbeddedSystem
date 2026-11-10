@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "QEMU -S prevents guest execution until resumed through GDB.",
+    "quoted_support": "will make QEMU not start the guest",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "QEMU",
+    "stance": "supports"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "locus": "session-startup-identity",
+  "additional_source_cap": 10,
+  "additional_sources_read": 1,
+  "sources": [
+    {
+      "id": "hpr-depth-runtime-01",
+      "url": "https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf",
+      "title": "ST PM0214: Cortex-M4 reset, MSP, PC и VTOR",
+      "read_status": "opened-relevant-sections",
+      "topics": ["Q7"],
+      "spec_sections": [3, 10, 13],
+      "acceptance_ids": ["D01", "D02", "D17", "D18"],
+      "critical_findings": ["PC-only generic loader initialization does not establish the Cortex-M4 reset state"],
+      "version_scope": "PM0214 Rev10 March2020, pp19 and40; concrete board memory aliases not established",
+      "independence_group": "STMicroelectronics"
+    }
+  ],
+  "reopened": ["hpr-runtime-01", "hpr-runtime-03", "hpr-runtime-13", "hpr-runtime-17", "hpr-runtime-20", "hpr-process-01", "hpr-process-02", "hpr-process-03"],
+  "searches": ["site:st.com PM0214 reset loads initial stack pointer vector table PC STM32 Cortex M4", "site:developer.arm.com Cortex M4 reset vector initial SP PC VTOR"],
+  "execution_tests": "NOT TESTED: no firmware execution, QEMU or physical target connection"
+}

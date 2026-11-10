@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "Pinned GDB remote.c implements qCRC verification with simple_verify_memory fallback; compare-sections selects nonempty SEC_LOAD sections, optionally SEC_READONLY, and verifies their LMA ranges.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "upstream-source",
+    "stance_target": "CG-04",
+    "stance": "qualifies",
+    "scope_conditions": "Commit d01e823438c7dc264d6885fbbfeace4d8955dcb7; not proof of installed GDB/server behavior"
+  }
+]

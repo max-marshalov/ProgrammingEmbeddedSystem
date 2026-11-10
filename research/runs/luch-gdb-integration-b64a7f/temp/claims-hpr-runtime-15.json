@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "Reset configuration may differ for each system configuration.",
+    "quoted_support": "Every system configuration may require a different reset configuration.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "OpenOCD",
+    "stance": "supports"
+  }
+]

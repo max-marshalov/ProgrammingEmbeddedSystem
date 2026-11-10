@@ -1,0 +1,2362 @@
+[
+  {
+    "id": "hpr-arm-01",
+    "url": "https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst",
+    "title": "AAPCS32: стек и сохраняемые регистры",
+    "read_status": "read",
+    "topics": [
+      "Q1",
+      "Q5"
+    ],
+    "spec_sections": [
+      "3",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12"
+    ],
+    "critical_findings": [
+      "AAPCS32 requires double-word stack alignment at public interfaces and preservation of its designated callee-saved registers."
+    ],
+    "version_scope": "ABI main branch; platform PCS variant must be selected.",
+    "citation_number": 1,
+    "atomic_items": [
+      "Q1",
+      "Q5"
+    ],
+    "independence_group": "github.com"
+  },
+  {
+    "id": "hpr-arm-02",
+    "url": "https://github.com/ARM-software/abi-aa/blob/main/aadwarf32/aadwarf32.rst",
+    "title": "AADWARF32: host unwind и Canonical Frame Address",
+    "read_status": "read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D18"
+    ],
+    "critical_findings": [
+      "AADWARF32 requires .debug_frame for debugger unwinding and defines CFA as the caller call-site SP."
+    ],
+    "version_scope": "Normative Arm ABI main branch; implementation conformance remains untested.",
+    "citation_number": 2,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "github.com"
+  },
+  {
+    "id": "hpr-arm-03",
+    "url": "https://github.com/ARM-software/abi-aa/blob/main/aaelf32/aaelf32.rst",
+    "title": "AAELF32: Thumb symbols и адреса функций",
+    "read_status": "read",
+    "topics": [
+      "Q1",
+      "Q6"
+    ],
+    "spec_sections": [
+      "3",
+      "7",
+      "10"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "AAELF32 distinguishes Thumb symbol values with bit zero set from instruction addresses used for relocation."
+    ],
+    "version_scope": "Arm ELF32 ABI main branch; actual symbol/emulator behavior needs validation.",
+    "citation_number": 3,
+    "atomic_items": [
+      "Q1",
+      "Q6"
+    ],
+    "independence_group": "github.com"
+  },
+  {
+    "id": "hpr-arm-04",
+    "url": "https://github.com/ARM-software/abi-aa/blob/main/ehabi32/ehabi32.rst",
+    "title": "EHABI32: CANTUNWIND и personality dependencies",
+    "read_status": "read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D18"
+    ],
+    "critical_findings": [
+      "EXIDX_CANTUNWIND denotes frames that cannot be unwound; EHABI personality references create explicit link dependencies."
+    ],
+    "version_scope": "EHABI runtime contract; not a claim that GDB cannot use other unwind strategies.",
+    "citation_number": 4,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "github.com"
+  },
+  {
+    "id": "hpr-arm-05",
+    "url": "https://llvm.org/docs/CommandGuide/llvm-objcopy.html",
+    "title": "llvm-objcopy: raw binary сохраняет образ, а не символы",
+    "read_status": "read",
+    "topics": [
+      "Q6"
+    ],
+    "spec_sections": [
+      "7",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "llvm-objcopy binary output discards symbol and relocation information and produces the loadable memory image."
+    ],
+    "version_scope": "Current documentation; exact options and section behavior must match pinned executable.",
+    "citation_number": 5,
+    "atomic_items": [
+      "Q6"
+    ],
+    "independence_group": "llvm.org"
+  },
+  {
+    "id": "hpr-arm-06",
+    "url": "https://lld.llvm.org/ELF/linker_script.html",
+    "title": "LLD linker scripts: NOLOAD и SHF_ALLOC",
+    "read_status": "read",
+    "topics": [
+      "Q6"
+    ],
+    "spec_sections": [
+      "7",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D18"
+    ],
+    "critical_findings": [
+      "LLD implements NOLOAD as SHT_NOBITS and distinguishes it from non-allocatable output section types."
+    ],
+    "version_scope": "Documentation identifies itself as 24.0.0git, not pinned LLVM23.1 validation.",
+    "citation_number": 6,
+    "atomic_items": [
+      "Q6"
+    ],
+    "independence_group": "lld.llvm.org"
+  },
+  {
+    "id": "hpr-arm-07",
+    "url": "https://sourceware.org/binutils/docs/as/CFI-directives.html",
+    "title": "GNU as CFI: выбор .debug_frame или .eh_frame",
+    "read_status": "read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D18"
+    ],
+    "critical_findings": [
+      "GNU as can select .debug_frame using .cfi_sections; its documented default is .eh_frame."
+    ],
+    "version_scope": "GNU assembler interface, not an LLVM IR API or tested project command.",
+    "citation_number": 7,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-arm-08",
+    "url": "https://sourceware.org/binutils/docs/binutils/readelf.html",
+    "title": "GNU readelf: frames, decodedline и ARM unwind",
+    "read_status": "read",
+    "topics": [
+      "Q5",
+      "Q6",
+      "Q9"
+    ],
+    "spec_sections": [
+      "7",
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D10",
+      "D18"
+    ],
+    "critical_findings": [
+      "readelf provides separate inspection modes for ELF headers, architecture attributes, unwind and DWARF frame information."
+    ],
+    "version_scope": "Current binutils manual; command presence is not execution correctness.",
+    "citation_number": 8,
+    "atomic_items": [
+      "Q5",
+      "Q6",
+      "Q9"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-arm-09",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/ARM/ARMFrameLowering.cpp",
+    "title": "LLVM ARMFrameLowering: CFI следует фактическому прологу",
+    "read_status": "read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "4",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D15"
+    ],
+    "critical_findings": [
+      "ARMFrameLowering derives CFI from finalized prologue instructions and actual saved-register/frame layout."
+    ],
+    "version_scope": "Read main source; LLVM23.1-tagged raw URL failed, so exact pinned behavior remains open.",
+    "citation_number": 9,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-arm-10",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+    "title": "LLVM ARMException: debug CFI и EHABI управляются раздельно",
+    "read_status": "read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "4",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D18"
+    ],
+    "critical_findings": [
+      "ARMException separately emits debug CFI and may emit EHABI CantUnwind when no unwind entry/personality is required."
+    ],
+    "version_scope": "Main source; do not copy old undocumented flags or claim local test.",
+    "citation_number": 10,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-arm-11",
+    "url": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.0",
+    "title": "LLVM 23.1.0: официальный релиз",
+    "read_status": "read",
+    "topics": [
+      "Q1"
+    ],
+    "spec_sections": [
+      "3",
+      "7"
+    ],
+    "acceptance_ids": [
+      "D18"
+    ],
+    "critical_findings": [
+      "LLVM23.1.0 has an official signed release tag and release packages."
+    ],
+    "version_scope": "Release existence confirmed on 2026-10-29; installed tool compatibility not checked.",
+    "citation_number": 11,
+    "atomic_items": [
+      "Q1"
+    ],
+    "independence_group": "github.com"
+  },
+  {
+    "id": "hpr-arm-12",
+    "url": "https://sourceware.org/gdb/news/",
+    "title": "GDB18.1: дата релиза и Windows source paths",
+    "read_status": "read",
+    "topics": [
+      "Q1"
+    ],
+    "spec_sections": [
+      "3",
+      "6",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D10",
+      "D14"
+    ],
+    "critical_findings": [
+      "GDB18.1 was released on 2026-09-25; release notes describe Windows path and shadowing display changes."
+    ],
+    "version_scope": "Version publication confirmed; local build capabilities remain separate.",
+    "citation_number": 12,
+    "atomic_items": [
+      "Q1"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-arm-13",
+    "url": "https://www.qemu.org/download/",
+    "title": "QEMU11.1: опубликованные maintenance releases",
+    "read_status": "read",
+    "topics": [
+      "Q1"
+    ],
+    "spec_sections": [
+      "3",
+      "10"
+    ],
+    "acceptance_ids": [
+      "D09"
+    ],
+    "critical_findings": [
+      "QEMU download page lists version11.1.3 dated 2026-10-28."
+    ],
+    "version_scope": "Publication only; local emulator/model capability remains untested.",
+    "citation_number": 13,
+    "atomic_items": [
+      "Q1"
+    ],
+    "independence_group": "qemu.org"
+  },
+  {
+    "id": "hpr-arm-14",
+    "url": "https://kotlinlang.org/docs/releases.html",
+    "title": "Kotlin2.4: официальный release history",
+    "read_status": "read",
+    "topics": [
+      "Q1"
+    ],
+    "spec_sections": [
+      "3"
+    ],
+    "acceptance_ids": [],
+    "critical_findings": [
+      "Kotlin2.4 release line and 2.4.21 are documented official releases before the research date."
+    ],
+    "version_scope": "Official release history; actual project build and dependencies absent/unverified.",
+    "citation_number": 14,
+    "atomic_items": [
+      "Q1"
+    ],
+    "independence_group": "kotlinlang.org"
+  },
+  {
+    "id": "hpr-arm-15",
+    "url": "https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html",
+    "title": "GNU ld: VMA и LMA",
+    "read_status": "read",
+    "topics": [
+      "Q6"
+    ],
+    "spec_sections": [
+      "7",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "A linker section has distinct VMA and LMA and startup may copy initialized data between them."
+    ],
+    "version_scope": "GNU ld semantics; compare LLD deviations and actual project linker script.",
+    "citation_number": 15,
+    "atomic_items": [
+      "Q6"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-arm-16",
+    "url": "https://sourceware.org/binutils/docs/ld/Output-Section-Type.html",
+    "title": "GNU ld: NOLOAD не равно non-allocatable",
+    "read_status": "read",
+    "topics": [
+      "Q6"
+    ],
+    "spec_sections": [
+      "7",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D18"
+    ],
+    "critical_findings": [
+      "GNU ld distinguishes not-loadable NOLOAD sections from non-allocatable legacy section types."
+    ],
+    "version_scope": "Manual flags ELF-specific behavior as a possible future change; pin toolchain.",
+    "citation_number": 16,
+    "atomic_items": [
+      "Q6"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-arm-17",
+    "url": "https://llvm.org/docs/CommandGuide/llvm-readobj.html",
+    "title": "llvm-readobj: machine-readable ELF inspection",
+    "read_status": "read",
+    "topics": [
+      "Q6",
+      "Q9"
+    ],
+    "spec_sections": [
+      "7",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "llvm-readobj supports ELF JSON-style structural output and distinct unwind/ARM-attribute inspection."
+    ],
+    "version_scope": "Current command manual; JSON schema stability/version must be checked.",
+    "citation_number": 17,
+    "atomic_items": [
+      "Q6",
+      "Q9"
+    ],
+    "independence_group": "llvm.org"
+  },
+  {
+    "id": "hpr-arm-18",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/ARM/ARMAsmPrinter.cpp",
+    "title": "LLVM ARMAsmPrinter: Thumb function marking",
+    "read_status": "read",
+    "topics": [
+      "Q1",
+      "Q5",
+      "Q6"
+    ],
+    "spec_sections": [
+      "4",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D17"
+    ],
+    "critical_findings": [
+      "LLVM ARMAsmPrinter emits Thumb function marking as part of ordinary backend function-label generation."
+    ],
+    "version_scope": "Main source, not verified LLVM23.1 local output.",
+    "citation_number": 18,
+    "atomic_items": [
+      "Q1",
+      "Q5",
+      "Q6"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-arm-19",
+    "url": "https://llvm.org/docs/HowToReleaseLLVM.html",
+    "title": "LLVM release process: main не равен stable",
+    "read_status": "read",
+    "topics": [
+      "Q1"
+    ],
+    "spec_sections": [
+      "3",
+      "7"
+    ],
+    "acceptance_ids": [
+      "D18"
+    ],
+    "critical_findings": [
+      "LLVM distinguishes main development versions, release branches and final release tags."
+    ],
+    "version_scope": "Release procedure is a process description, not a guarantee of this target regression status.",
+    "citation_number": 19,
+    "atomic_items": [
+      "Q1"
+    ],
+    "independence_group": "llvm.org"
+  },
+  {
+    "id": "hpr-arm-20",
+    "url": "https://lists.llvm.org/pipermail/llvm-dev/2014-February/070119.html",
+    "title": "Историческое LLVM-обсуждение: unwind flags требуют version check",
+    "read_status": "read",
+    "topics": [
+      "Q1",
+      "Q5"
+    ],
+    "spec_sections": [
+      "3",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D18"
+    ],
+    "critical_findings": [
+      "Historical LLVM maintainers distinguished exception-language support from unwind-table generation and discussed changing ARM-specific controls."
+    ],
+    "version_scope": "Historical 2014 discussion; deliberately not normative for current LLVM.",
+    "citation_number": 20,
+    "atomic_items": [
+      "Q1",
+      "Q5"
+    ],
+    "independence_group": "lists.llvm.org"
+  },
+  {
+    "id": "hpr-arm-depth-01",
+    "url": "https://github.com/ARM-software/abi-aa/blob/2025Q4/aaelf32/aaelf32.rst",
+    "title": "AAELF32 2025Q4: stable temporal pin",
+    "read_status": "read",
+    "topics": [
+      "Q1",
+      "Q5",
+      "Q6"
+    ],
+    "spec_sections": [
+      "3",
+      "7",
+      "9",
+      "10"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "Use stable2025Q4 issue2026-01-23; main raw currently declares issue2026-11-03, later than client date."
+    ],
+    "version_scope": "2025Q4 stable tag; same family as hpr-arm-03, not independent consensus",
+    "citation_number": 21,
+    "atomic_items": [
+      "Q1",
+      "Q5",
+      "Q6"
+    ],
+    "independence_group": "github.com"
+  },
+  {
+    "id": "hpr-depth-runtime-01",
+    "url": "https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf",
+    "title": "ST PM0214: Cortex-M4 reset, MSP, PC и VTOR",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "Q7"
+    ],
+    "spec_sections": [
+      "3",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D02",
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "PC-only generic loader initialization does not establish the Cortex-M4 reset state"
+    ],
+    "version_scope": "PM0214 Rev10 March2020, pp19 and40; concrete board memory aliases not established",
+    "independence_group": "STMicroelectronics",
+    "citation_number": 22,
+    "atomic_items": [
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-gap-arm-01",
+    "url": "https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aadwarf32/aadwarf32.rst",
+    "title": "AADWARF32 2025Q4: датированный контракт debugger CFI",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D15"
+    ],
+    "critical_findings": [
+      "Release2025Q4 AADWARF32 retains the debugger .debug_frame obligation, caller-SP CFA definition and producer/consumer CIE rules."
+    ],
+    "gap": "CG-05",
+    "version_scope": "ABI2025Q4 issue2026-01-23",
+    "citation_number": 23,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-gap-arm-02",
+    "url": "https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/aapcs32/aapcs32.rst",
+    "title": "AAPCS32 2025Q4: stack и register preservation",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "3",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12"
+    ],
+    "critical_findings": [
+      "Release2025Q4 AAPCS32 defines public-interface SP alignment and callee-saved register obligations while frame-chain policy remains platform-specific."
+    ],
+    "gap": "CG-05",
+    "version_scope": "ABI2025Q4 issue2026-01-23",
+    "citation_number": 24,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-gap-arm-03",
+    "url": "https://raw.githubusercontent.com/ARM-software/abi-aa/2025Q4/ehabi32/ehabi32.rst",
+    "title": "EHABI32 2025Q4: purpose и runtime dependencies",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q5"
+    ],
+    "spec_sections": [
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D18"
+    ],
+    "critical_findings": [
+      "Release2025Q4 EHABI32 separates runtime exception propagation from debugger observation and retains CANTUNWIND/personality-dependency semantics."
+    ],
+    "gap": "CG-05",
+    "version_scope": "ABI2025Q4 issue2026-01-23",
+    "citation_number": 25,
+    "atomic_items": [
+      "Q5"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-gap-arm-04",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+    "title": "LLVM23.1 ARMException: точный source tag для Debug CFI",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3"
+    ],
+    "spec_sections": [
+      "4",
+      "9"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D12",
+      "D18"
+    ],
+    "critical_findings": [
+      "llvmorg23.1.0 ARMException separately emits Debug CFI and EHABI CantUnwind/personality behavior."
+    ],
+    "gap": "CG-01",
+    "version_scope": "llvmorg-23.1.0",
+    "citation_number": 26,
+    "atomic_items": [
+      "Q3"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-gap-arm-05",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/include/llvm-c/DebugInfo.h",
+    "title": "LLVM23.1 DebugInfo C API: Declare и DbgValue records",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3"
+    ],
+    "spec_sections": [
+      "4",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "llvmorg23.1.0 exposes C APIs for Declare/DbgValue record insertion with the new-debug-format precondition."
+    ],
+    "gap": "CG-01",
+    "version_scope": "llvmorg-23.1.0",
+    "citation_number": 27,
+    "atomic_items": [
+      "Q3"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-gap-arm-06",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/docs/SourceLevelDebugging.md",
+    "title": "LLVM23.1 SourceLevelDebugging: минимальный textual record contract",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3"
+    ],
+    "spec_sections": [
+      "4",
+      "8",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "llvmorg23.1.0 documents declare/value record syntax and prohibits mixing debug records with legacy intrinsics within one module."
+    ],
+    "gap": "CG-01",
+    "version_scope": "llvmorg-23.1.0",
+    "citation_number": 28,
+    "atomic_items": [
+      "Q3"
+    ],
+    "independence_group": "raw.githubusercontent.com"
+  },
+  {
+    "id": "hpr-gap-runtime-01",
+    "url": "https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+    "title": "RM0090 Rev17: F407 boot alias и MEMRMP",
+    "read_status": "relevant-sections-read-local-pdf",
+    "topics": [
+      "Q7"
+    ],
+    "spec_sections": [
+      "3",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D16",
+      "D17"
+    ],
+    "critical_findings": [
+      "F407 boot alias and software MEM_MODE remap are defined by RM0090 Rev17 pp69–70/289–290; setting PC alone does not recreate reset initialization."
+    ],
+    "gap": "CG-03",
+    "version_scope": "RM0090 Rev17 June2018; local SHA2566b0e1d3bd9dfd0af230f65195652909dda687d784facae3f5f3d592e2c130495",
+    "fetch_date": "2026-11-10",
+    "citation_number": 29,
+    "atomic_items": [
+      "Q7"
+    ],
+    "independence_group": "st.com"
+  },
+  {
+    "id": "hpr-gap-runtime-02",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/General-Query-Packets.html",
+    "title": "GDB qCRC: CRC32 заданного диапазона",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q6",
+      "Q7",
+      "Q9"
+    ],
+    "spec_sections": [
+      "7",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D17"
+    ],
+    "critical_findings": [
+      "qCRC compares CRC32 for a requested range, not byte capture or cryptographic attestation."
+    ],
+    "gap": "CG-04",
+    "version_scope": "current manual §E.5 qCRC",
+    "fetch_date": "2026-11-10",
+    "citation_number": 30,
+    "atomic_items": [
+      "Q6",
+      "Q7",
+      "Q9"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-gap-runtime-03",
+    "url": "https://gnu.googlesource.com/binutils-gdb/+/d01e823438c7dc264d6885fbbfeace4d8955dcb7/gdb/remote.c",
+    "title": "GDB remote.c: compare-sections LMA и CRC fallback",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q6",
+      "Q7",
+      "Q9"
+    ],
+    "spec_sections": [
+      "7",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D17"
+    ],
+    "critical_findings": [
+      "Pinned upstream source selects nonempty SEC_LOAD and optionally SEC_READONLY sections, verifies s->lma ranges and can use qCRC with simple_verify_memory fallback."
+    ],
+    "gap": "CG-04",
+    "version_scope": "commit d01e823438c7dc264d6885fbbfeace4d8955dcb7; blob7dc057c056884ad5f42242b66757b4d871f1de3d",
+    "fetch_date": "2026-11-10",
+    "citation_number": 31,
+    "atomic_items": [
+      "Q6",
+      "Q7",
+      "Q9"
+    ],
+    "independence_group": "gnu.googlesource.com"
+  },
+  {
+    "id": "hpr-llvm-01",
+    "url": "https://llvm.org/docs/SourceLevelDebugging.html",
+    "title": "Source Level Debugging with LLVM",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "4",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D04",
+      "D11",
+      "D15"
+    ],
+    "critical_findings": [
+      "Debug records и legacy debug intrinsics нельзя смешивать внутри одного LLVM module.",
+      "Физическое положение переменной меняется после backend transforms; frontend не назначает окончательные регистры."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 32,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-02",
+    "url": "https://llvm.org/docs/LangRef.html",
+    "title": "LLVM Language Reference — specialized debug metadata",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "5",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D10",
+      "D11",
+      "D14"
+    ],
+    "critical_findings": [
+      "DILocation обязан ссылаться на допустимый lexical block или subprogram scope.",
+      "DIBasicType задаёт размер и encoding примитивного исходного типа, включая boolean."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 33,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-03",
+    "url": "https://llvm.org/docs/RemoveDIsDebugInfo.html",
+    "title": "LLVM migration from intrinsics to debug records",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3"
+    ],
+    "spec_sections": [
+      "4",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "Debug records не являются обычными IR instructions; обход и вставка должны учитывать новый формат.",
+      "Текстовый IR и binding API требуют проверки against установленной версии LLVM."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 34,
+    "atomic_items": [
+      "Q3"
+    ]
+  },
+  {
+    "id": "hpr-llvm-04",
+    "url": "https://llvm.org/docs/AssignmentTracking.html",
+    "title": "LLVM Debug Info Assignment Tracking",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "Проход declare-to-assign не подразумевается при произвольном запуске opt.",
+      "DIAssignID связывает assignment record с store-like instruction и помогает отслеживанию locations."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 35,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-05",
+    "url": "https://llvm.org/docs/HowToUpdateDebugInfo.html",
+    "title": "How to Update Debug Info — pass author rules and debugify",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4",
+      "Q9"
+    ],
+    "spec_sections": [
+      "5",
+      "8",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D02",
+      "D10",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "Обычный check-debugify требует synthetic DI и пропускает модули с существующей debug info.",
+      "При отсутствии однозначного source origin debug location иногда необходимо намеренно удалить, а не выдумывать."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 36,
+    "atomic_items": [
+      "Q3",
+      "Q4",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-llvm-06",
+    "url": "https://llvm.org/docs/tutorial/MyFirstLanguageFrontend/LangImpl09.html",
+    "title": "Kaleidoscope chapter 9 — Adding Debug Information",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "4",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D04",
+      "D11",
+      "D14"
+    ],
+    "critical_findings": [
+      "Ранний debug profile без оптимизаций упрощает проверку source positions и values.",
+      "DIBuilder tutorial является механизмом примера, а не готовым ABI/layout контрактом языка «луч»."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 37,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-07",
+    "url": "https://llvm.org/docs/CommandGuide/llvm-dwarfdump.html",
+    "title": "llvm-dwarfdump — verify, source and variable coverage options",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q9"
+    ],
+    "spec_sections": [
+      "7",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D02",
+      "D10",
+      "D11",
+      "D18",
+      "D19"
+    ],
+    "critical_findings": [
+      "--verify проверяет структуру DWARF, связи DIE и диапазоны.",
+      "Проверка metadata structure сама по себе не является runtime-приёмкой GDB."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 38,
+    "atomic_items": [
+      "Q3",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-llvm-08",
+    "url": "https://llvm.org/docs/KeyInstructionsDebugInfo.html",
+    "title": "LLVM Key Instructions debug info",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q9"
+    ],
+    "spec_sections": [
+      "5",
+      "8",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D02",
+      "D05",
+      "D08"
+    ],
+    "critical_findings": [
+      "is_stmt отмечает рекомендуемые остановки и не эквивалентен любому наличию source location.",
+      "Key Instructions требует отдельных metadata fields и поддержки frontend; его нельзя считать включённым автоматически."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 39,
+    "atomic_items": [
+      "Q3",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-llvm-09",
+    "url": "https://llvm.org/docs/InstrRefDebugInfo.html",
+    "title": "LLVM Instruction Referencing for debug info",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D12",
+      "D15"
+    ],
+    "critical_findings": [
+      "Нельзя сохранять frontend-предположение о конечном аппаратном регистре после register allocation.",
+      "Если backend потерял достоверное location, корректнее сообщить недоступность, чем показывать старое значение."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 40,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-10",
+    "url": "https://clang.llvm.org/docs/UsersManual.html",
+    "title": "Clang Users Manual — controlling debug information",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3"
+    ],
+    "spec_sections": [
+      "7",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D02",
+      "D07",
+      "D11"
+    ],
+    "critical_findings": [
+      "Clang gline-tables-only поддерживает function/file/line stack traces без описаний locals и parameters.",
+      "Название LLVM emission mode не заменяет проверку фактических возможностей P0/P1."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 41,
+    "atomic_items": [
+      "Q3"
+    ]
+  },
+  {
+    "id": "hpr-llvm-11",
+    "url": "https://dwarfstd.org/doc/DWARF4.pdf",
+    "title": "DWARF Version 4 — object scopes and location lists",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q4"
+    ],
+    "spec_sections": [
+      "5",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D14",
+      "D15"
+    ],
+    "critical_findings": [
+      "DW_AT_start_scope допускает начало области объекта внутри lexical block.",
+      "Location lists описывают объект, чьё местоположение меняется во время жизни."
+    ],
+    "independence_group": "dwarf-committee",
+    "citation_number": 42,
+    "atomic_items": [
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-12",
+    "url": "https://dwarfstd.org/doc/DWARF5.pdf",
+    "title": "DWARF Version 5 — base types and language attributes",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "7",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15"
+    ],
+    "critical_findings": [
+      "DWARF base type encoding и storage size должны соответствовать реальному исходному типу.",
+      "DWARF5 format features нельзя требовать от выбранного DWARF4-профиля."
+    ],
+    "independence_group": "dwarf-committee",
+    "citation_number": 43,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-13",
+    "url": "https://llvm.org/doxygen/classllvm_1_1DIBuilder.html",
+    "title": "LLVM DIBuilder class API",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "4",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D14"
+    ],
+    "critical_findings": [
+      "DIBuilder.finalize достраивает отложенные debug descriptors.",
+      "createLexicalBlock принимает родительский scope, source file и coordinates."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 44,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-14",
+    "url": "https://llvm.org/doxygen/DebugInfoMetadata_8h_source.html",
+    "title": "LLVM DebugInfoMetadata.h — emission-kind model",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3"
+    ],
+    "spec_sections": [
+      "7",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D02",
+      "D11",
+      "D19"
+    ],
+    "critical_findings": [
+      "DICompileUnit различает несколько debug emission modes.",
+      "API current DebugInfoMetadata.h нельзя автоматически считать API проектной версии LLVM."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 45,
+    "atomic_items": [
+      "Q3"
+    ]
+  },
+  {
+    "id": "hpr-llvm-15",
+    "url": "https://llvm.org/doxygen/Verifier_8cpp_source.html",
+    "title": "LLVM IR verifier — debug-record and argument checks",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4",
+      "Q9"
+    ],
+    "spec_sections": [
+      "5",
+      "8",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "Verifier проверяет конфликтующие debug descriptors одного аргумента.",
+      "Отсутствие структурной ошибки не доказывает правильность source value на целевой машине."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 46,
+    "atomic_items": [
+      "Q3",
+      "Q4",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-llvm-16",
+    "url": "https://llvm.org/doxygen/group__LLVMCCoreDebugInfo.html",
+    "title": "LLVM C API — Debug Information",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "4",
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D15"
+    ],
+    "critical_findings": [
+      "Новые C API insertion functions имеют предусловие new debug format.",
+      "Bindings должны обеспечивать поддержанную версию debug record APIs либо использовать проверенный textual IR."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 47,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-llvm-17",
+    "url": "https://llvm.org/doxygen/Debugify_8cpp_source.html",
+    "title": "LLVM Debugify.cpp — synthetic and original preservation modes",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q9"
+    ],
+    "spec_sections": [
+      "5",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D10",
+      "D15",
+      "D19"
+    ],
+    "critical_findings": [
+      "Debugify имеет synthetic и original modes с разными целями проверки.",
+      "Debugify нельзя считать заменой пользовательским GDB expectations и source fixtures."
+    ],
+    "independence_group": "llvm-project",
+    "citation_number": 48,
+    "atomic_items": [
+      "Q3",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-llvm-18",
+    "url": "https://dwarfstd.org/languages.html",
+    "title": "DWARF Language Codes — registration and C99 value",
+    "read_status": "relevant-sections-read",
+    "topics": [
+      "Q3",
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D19"
+    ],
+    "critical_findings": [
+      "DWARF language codes являются реестром, новые значения можно запрашивать официально.",
+      "Наличие DW_LANG_C99 в реестре не доказывает полную C-совместимость собственного языка."
+    ],
+    "independence_group": "dwarf-committee",
+    "citation_number": 49,
+    "atomic_items": [
+      "Q3",
+      "Q4"
+    ]
+  },
+  {
+    "id": "hpr-process-01",
+    "url": "https://docs.python.org/3/library/subprocess.html",
+    "title": "Python subprocess lifecycle",
+    "read_status": "opened",
+    "topics": [
+      "Q8",
+      "Q9"
+    ],
+    "spec_sections": [
+      "10",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D19",
+      "D20"
+    ],
+    "critical_findings": [
+      "The high-level run API supports argv, captured streams and timeout handling; lower-level Popen requires explicit cleanup. Closing or timing out one subprocess is not a general guarantee about its descendants. Runner design needs bounded waits and ownership-aware teardown."
+    ],
+    "citation_number": 50,
+    "atomic_items": [
+      "Q8",
+      "Q9"
+    ],
+    "independence_group": "docs.python.org"
+  },
+  {
+    "id": "hpr-process-02",
+    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Process.html",
+    "title": "Java Process streams and wait",
+    "read_status": "opened",
+    "topics": [
+      "Q8",
+      "Q9"
+    ],
+    "spec_sections": [
+      "10",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D19",
+      "D20"
+    ],
+    "critical_findings": [
+      "JVM Process streams can deadlock when input/output is not drained promptly. Losing the Process object does not terminate the child. A Kotlin/JVM runner needs concurrent stream readers, deadlines and explicit shutdown of its own processes."
+    ],
+    "citation_number": 51,
+    "atomic_items": [
+      "Q8",
+      "Q9"
+    ],
+    "independence_group": "docs.oracle.com"
+  },
+  {
+    "id": "hpr-process-03",
+    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ProcessHandle.html",
+    "title": "Java ProcessHandle identity and descendants",
+    "read_status": "opened",
+    "topics": [
+      "Q8",
+      "Q9"
+    ],
+    "spec_sections": [
+      "10",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D19",
+      "D20"
+    ],
+    "critical_findings": [
+      "Process descendants and liveness are snapshots; PID values can be reused and the underlying state changes asynchronously. Cleanup must track ownership and handles, rather than kill every process with a matching executable name."
+    ],
+    "citation_number": 52,
+    "atomic_items": [
+      "Q8",
+      "Q9"
+    ],
+    "independence_group": "docs.oracle.com"
+  },
+  {
+    "id": "hpr-root-01",
+    "url": "https://www.antlr.org/api/Java/org/antlr/v4/runtime/CodePointCharStream.html",
+    "title": "ANTLR CodePointCharStream",
+    "read_status": "opened",
+    "topics": [
+      "Q2"
+    ],
+    "spec_sections": [
+      "5"
+    ],
+    "acceptance_ids": [
+      "D10"
+    ],
+    "critical_findings": [
+      "Input is a series of Unicode code points rather than UTF-16 units; stream offsets therefore cannot be copied into UTF-8 byte spans. Build a mapping using the actual stream implementation."
+    ],
+    "citation_number": 53,
+    "atomic_items": [
+      "Q2"
+    ],
+    "independence_group": "antlr.org"
+  },
+  {
+    "id": "hpr-root-02",
+    "url": "https://www.antlr.org/api/Java/org/antlr/v4/runtime/Token.html",
+    "title": "ANTLR Token API",
+    "read_status": "opened",
+    "topics": [
+      "Q2"
+    ],
+    "spec_sections": [
+      "5"
+    ],
+    "acceptance_ids": [
+      "D10"
+    ],
+    "critical_findings": [
+      "Token start/stop are character-stream indices, the stop denotes the last character, and optional indices may be -1. Half-open spans need conversion and explicit handling of synthetic/EOF tokens."
+    ],
+    "citation_number": 54,
+    "atomic_items": [
+      "Q2"
+    ],
+    "independence_group": "antlr.org"
+  },
+  {
+    "id": "hpr-root-03",
+    "url": "https://www.antlr.org/api/Java/org/antlr/v4/runtime/CharStreams.html",
+    "title": "ANTLR CharStreams constructors",
+    "read_status": "opened",
+    "topics": [
+      "Q2"
+    ],
+    "spec_sections": [
+      "5"
+    ],
+    "acceptance_ids": [
+      "D10"
+    ],
+    "critical_findings": [
+      "The modern stream constructors support non-BMP Unicode and explicit decoding error handling. Select one decoding/stream policy and retain immutable original bytes; do not mix legacy and code-point index conventions."
+    ],
+    "citation_number": 55,
+    "atomic_items": [
+      "Q2"
+    ],
+    "independence_group": "antlr.org"
+  },
+  {
+    "id": "hpr-root-04",
+    "url": "https://kotlinlang.org/docs/characters.html",
+    "title": "Kotlin characters and Unicode",
+    "read_status": "opened",
+    "topics": [
+      "Q2"
+    ],
+    "spec_sections": [
+      "5"
+    ],
+    "acceptance_ids": [
+      "D10"
+    ],
+    "critical_findings": [
+      "Kotlin Char is a UTF-16 code unit; a supplementary Unicode character occupies two Char values. A code-point offset can therefore differ from Kotlin String indexing and encoded UTF-8 byte offsets."
+    ],
+    "citation_number": 56,
+    "atomic_items": [
+      "Q2"
+    ],
+    "independence_group": "kotlinlang.org"
+  },
+  {
+    "id": "hpr-root-05",
+    "url": "https://kotlinlang.org/docs/strings.html",
+    "title": "Kotlin immutable strings and newline transformations",
+    "read_status": "opened",
+    "topics": [
+      "Q2"
+    ],
+    "spec_sections": [
+      "5"
+    ],
+    "acceptance_ids": [
+      "D10"
+    ],
+    "critical_findings": [
+      "String contents are immutable, while trimIndent/trimMargin create a transformed string and normalize its newline separators. Compiler source loading must avoid applying such transformations after source offsets have been calculated."
+    ],
+    "citation_number": 57,
+    "atomic_items": [
+      "Q2"
+    ],
+    "independence_group": "kotlinlang.org"
+  },
+  {
+    "id": "hpr-root-06",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Source-Path.html",
+    "title": "GDB source search and substitution",
+    "read_status": "opened",
+    "topics": [
+      "Q2"
+    ],
+    "spec_sections": [
+      "6"
+    ],
+    "acceptance_ids": [
+      "D10"
+    ],
+    "critical_findings": [
+      "GDB searches recorded paths and configured source directories; substitution rewrites recorded directory prefixes. This locates sources but does not attest that their contents match compilation. Preserve full logical paths and test moved trees."
+    ],
+    "citation_number": 58,
+    "atomic_items": [
+      "Q2"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-root-07",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Unsupported-Languages.html",
+    "title": "GDB unsupported languages",
+    "read_status": "opened",
+    "topics": [
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D14"
+    ],
+    "critical_findings": [
+      "GDB offers minimal for unsupported source languages. This provides limited debugger expression facilities, not the language's own semantics. A new DWARF tag or source suffix does not create a Luch expression parser."
+    ],
+    "citation_number": 59,
+    "atomic_items": [
+      "Q4"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-root-08",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Supported-Languages.html",
+    "title": "GDB supported languages",
+    "read_status": "opened",
+    "topics": [
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11"
+    ],
+    "critical_findings": [
+      "The documented language list does not include Luch. The source-debugging compatibility profile must promise only tested scalar names/types and explicitly describe the expression syntax actually accepted by GDB."
+    ],
+    "citation_number": 60,
+    "atomic_items": [
+      "Q4"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-root-09",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Manually.html",
+    "title": "GDB working language selection",
+    "read_status": "opened",
+    "topics": [
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11"
+    ],
+    "critical_findings": [
+      "Selecting a working language manually prevents automatic per-frame selection. The same expression text can have different meaning in different languages; setting C is a compatibility decision with documented limits, not a semantic translation."
+    ],
+    "citation_number": 61,
+    "atomic_items": [
+      "Q4"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-root-10",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Symbols.html",
+    "title": "GDB symbol and scope inspection",
+    "read_status": "opened",
+    "topics": [
+      "Q4"
+    ],
+    "spec_sections": [
+      "8",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D11",
+      "D14"
+    ],
+    "critical_findings": [
+      "GDB can inspect variable types, symbol locations and lexical scopes; file-qualified names may require quoting. Test these facilities alongside values so a same-named global cannot accidentally satisfy an assertion about a local."
+    ],
+    "citation_number": 62,
+    "atomic_items": [
+      "Q4"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-root-11",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Automatically.html",
+    "title": "GDB automatic language inference",
+    "read_status": "opened",
+    "topics": [
+      "Q4"
+    ],
+    "spec_sections": [
+      "8"
+    ],
+    "acceptance_ids": [
+      "D11"
+    ],
+    "critical_findings": [
+      "Automatic mode normally selects the language recorded for the current frame, while unknown file/frame situations can retain a previous language with a warning. Tests must inspect the actual selected language instead of inferring it from the .luch suffix."
+    ],
+    "citation_number": 63,
+    "atomic_items": [
+      "Q4"
+    ],
+    "independence_group": "sourceware.org"
+  },
+  {
+    "id": "hpr-runtime-01",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Output-Syntax.html",
+    "title": "GDB/MI Output Syntax",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "MI",
+      "state",
+      "parsing"
+    ],
+    "spec_sections": [
+      "11"
+    ],
+    "acceptance_ids": [
+      "D19",
+      "D20"
+    ],
+    "critical_findings": [
+      "Async MI events generally omit command tokens and should be treated as target state changes."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 64,
+    "atomic_items": [
+      "Q8"
+    ]
+  },
+  {
+    "id": "hpr-runtime-02",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Result-Records.html",
+    "title": "GDB/MI Result Records",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "MI",
+      "state"
+    ],
+    "spec_sections": [
+      "11"
+    ],
+    "acceptance_ids": [
+      "D03",
+      "D19"
+    ],
+    "critical_findings": [
+      "The result record ^running is equivalent to ^done; it is not a stop notification."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 65,
+    "atomic_items": [
+      "Q8"
+    ]
+  },
+  {
+    "id": "hpr-runtime-03",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Async-Records.html",
+    "title": "GDB/MI Async Records",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "MI",
+      "stop-reason",
+      "threads"
+    ],
+    "spec_sections": [
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D02",
+      "D06",
+      "D19"
+    ],
+    "critical_findings": [
+      "GDB may emit several *running notifications for one execution command."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 66,
+    "atomic_items": [
+      "Q8",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-04",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Program-Execution.html",
+    "title": "GDB/MI Program Execution",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "MI",
+      "execution",
+      "finish"
+    ],
+    "spec_sections": [
+      "9",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D03",
+      "D04",
+      "D05",
+      "D06",
+      "D09"
+    ],
+    "critical_findings": [
+      "-exec-return changes the current function context without executing the inferior."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 67,
+    "atomic_items": [
+      "Q5",
+      "Q8",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-05",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Input-Syntax.html",
+    "title": "GDB/MI Input Syntax",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "MI",
+      "parsing",
+      "quoting"
+    ],
+    "spec_sections": [
+      "10",
+      "11"
+    ],
+    "acceptance_ids": [
+      "D10",
+      "D19"
+    ],
+    "critical_findings": [
+      "MI command tokens are sequences of digits."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 68,
+    "atomic_items": [
+      "Q7",
+      "Q8"
+    ]
+  },
+  {
+    "id": "hpr-runtime-06",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Events-In-Python.html",
+    "title": "GDB Events in Python",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "Python",
+      "events",
+      "stop-reason"
+    ],
+    "spec_sections": [
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D02",
+      "D06",
+      "D19"
+    ],
+    "critical_findings": [
+      "Python StopEvent.details uses the same keys and values as the corresponding MI output."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 69,
+    "atomic_items": [
+      "Q8",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-07",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Frames-In-Python.html",
+    "title": "GDB Frames in Python",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "Python",
+      "frames",
+      "variables"
+    ],
+    "spec_sections": [
+      "8",
+      "9",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D07",
+      "D11",
+      "D12",
+      "D15"
+    ],
+    "critical_findings": [
+      "A GDB Python Frame object is valid only while its corresponding inferior frame exists."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 70,
+    "atomic_items": [
+      "Q5",
+      "Q8",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-08",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Continuing-and-Stepping.html",
+    "title": "GDB Continuing and Stepping",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "stepping",
+      "finish",
+      "execution"
+    ],
+    "spec_sections": [
+      "5",
+      "9",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D03",
+      "D04",
+      "D05",
+      "D06",
+      "D08",
+      "D09"
+    ],
+    "critical_findings": [
+      "GDB stepi executes one machine instruction and then stops."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 71,
+    "atomic_items": [
+      "Q5",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-09",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Breaks.html",
+    "title": "GDB Setting Breakpoints",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "breakpoints",
+      "limits",
+      "memory-map"
+    ],
+    "spec_sections": [
+      "10",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D02",
+      "D05",
+      "D06",
+      "D19"
+    ],
+    "critical_findings": [
+      "Hardware breakpoints have finite target resources."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 72,
+    "atomic_items": [
+      "Q7",
+      "Q8",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-10",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Files.html",
+    "title": "GDB Commands to Specify Files",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "ELF",
+      "symbols",
+      "artifacts"
+    ],
+    "spec_sections": [
+      "7",
+      "10"
+    ],
+    "acceptance_ids": [
+      "D17",
+      "D19"
+    ],
+    "critical_findings": [
+      "The symbol-file command reads symbol table information from the host file."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 73,
+    "atomic_items": [
+      "Q6",
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-runtime-11",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Auto_002dloading-safe-path.html",
+    "title": "GDB Auto-loading Safe Path",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "startup",
+      "security",
+      "reproducibility"
+    ],
+    "spec_sections": [
+      "10"
+    ],
+    "acceptance_ids": [
+      "D19",
+      "D20"
+    ],
+    "critical_findings": [
+      "GDB safe-path controls trusted directories for automatically loaded scripts."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 74,
+    "atomic_items": [
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-runtime-12",
+    "url": "https://openocd.org/doc/html/GDB-and-OpenOCD.html",
+    "title": "OpenOCD GDB Integration",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "OpenOCD",
+      "launch",
+      "limits"
+    ],
+    "spec_sections": [
+      "3",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D16",
+      "D17"
+    ],
+    "critical_findings": [
+      "The GDB build must know the CPU target used with OpenOCD."
+    ],
+    "independence_group": "openocd",
+    "citation_number": 75,
+    "atomic_items": [
+      "Q1",
+      "Q7",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-13",
+    "url": "https://openocd.org/doc/html/CPU-Configuration.html",
+    "title": "OpenOCD Target Events",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "OpenOCD",
+      "attach",
+      "reset"
+    ],
+    "spec_sections": [
+      "10",
+      "11"
+    ],
+    "acceptance_ids": [
+      "D16",
+      "D19"
+    ],
+    "critical_findings": [
+      "OpenOCD gdb-attach target event fires when GDB connects."
+    ],
+    "independence_group": "openocd",
+    "citation_number": 76,
+    "atomic_items": [
+      "Q7",
+      "Q8"
+    ]
+  },
+  {
+    "id": "hpr-runtime-14",
+    "url": "https://openocd.org/doc-release/html/Server-Configuration.html",
+    "title": "OpenOCD Server Configuration",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "OpenOCD",
+      "memory-map",
+      "ports"
+    ],
+    "spec_sections": [
+      "10"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D16",
+      "D19"
+    ],
+    "critical_findings": [
+      "The OpenOCD release manual says GDB memory-map support is enabled by default."
+    ],
+    "independence_group": "openocd",
+    "citation_number": 77,
+    "atomic_items": [
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-runtime-15",
+    "url": "https://openocd.org/doc/html/Reset-Configuration.html",
+    "title": "OpenOCD Reset Configuration",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "OpenOCD",
+      "reset",
+      "board"
+    ],
+    "spec_sections": [
+      "3",
+      "10"
+    ],
+    "acceptance_ids": [
+      "D16",
+      "D19"
+    ],
+    "critical_findings": [
+      "Reset configuration may differ for each system configuration."
+    ],
+    "independence_group": "openocd",
+    "citation_number": 78,
+    "atomic_items": [
+      "Q1",
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-runtime-16",
+    "url": "https://www.qemu.org/docs/master/system/gdb.html",
+    "title": "QEMU GDB Usage",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "QEMU",
+      "gdbstub",
+      "startup"
+    ],
+    "spec_sections": [
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D02",
+      "D19"
+    ],
+    "critical_findings": [
+      "QEMU -S prevents guest execution until resumed through GDB."
+    ],
+    "independence_group": "qemu",
+    "citation_number": 79,
+    "atomic_items": [
+      "Q7",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-17",
+    "url": "https://www.qemu.org/docs/master/system/generic-loader.html",
+    "title": "QEMU Generic Loader",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "QEMU",
+      "loader",
+      "PC"
+    ],
+    "spec_sections": [
+      "7",
+      "10"
+    ],
+    "acceptance_ids": [
+      "D17",
+      "D18"
+    ],
+    "critical_findings": [
+      "Without cpu-num, QEMU generic file loading does not set a CPU PC."
+    ],
+    "independence_group": "qemu",
+    "citation_number": 80,
+    "atomic_items": [
+      "Q6",
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-runtime-18",
+    "url": "https://www.qemu.org/docs/master/system/arm/stm32.html",
+    "title": "QEMU STM32 Machines",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "QEMU",
+      "STM32",
+      "peripherals"
+    ],
+    "spec_sections": [
+      "3",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D18",
+      "D19"
+    ],
+    "critical_findings": [
+      "QEMU netduinoplus2 models STM32F405RGT6."
+    ],
+    "independence_group": "qemu",
+    "citation_number": 81,
+    "atomic_items": [
+      "Q1",
+      "Q7",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-19",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Connecting.html",
+    "title": "GDB Connecting to Remote Targets",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "remote",
+      "attach",
+      "symbols"
+    ],
+    "spec_sections": [
+      "10"
+    ],
+    "acceptance_ids": [
+      "D16",
+      "D17",
+      "D19"
+    ],
+    "critical_findings": [
+      "GDB target remote does not support the run command."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 82,
+    "atomic_items": [
+      "Q7"
+    ]
+  },
+  {
+    "id": "hpr-runtime-20",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html",
+    "title": "GDB Examining Memory and Comparing Sections",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "identity",
+      "readback",
+      "memory"
+    ],
+    "spec_sections": [
+      "7",
+      "10",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D17"
+    ],
+    "critical_findings": [
+      "GDB compare-sections -r compares all loadable read-only sections with target memory."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 83,
+    "atomic_items": [
+      "Q6",
+      "Q7",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-21",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Breakpoints-In-Python.html",
+    "title": "GDB Breakpoints in Python",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "Python",
+      "breakpoints",
+      "fixtures"
+    ],
+    "spec_sections": [
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D01",
+      "D02",
+      "D19"
+    ],
+    "critical_findings": [
+      "A GDB Python temporary breakpoint is deleted after being hit."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 84,
+    "atomic_items": [
+      "Q8",
+      "Q9"
+    ]
+  },
+  {
+    "id": "hpr-runtime-22",
+    "url": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Asynchronous-and-non_002dstop-modes.html",
+    "title": "GDB MI Asynchronous and Non-stop Modes",
+    "read_status": "opened-relevant-sections",
+    "topics": [
+      "MI",
+      "async",
+      "target-features"
+    ],
+    "spec_sections": [
+      "10",
+      "11",
+      "13"
+    ],
+    "acceptance_ids": [
+      "D03",
+      "D19",
+      "D20"
+    ],
+    "critical_findings": [
+      "MI asynchronous preference should be selected before running or attaching."
+    ],
+    "independence_group": "gdb",
+    "citation_number": 85,
+    "atomic_items": [
+      "Q7",
+      "Q8",
+      "Q9"
+    ]
+  }
+]

@@ -1,0 +1,126 @@
+{
+  "analyst": "b",
+  "vault_tag": "luch-gdb-integration-b64a7f",
+  "basis": "Independent reading of the 74-page registry, coverage/contradiction artifacts, selected ARM/LLVM/GDB/source cards and local capability/Clang/coordinate results. No new source fetching or target execution.",
+  "inference_depth_recommendation": "standard",
+  "loci": [
+    {
+      "name": "What is the smallest version-pinned LLVM contract that makes scalar P1 values and shadowing truthful?",
+      "one_line": "Resolve emitter/API choices against the actual parser and require declaration/scope identity, rather than assuming current documentation or stable slots alone guarantees correct values.",
+      "flavor": "dialectical",
+      "importance": 10,
+      "uncertainty": 7,
+      "disagreement": 3,
+      "decision_impact": 10,
+      "composite_score": 30,
+      "source_budget": 10,
+      "corpus_evidence": ["hpr-llvm-01", "hpr-llvm-04", "hpr-llvm-12", "hpr-root-07", "hpr-root-10", "research/experiments/gdb/clang-arm-result.json"],
+      "opposing_positions": [
+        "Current LLVM examples plus stable O0 stack slots appear sufficient to implement full mode.",
+        "Current documentation contains divergent debug-record details; slots do not establish correct source scopes, language semantics or actual parser compatibility."
+      ],
+      "rationale": "The depth question is not another catalog of DI nodes. It must decide whether assignment tracking is needed for initial O0, how line/full flags and emission kinds are validated, how same-block shadowing begins after its initializer, and what exactly C-compatible scalar debugging promises. Local Clang22 observations are control evidence only; no Luch compiler or intended LLVM23 parser has been tested.",
+      "desired_resolution": "Commit to a minimal declare/value-based O0 contract, executable parser/verifier probes for the selected version, separate DeclarationIds and PC-scoped name lookup, and a narrow tested language compatibility profile. State which features remain contingent on the actual compiler.",
+      "spec_sections": [3, 5, 7, 8, 13],
+      "acceptance_ids": ["D10", "D11", "D12", "D14", "D15", "D19"]
+    },
+    {
+      "name": "How must acceptance distinguish absent capabilities from a successful command or successful artifact probe?",
+      "one_line": "Turn G0 into a capability and evidence gate so a zero exit status or Clang control cannot masquerade as ARM GDB or Luch integration success.",
+      "flavor": "dialectical",
+      "importance": 10,
+      "uncertainty": 5,
+      "disagreement": 2,
+      "decision_impact": 10,
+      "composite_score": 27,
+      "source_budget": 7,
+      "corpus_evidence": ["hpr-arm-08", "hpr-runtime-12", "hpr-runtime-19", "research/experiments/gdb/tool-capabilities-result.json", "research/experiments/gdb/clang-arm-result.json", "research/experiments/gdb/source-coordinates-result.json"],
+      "opposing_positions": [
+        "Tool discovery, zero command exit status and structurally valid object data are sufficient signs of readiness.",
+        "The local native GDB rejects set architecture arm despite a final batch exit status of zero; existing probes do not link the final ELF or execute the language."
+      ],
+      "rationale": "This is the largest cross-cutting false-PASS risk. More authoritative documentation cannot provide a missing compiler/probe. The research should specify required observable postconditions and report categories, not keep fetching versions until the uncertainty appears solved.",
+      "desired_resolution": "Separate reference-model PASS, Clang object-control PASS, final-ELF validation, offline ARM GDB resolution, QEMU execution and hardware acceptance. Require architecture/result assertions and expected failure tests; mark unavailable stages NOT TESTED or G0 pending.",
+      "spec_sections": [1, 2, 3, 11, 13, 15],
+      "acceptance_ids": ["D01", "D09", "D18", "D19", "D20"]
+    },
+    {
+      "name": "Can debugger CFI be made mandatory without importing runtime exception unwinding?",
+      "one_line": "Use the normative AADWARF32 requirement and Clang control to choose host .debug_frame, while proving final linkage introduces no personality dependencies.",
+      "flavor": "technical",
+      "importance": 10,
+      "uncertainty": 5,
+      "disagreement": 2,
+      "decision_impact": 10,
+      "composite_score": 27,
+      "source_budget": 7,
+      "corpus_evidence": ["hpr-arm-01", "hpr-arm-02", "hpr-arm-04", "hpr-arm-08", "hpr-arm-10", "research/experiments/gdb/clang-arm-result.json"],
+      "opposing_positions": [
+        "Any existing unwind mechanism, including .ARM.exidx, can be accepted if a simple backtrace works.",
+        "AADWARF32 requires debugger .debug_frame; CANTUNWIND is not a recipe, and runtime unwind flags can add personality dependencies."
+      ],
+      "rationale": "Normative and control evidence already favor a position, but the spec still permits an overly broad fallback. Depth should resolve this into a final-ELF contract, distinguish backend CFI generation from final linker retention, and define boundary tests for prologues, multiple returns and caller values.",
+      "desired_resolution": "Require .debug_frame for this Arm profile unless a separately justified target-ABI exception is documented. Verify nonallocated sections, CFA/saved-register rules and undefined-symbol/link dependencies on final ELF. Do not generalize Clang22 flags to the missing Luch backend.",
+      "spec_sections": [3, 7, 9, 13],
+      "acceptance_ids": ["D05", "D06", "D07", "D12", "D18"]
+    },
+    {
+      "name": "What makes a displayed stop and variable value belong to the selected build rather than stale session state?",
+      "one_line": "Join source hashes, target readonly identity, software-breakpoint lifetime and MI execution epochs into one falsifiable trust chain.",
+      "flavor": "synthesis",
+      "importance": 9,
+      "uncertainty": 6,
+      "disagreement": 2,
+      "decision_impact": 10,
+      "composite_score": 27,
+      "source_budget": 8,
+      "corpus_evidence": ["hpr-runtime-01", "hpr-runtime-03", "hpr-runtime-07", "hpr-runtime-09", "hpr-runtime-20", "hpr-runtime-21", "hpr-root-10"],
+      "opposing_positions": [
+        "A host manifest and an expected breakpoint notification establish a trustworthy source debugging context.",
+        "Host hashes do not identify target memory; async stops are generally tokenless; frames and temporary breakpoints can become invalid, and code may be patched by software breakpoints."
+      ],
+      "rationale": "These are often specified independently, allowing each test to pass against a different build or stale context. Depth should define ordering of validation, breakpoint insertion and execution, and the state invalidations required before assertions about variables.",
+      "desired_resolution": "Require artifact/source identity before installing mutable software breakpoints, target readback of immutable ranges where available, explicit unverified identity otherwise, and session/inferior/thread/execution-generation state for stop assertions. Reacquire frames and variables after resume/frame selection; never demand command tokens on every async stop.",
+      "spec_sections": [6, 7, 10, 11, 13],
+      "acceptance_ids": ["D02", "D10", "D11", "D12", "D16", "D17", "D19", "D20"]
+    },
+    {
+      "name": "Which startup invariant permits source-level stops across physical flash, RAM and QEMU without pretending they share reset semantics?",
+      "one_line": "Resolve the old -S claim by designing a profile-specific startup test, not by adopting fixed delays or a universal loader recipe.",
+      "flavor": "technical",
+      "importance": 9,
+      "uncertainty": 6,
+      "disagreement": 2,
+      "decision_impact": 9,
+      "composite_score": 26,
+      "source_budget": 6,
+      "corpus_evidence": ["hpr-arm-03", "hpr-runtime-12", "hpr-runtime-13", "hpr-runtime-15", "hpr-runtime-16", "hpr-runtime-17", "hpr-runtime-18", "hpr-runtime-22", "research/inputs/gdb/second-steps/knowledge-base/itmo-clab-contract.md"],
+      "opposing_positions": [
+        "The old probe's double raw loader and no--S sequence can be reused as the general QEMU/RAM debug launch.",
+        "QEMU supports -S; generic loading and PC initialization do not establish Cortex-M SP/VTOR/reset semantics, and the local failure may belong to async orchestration."
+      ],
+      "rationale": "The corpus resolves the broad documentation claim but not the local hardware/runner behavior. The useful depth result is a testable boot-state contract and a sequence that refuses incompatible image/target profiles, not an untested replacement script.",
+      "desired_resolution": "Specify expected ELF-derived ranges and initial SP/PC/VTOR/startup path for each profile; assert stopped-start and actual breakpoint arrival with deadlines. Keep physical attach free of programming/reset and cLab as a separate completion/trace path. Mark unexecuted startup probes as NOT TESTED.",
+      "spec_sections": [3, 7, 10, 11, 13],
+      "acceptance_ids": ["D01", "D02", "D03", "D16", "D17", "D18", "D19"]
+    }
+  ],
+  "skip_loci": [
+    {
+      "name": "Further generic explanations of GDB commands and standard integer DWARF encodings",
+      "reason": "Primary coverage is already adequate; additional broad pages do not resolve missing compiler implementation or target compatibility. Use existing cards as settled mechanism with version caveats."
+    },
+    {
+      "name": "UTF-8/code-point/UTF-16 conversion as a contested theory",
+      "reason": "ANTLR/Kotlin documentation and the reference model agree on the mismatch. Preserve the mandatory actual-frontend tests; no need for a separate depth investigator or more generic Unicode sources. The Python model is not proof of ANTLR execution."
+    },
+    {
+      "name": "Complete optimized debugging, aggregates, ISR/RTOS unwinding and a new GDB language parser",
+      "reason": "Explicitly beyond initial P0/P1. Their complexities should be recorded as extension boundaries rather than expanding the present spec."
+    },
+    {
+      "name": "More searching to prove cLab GDB availability or missing local tools",
+      "reason": "No confirmed endpoint or installed target toolchain is available. Research cannot substitute for access or installation; keep these empirical prerequisites explicit instead of inferring absence or inventing success."
+    }
+  ]
+}

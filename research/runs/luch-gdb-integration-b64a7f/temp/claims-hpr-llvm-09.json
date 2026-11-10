@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "Нельзя сохранять frontend-предположение о конечном аппаратном регистре после register allocation.",
+    "quoted_support": "the variable location is safely dropped",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "Если backend потерял достоверное location, корректнее сообщить недоступность, чем показывать старое значение.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

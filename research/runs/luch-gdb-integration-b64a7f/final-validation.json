@@ -1,0 +1,19 @@
+{
+  "sources": 85,
+  "markdown_files_checked": 100,
+  "original_input_hashes_checked": 8,
+  "preserved_pdf_sha256": "6b0e1d3bd9dfd0af230f65195652909dda687d784facae3f5f3d592e2c130495",
+  "json_files_checked": 140,
+  "report": {
+    "words": 3197,
+    "body_chars": 28633,
+    "body_citations": 61,
+    "citation_density_per_1000_chars": 2.13,
+    "sha256": "47ae11e728eefab25981084d94c971ca33fe4efb62c1c90d1f75826a8f4cc233"
+  },
+  "errors": [],
+  "branch": "specs/gdb-integration",
+  "main_base": "7159d192c4d4b54629eea8a2e118686bb305eaae",
+  "human_docs_tracked_diff": [],
+  "ship_gate_passed": true
+}

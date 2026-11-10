@@ -8,3 +8,6 @@ prompts/*.md -text -whitespace
 
 # Compiler/readelf output is retained verbatim, including table padding.
 research/experiments/gdb/artifacts/** -text -whitespace
+
+# Keep the final audit report identical to its recorded SHA-256.
+research/notes/final_report_luch-gdb-integration-b64a7f.md -text whitespace=cr-at-eol

@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "A GDB Python Frame object is valid only while its corresponding inferior frame exists.",
+    "quoted_support": "only valid while its corresponding frame exists",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "Python",
+    "stance": "supports"
+  }
+]

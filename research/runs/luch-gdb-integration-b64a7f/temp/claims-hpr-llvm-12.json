@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "DWARF base type encoding и storage size должны соответствовать реальному исходному типу.",
+    "quoted_support": "A base type entry has a DW_AT_encoding attribute",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  },
+  {
+    "claim": "DWARF5 format features нельзя требовать от выбранного DWARF4-профиля.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q3",
+    "stance": "supports"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "llvmorg23.1.0 documents declare/value record syntax and prohibits mixing debug records with legacy intrinsics within one module.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_official_documentation",
+    "stance_target": "CG-01",
+    "stance": "supports",
+    "scope_conditions": "Documentary contract only; no LLVM23 parser/binding/target execution tested"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "verdict": "partially-supported",
+    "severity": "major",
+    "sentence": "Native DIBuilder удобен при уже имеющемся binding; проверенный текстовый IR тоже подходит. [44](https://llvm.org/doxygen/classllvm_1_1DIBuilder.html) JNI — интерфейс JVM с native-кодом; новый слой ради повторения tutorial не является условием отладки.",
+    "cited_note_id": "hpr-llvm-13",
+    "correct_note_id": "hpr-gap-arm-06",
+    "evidence": "The DIBuilder card establishes native descriptor construction and rejects imposing JNI; it does not document the textual IR serialization alternative. The pinned SourceLevelDebugging card documents the textual declare/value contract.",
+    "suggested_fix": "Keep [44] next to the DIBuilder API statement; present the choice as the project recommendation and attach [28] to the textual-IR alternative. Keep the JNI definition separate from an assertion allegedly documented by DIBuilder."
+  },
+  {
+    "verdict": "wrong-source",
+    "severity": "critical",
+    "sentence": "Condition, call, assignment и return должны давать объяснимые checkpoints. Служебные startup/runtime инструкции не получают случайную соседнюю строку ради непустой metadata. [33](https://llvm.org/docs/LangRef.html)",
+    "cited_note_id": "hpr-llvm-02",
+    "correct_note_id": "hpr-llvm-05",
+    "evidence": "LangRef card hpr-llvm-02 supports the preceding DILocation scope requirement, not the extracted statement about honest checkpoints and avoiding invented locations. hpr-llvm-05 expressly covers intentional dropping/remapping and the error of copying an unrelated last location.",
+    "suggested_fix": "Move [33] immediately after the DILocation/scope sentence; label checkpoint/artificial-location policy as the project choice and bind its no-invented-origin rationale to existing [36], without removing the mandatory-scope evidence or regenerating the paragraph."
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "data": {
+    "ranked": 88,
+    "top": [
+      {
+        "id": "hpr-runtime-17",
+        "title": "QEMU Generic Loader",
+        "centrality": 1.0
+      },
+      {
+        "id": "hpr-depth-runtime-01",
+        "title": "ST PM0214: Cortex-M4 reset, MSP, PC и VTOR",
+        "centrality": 0.7191
+      },
+      {
+        "id": "hpr-arm-01",
+        "title": "AAPCS32: стек и сохраняемые регистры",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-02",
+        "title": "AADWARF32: host unwind и Canonical Frame Address",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-03",
+        "title": "AAELF32: Thumb symbols и адреса функций",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-04",
+        "title": "EHABI32: CANTUNWIND и personality dependencies",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-05",
+        "title": "llvm-objcopy: raw binary сохраняет образ, а не символы",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-06",
+        "title": "LLD linker scripts: NOLOAD и SHF_ALLOC",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-07",
+        "title": "GNU as CFI: выбор .debug_frame или .eh_frame",
+        "centrality": 0.3887
+      },
+      {
+        "id": "hpr-arm-08",
+        "title": "GNU readelf: frames, decodedline и ARM unwind",
+        "centrality": 0.3887
+      }
+    ]
+  },
+  "count": 88,
+  "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+  "timestamp": "2026-11-10T16:40:32.757713+00:00"
+}

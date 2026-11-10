@@ -1,0 +1,152 @@
+[
+  {
+    "query": "language manually automatically",
+    "result": {
+      "ok": true,
+      "data": {
+        "query": "language manually automatically",
+        "results": [
+          {
+            "id": "hpr-root-09",
+            "title": "GDB working language selection",
+            "path": "research/notes/hpr-root-09.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 77,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 10.914226211880667,
+            "snippet": "GDB working >>>language<<< selection Selecting a working >>>language<<< >>>manually<<< prevents >>>automatic<<< per-frame selection. The same expression text can have different meaning in different >>>languages<<<; setting C is a compatibility decision with documented limits, not a semantic translation. Supporting excerpt: Setting the >>>language<<< >>>manually<<< prevents GDB from updating the working >>>language<<< >>>automatically<<<. Read: 2026-10-29; current documentation, not proof of the locally installed...",
+            "body": "# GDB working language selection\n\nSelecting a working language manually prevents automatic per-frame selection. The same expression text can have different meaning in different languages; setting C is a compatibility decision with documented limits, not a semantic translation.\n\nSupporting excerpt: Setting the language manually prevents GDB from updating the working language automatically.\n\nRead: 2026-10-29; current documentation, not proof of the locally installed version.\n\nCoverage: Q4; R-DEBUG-1 sections 8; D11. Source was actually opened; no target execution claimed.\n\n"
+          }
+        ],
+        "total": 1
+      },
+      "count": 1,
+      "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+      "timestamp": "2026-11-10T16:54:01.273494+00:00"
+    }
+  },
+  {
+    "query": "MI async stopped",
+    "result": {
+      "ok": true,
+      "data": {
+        "query": "MI async stopped",
+        "results": [
+          {
+            "id": "hpr-runtime-22",
+            "title": "GDB MI Asynchronous and Non-stop Modes",
+            "path": "research/notes/hpr-runtime-22.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 122,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 12.359497107503497,
+            "snippet": "GDB >>>MI<<< >>>Asynchronous<<< and Non->>>stop<<< Modes >>>MI<<< >>>async<<< preference задаётся до запуска или attach; фактическую поддержку можно узнать через list-target-features. В foreground режиме GDB ожидает остановки перед обработкой следующих команд, а background позволяет принимать часть команд во время выполнения. Стек работающего потока недоступен; даже чтение памяти и изменение точек зависит от target. Это объясняет, почему возврат команды continue не эквивалентен остановке...",
+            "body": "# GDB MI Asynchronous and Non-stop Modes\r\n\r\nMI async preference задаётся до запуска или attach; фактическую поддержку можно узнать через list-target-features. В foreground режиме GDB ожидает остановки перед обработкой следующих команд, а background позволяет принимать часть команд во время выполнения. Стек работающего потока недоступен; даже чтение памяти и изменение точек зависит от target. Это объясняет, почему возврат команды continue не эквивалентен остановке guest, и требует явного режима и state machine runner.\r\n\r\n> before either running the executable or attaching\r\n\r\nИсточник: [GDB MI Asynchronous and Non-stop Modes](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Asynchronous-and-non_002dstop-modes.html). Прочитан 2026-10-29 через web tool; версия: current/master manual; local version compatibility untested.\r\n\r\nСвязь с R-DEBUG-1: разделы 10, 11, 13; D03, D19, D20.\r\nГруппа происхождения: gdb; страницы одного проекта не считаются независимым consensus. Аппаратная проверка не выполнялась.\r\n"
+          },
+          {
+            "id": "hpr-runtime-03",
+            "title": "GDB/MI Async Records",
+            "path": "research/notes/hpr-runtime-03.md",
+            "status": "review",
+            "type": "raw",
+            "tier": "ground_truth",
+            "content_type": "docs",
+            "tags": [
+              "gdb-research",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 106,
+            "summary": null,
+            "quality_score": 0.7777344494593549,
+            "score": 11.033160384864638,
+            "snippet": "GDB/>>>MI<<< >>>Async<<< Records GDB различает breakpoint-hit, function-finished, end-stepping-range, signal-received и другие причины. running может приходить несколько раз, поэтому один event не равен одному запросу. >>>stopped<<< содержит thread-id и сведения об остановленных потоках; frame/core могут зависеть от события. Runner должен проверять конкретный >>>stop<<< reason и выбранный контекст и быть устойчивым к дополнительным уведомлениям, а не считать любое...",
+            "body": "# GDB/MI Async Records\r\n\r\nGDB различает breakpoint-hit, function-finished, end-stepping-range, signal-received и другие причины. *running может приходить несколько раз, поэтому один event не равен одному запросу. *stopped содержит thread-id и сведения об остановленных потоках; frame/core могут зависеть от события. Runner должен проверять конкретный stop reason и выбранный контекст и быть устойчивым к дополнительным уведомлениям, а не считать любое SIGTRAP успехом теста.\r\n\r\n> may emit this notification several times\r\n\r\nИсточник: [GDB/MI Async Records](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Async-Records.html). Прочитан 2026-10-29 через web tool; версия: current/master manual; local version compatibility untested.\r\n\r\nСвязь с R-DEBUG-1: разделы 11, 13; D02, D06, D19.\r\nГруппа происхождения: gdb; страницы одного проекта не считаются независимым consensus. Аппаратная проверка не выполнялась.\r\n"
+          },
+          {
+            "id": "interim-session-startup-identity",
+            "title": "Сеанс, startup и идентичность target: committed position",
+            "path": "research/notes/interim-session-startup-identity.md",
+            "status": "review",
+            "type": "interim",
+            "tier": null,
+            "content_type": null,
+            "tags": [
+              "locus-session-startup-identity",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 319,
+            "summary": null,
+            "quality_score": 0.3887264076948034,
+            "score": 6.711730351680943,
+            "snippet": "...Прочитаны карточки и заново открыты значимые разделы >>>MI<<< output/>>>async<<<, OpenOCD events, QEMU loader, GDB memory и process APIs. Новый источник hpr-depth-runtime-01 — ST PM0214 Rev10. Детальные результаты: запуск и targets, состояние runner. Исследование не исполняло firmware или target-сессию. Установленные механизмы - >>>MI<<< results коррелируются token, >>>async<<< events — изменениями состояния; token у >>>stop<<< обычно отсутствует. Это требует отдельной execution-generation модели tooling...",
+            "body": "# Сеанс, startup и идентичность target\n\nLocus score29; additional-source cap10, использован1. Прочитаны карточки и заново открыты значимые разделы MI output/async, OpenOCD events, QEMU loader, GDB memory и process APIs. Новый источник [[hpr-depth-runtime-01]] — ST PM0214 Rev10. Детальные результаты: [запуск и targets](../gdb-integration/04-launch-attach-and-targets.md), [состояние runner](../gdb-integration/05-gdb-state-and-runner.md). Исследование не исполняло firmware или target-сессию.\n\n## Установленные механизмы\n\n- MI results коррелируются token, async events — изменениями состояния; token у stop обычно отсутствует. Это требует отдельной execution-generation модели tooling, а не нового предположения о протоколе. [MI Output Syntax](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Output-Syntax.html).\n- Открытие ELF не устанавливает firmware identity. Проверять readonly code ranges до software breakpoints и связывать их с source hashes; невозможность readback означает unverified D17. [GDB Memory](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Memory.html).\n- OpenOCD attach требует server-hook audit; flash/RAM/reset contract различается. Generic loader PC не равен полной инициализации Cortex-M. [OpenOCD events](https://openocd.org/doc/html/CPU-Configuration.html), [QEMU loader](https://www.qemu.org/docs/master/system/generic-loader.html), [[hpr-depth-runtime-01]].\n- QEMU -S документирован; старый локальный сбой не воспроизведён и не должен определять универсальный workaround. F405 model, partial RCC и cLab completion дают разные границы приёмки. [QEMU GDB](https://www.qemu.org/docs/master/system/gdb.html), [STM32 models](https://www.qemu.org/docs/master/system/arm/stm32.html).\n\n## Предлагаемые изменения R-DEBUG-1\n\nУточнить раздел11: session/inferior/thread/execution generation, stop без token, заранее созданный pendingAction, invalidation frames/values после resume. В разделах10/13 закрепить профильные SP/PC/VTOR/startup invariants, identity перед breakpoint insertion, server config audit для attach и ownership-aware cleanup. Добавить D19 transcript cases и D20 process-tree failure cases. Это не расширяет P0/P1 до RTOS или полноценного IDE adapter.\n\n## Committed position\n\nВыбран один проверяемый trust chain: **source/build identity → profile-valid target startup → readonly target comparison → current session execution generation → validated stop/frame → value assertion**. Каждый недоказанный переход сохраняется как явное ограничение. Нельзя компенсировать неверный boot правильным DWARF, неизвестную firmware — manifest хоста, а неверное ожидание stop — sleep или exit0. Уверенность высокая для документированных механизмов, средняя для предложенной архитектуры и низкая для непройденной конкретной аппаратной конфигурации. Позицию изменят воспроизводимый тест выбранной версии target/toolchain, демонстрирующий иной поддержанный способ startup/identity, либо подтверждённое ограничение GDB/server, из-за которого предложенная последовательность недоступна; тогда нужен профильный вариант с честной пониженной гарантией, не ложный PASS.\n"
+          }
+        ],
+        "total": 3
+      },
+      "count": 3,
+      "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+      "timestamp": "2026-11-10T16:54:02.095888+00:00"
+    }
+  },
+  {
+    "query": "CFI frame caller",
+    "result": {
+      "ok": true,
+      "data": {
+        "query": "CFI frame caller",
+        "results": [
+          {
+            "id": "interim-arm-unwind-artifacts",
+            "title": "Interim: ARM debugger unwind и доказательство артефактов",
+            "path": "research/notes/interim-arm-unwind-artifacts.md",
+            "status": "review",
+            "type": "interim",
+            "tier": null,
+            "content_type": null,
+            "tags": [
+              "locus-arm-unwind-artifacts",
+              "luch-gdb-integration-b64a7f"
+            ],
+            "created": "2026-10-29T00:00:00+00:00",
+            "updated": null,
+            "word_count": 459,
+            "summary": null,
+            "quality_score": 0.3887264076948034,
+            "score": 6.513751781429176,
+            "snippet": "...В current ARMException debug >>>CFI<<< и EHABI принимаются разными решениями. ARMFrameLowering строит >>>frame<<< rules после фактического пролога. Это сильное основание сохранять ownership >>>CFI<<< в backend, но точный LLVM23.1 source path не удалось прочитать через web cache; нельзя объявлять все его параметры доказанными по main. Локальный Clang22 C-контроль подтверждает более узкое утверждение: -g -gdwarf-4 с -fno-unwind-tables -fno-asynchronous-unwind-tables...",
+            "body": "# ARM debugger unwind и доказательство артефактов\n\n## Вопрос и позиция\n\nR-DEBUG-1 должен строить минимальную отладочную поддержку через штатную host DWARF CFI без автоматического включения runtime exception unwinding. Это защищает проект от двух ложных решений: принять наличие .ARM.exidx за работающий стек либо включить -funwind-tables для любого GDB-сеанса и затем добавлять отсутствующую personality library. Для начальной P0/P1 цель — .debug_frame, действительные locations и раздельная проверка final ELF/target.\n\n## Разные уровни доказательства\n\n[AADWARF32](https://github.com/ARM-software/abi-aa/blob/main/aadwarf32/aadwarf32.rst) требует .debug_frame для debugger unwind и определяет CFA относительно call site предыдущего кадра. [EHABI32](https://github.com/ARM-software/abi-aa/blob/main/ehabi32/ehabi32.rst) описывает другую задачу runtime раскрутки, включая CANTUNWIND и зависимости от personality. Эти стандарты задают направление, но не подтверждают выбранные flags установленного compiler.\n\nВ [current ARMException](https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp) debug CFI и EHABI принимаются разными решениями. [ARMFrameLowering](https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/ARM/ARMFrameLowering.cpp) строит frame rules после фактического пролога. Это сильное основание сохранять ownership CFI в backend, но точный LLVM23.1 source path не удалось прочитать через web cache; нельзя объявлять все его параметры доказанными по main.\n\nЛокальный [Clang22 C-контроль](../experiments/gdb/clang-arm-result.json) подтверждает более узкое утверждение: -g -gdwarf-4 с -fno-unwind-tables -fno-asynchronous-unwind-tables оставляет .debug_frame с тремя FDE и не добавляет undefined runtime symbols; -funwind-tables в другом варианте добавляет __aeabi_unwind_cpp_pr0. Это объектные файлы для ARM, не Luch и не final ELF. [Установленный GDB17.2](../experiments/gdb/tool-capabilities-result.json) не принимает architecture arm, поэтому динамический bt/caller-locals здесь не проверен.\n\n## Артефакты и отсекаемые выводы\n\nПо [llvm-objcopy](https://llvm.org/docs/CommandGuide/llvm-objcopy.html) raw binary теряет symbols/relocations. По [GNU LMA](https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html) адрес загрузки и адрес исполнения могут отличаться. Следствие для проекта: manifest хранит ELF/BIN pair, профиль, адресные диапазоны и происхождение; host SHA не доказывает загруженные байты. Нужен readback неизменяемого code/readonly диапазона с корректным учётом программных точек.\n\n[LLD section rules](https://lld.llvm.org/ELF/linker_script.html) различают NOLOAD/SHT_NOBITS и non-allocatable секции. В контроле .debug_* имеют SHF_ALLOC=0, но отсутствие данных в PT_LOAD проверяется только после линковки. Предпочтение .debug_frame не оправдывает изменения рабочего startup, ABI, RAM reset или заполнение personality stubs.\n\nПри повторном чтении main AAELF32 найдена issue date после даты исследования; нормативный Thumb symbol rule закреплён на [2025Q4](https://github.com/ARM-software/abi-aa/blob/2025Q4/aaelf32/aaelf32.rst). Это correction provenance, не независимый новый голос.\n\n## Следующая проверка\n\nПолучить принятый LLVM23.1 и ARM GDB, повторить контроль на exact toolchain, связать final ELF с реальным linker script и startup. Сопоставить FDE ranges/CFI с disassembly, проверить unresolved symbols и сегменты, затем выполнить обычную цепочку из трёх вызовов, рекурсию, ранние возвраты и caller locals. Рецепт и ожидаемые ограничения описаны в [досье](../gdb-integration/03-arm-unwind-and-artifacts.md). До этих шагов D07/D12/D17/D18 не получают полный PASS.\n\n## Committed position\n\nВыбираю host .debug_frame через штатный LLVM backend и отдельную проверку ELF/BIN/target identity; runtime EHABI tables включаются только при собственной необходимости рантайма. Уверенность высокая в архитектурном разделении и наблюдении Clang22, средняя в переносимости рецепта на ещё не проверенный LLVM23.1. Позицию изменит воспроизводимый final-ELF/GDB тест на принятом toolchain, доказывающий, что другой поддержанный CFI механизм нужен для обычных кадров или что backend не может сохранить host CFI без обоснованной runtime-зависимости. Наличие секций, нулевой exit code или случайно красивый bt без caller-value assertions позицию не опровергают.\n"
+          }
+        ],
+        "total": 1
+      },
+      "count": 1,
+      "vault": "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem",
+      "timestamp": "2026-11-10T16:54:03.005456+00:00"
+    }
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "Release2025Q4 EHABI32 separates runtime exception propagation from debugger observation and retains CANTUNWIND/personality-dependency semantics.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_official_documentation",
+    "stance_target": "CG-05",
+    "stance": "supports",
+    "scope_conditions": "Documentary contract only; no LLVM23 parser/binding/target execution tested"
+  }
+]

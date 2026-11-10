@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "llvm-objcopy binary output discards symbol and relocation information and produces the loadable memory image.",
+    "quoted_support": "Symbols and relocation information will be discarded.",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Current documentation; exact options and section behavior must match pinned executable."
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "QEMU netduinoplus2 models STM32F405RGT6.",
+    "quoted_support": "STM32F405RGT6 microcontroller",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "QEMU",
+    "stance": "supports"
+  }
+]

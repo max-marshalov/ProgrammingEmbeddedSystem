@@ -1,0 +1,72 @@
+{
+  "sources": [
+    {
+      "id": "hpr-process-01",
+      "url": "https://docs.python.org/3/library/subprocess.html",
+      "title": "Python subprocess lifecycle",
+      "read_status": "opened",
+      "topics": [
+        "Q8",
+        "Q9"
+      ],
+      "spec_sections": [
+        10,
+        11,
+        13
+      ],
+      "acceptance_ids": [
+        "D19",
+        "D20"
+      ],
+      "critical_findings": [
+        "The high-level run API supports argv, captured streams and timeout handling; lower-level Popen requires explicit cleanup. Closing or timing out one subprocess is not a general guarantee about its descendants. Runner design needs bounded waits and ownership-aware teardown."
+      ]
+    },
+    {
+      "id": "hpr-process-02",
+      "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Process.html",
+      "title": "Java Process streams and wait",
+      "read_status": "opened",
+      "topics": [
+        "Q8",
+        "Q9"
+      ],
+      "spec_sections": [
+        10,
+        11,
+        13
+      ],
+      "acceptance_ids": [
+        "D19",
+        "D20"
+      ],
+      "critical_findings": [
+        "JVM Process streams can deadlock when input/output is not drained promptly. Losing the Process object does not terminate the child. A Kotlin/JVM runner needs concurrent stream readers, deadlines and explicit shutdown of its own processes."
+      ]
+    },
+    {
+      "id": "hpr-process-03",
+      "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ProcessHandle.html",
+      "title": "Java ProcessHandle identity and descendants",
+      "read_status": "opened",
+      "topics": [
+        "Q8",
+        "Q9"
+      ],
+      "spec_sections": [
+        10,
+        11,
+        13
+      ],
+      "acceptance_ids": [
+        "D19",
+        "D20"
+      ],
+      "critical_findings": [
+        "Process descendants and liveness are snapshots; PID values can be reused and the underlying state changes asynchronously. Cleanup must track ownership and handles, rather than kill every process with a matching executable name."
+      ]
+    }
+  ],
+  "failed": [],
+  "searches": []
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/lib/CodeGen/AsmPrinter/ARMException.cpp",
+    "status": 200,
+    "path": "research\\runs\\luch-gdb-integration-b64a7f\\temp\\llvm23-arm-exception.source.txt",
+    "sha256": "bd25e9809e2e4fe7652cf77020b4d920c076b6a8839721b8e59cb2e3c930ccf3",
+    "bytes": 4430
+  },
+  {
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/include/llvm-c/DebugInfo.h",
+    "status": 200,
+    "path": "research\\runs\\luch-gdb-integration-b64a7f\\temp\\llvm23-debug-c-api.source.txt",
+    "sha256": "27f662ca1d6d297175023b84eaf1680f58efb66cb9f42b96a17c5edf65f0055d",
+    "bytes": 63099
+  },
+  {
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.0/llvm/docs/SourceLevelDebugging.md",
+    "status": 200,
+    "path": "research\\runs\\luch-gdb-integration-b64a7f\\temp\\llvm23-debug-doc.source.txt",
+    "sha256": "fb70db5ecf8090683718d97a6c74a71d2af594d3d822c46e0b656330760f4714",
+    "bytes": 101151
+  }
+]

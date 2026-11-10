@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "The OpenOCD release manual says GDB memory-map support is enabled by default.",
+    "quoted_support": "Default behaviour is enable.",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "OpenOCD",
+    "stance": "supports"
+  }
+]

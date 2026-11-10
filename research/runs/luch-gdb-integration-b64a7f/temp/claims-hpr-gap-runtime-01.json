@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "RM0090 Rev17 §§2.4/9.2.1 defines F407 boot alias selection, initial stack/reset-vector fetch at0/4 and software MEM_MODE remapping of Flash, system Flash, FSMC or SRAM1 at address0.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "version_pinned_official_documentation",
+    "stance_target": "CG-03",
+    "stance": "supports",
+    "scope_conditions": "Read local Rev17 June2018 PDF pp69–70/289–290; actual board boot state not tested"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "GDB18.1 was released on 2026-09-25; release notes describe Windows path and shadowing display changes.",
+    "quoted_support": "September 25th, 2026: GDB 18.1 Released!",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Version publication confirmed; local build capabilities remain separate."
+  }
+]

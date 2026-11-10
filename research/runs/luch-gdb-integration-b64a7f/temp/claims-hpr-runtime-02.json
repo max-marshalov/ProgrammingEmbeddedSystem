@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "The result record ^running is equivalent to ^done; it is not a stop notification.",
+    "quoted_support": "This result record is equivalent to",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "MI",
+    "stance": "supports"
+  }
+]

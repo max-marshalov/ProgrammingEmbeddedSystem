@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "MI asynchronous preference should be selected before running or attaching.",
+    "quoted_support": "before either running the executable or attaching",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "MI",
+    "stance": "supports"
+  }
+]

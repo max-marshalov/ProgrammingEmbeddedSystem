@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "MI command tokens are sequences of digits.",
+    "quoted_support": "any sequence of digits",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "MI",
+    "stance": "supports"
+  }
+]

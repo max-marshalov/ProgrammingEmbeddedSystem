@@ -1,0 +1,11 @@
+[
+  {
+    "claim": "llvm-readobj supports ELF JSON-style structural output and distinct unwind/ARM-attribute inspection.",
+    "quoted_support": "Display unwind information.",
+    "confidence": "high",
+    "evidence_type": "official_documentation",
+    "stance_target": "ARM debugger integration compatibility",
+    "stance": "supports",
+    "scope_conditions": "Current command manual; JSON schema stability/version must be checked."
+  }
+]

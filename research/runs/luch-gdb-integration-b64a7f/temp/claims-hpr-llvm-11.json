@@ -1,0 +1,18 @@
+[
+  {
+    "claim": "DW_AT_start_scope допускает начало области объекта внутри lexical block.",
+    "quoted_support": "The scope of a variable may begin somewhere",
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q4",
+    "stance": "supports"
+  },
+  {
+    "claim": "Location lists описывают объект, чьё местоположение меняется во время жизни.",
+    "quoted_support": null,
+    "confidence": "high",
+    "evidence_type": "official-documentation",
+    "stance_target": "Q4",
+    "stance": "supports"
+  }
+]

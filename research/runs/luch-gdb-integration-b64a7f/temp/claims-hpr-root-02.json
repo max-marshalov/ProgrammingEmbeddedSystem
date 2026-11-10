@@ -1,0 +1,1 @@
+[{"claim":"Token start/stop are character-stream indices, the stop denotes the last character, and optional indices may be -1. Half-open spans need conversion and explicit handling of synthetic/EOF tokens.","quoted_support":"The last character index of the token.","confidence":"high","evidence_type":"official-documentation","stance_target":"Q2","stance":"supports"}]

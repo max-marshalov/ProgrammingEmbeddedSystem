@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "GDB may emit several *running notifications for one execution command.",
+    "quoted_support": "may emit this notification several times",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "MI",
+    "stance": "supports"
+  }
+]

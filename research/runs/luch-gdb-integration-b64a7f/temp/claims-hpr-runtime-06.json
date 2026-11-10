@@ -1,0 +1,10 @@
+[
+  {
+    "claim": "Python StopEvent.details uses the same keys and values as the corresponding MI output.",
+    "quoted_support": "identical to the corresponding MI output",
+    "confidence": "high",
+    "evidence_type": "primary-documentation",
+    "stance_target": "Python",
+    "stance": "supports"
+  }
+]
