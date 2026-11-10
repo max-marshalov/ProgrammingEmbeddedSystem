@@ -6,6 +6,7 @@ import luch.checker.Checker
 import luch.frontend.Frontend
 import luch.frontend.ParseResult
 import luch.semantics.SourceSpan
+import java.nio.file.Path
 
 data class CompileDiagnostic(val code: String, val span: SourceSpan, val message: String)
 
@@ -16,12 +17,34 @@ sealed interface CompileResult {
 
 /** Компиляция одного модуля скалярного подмножества в LLVM IR. */
 object Compiler {
-    fun compile(file: String, bytes: ByteArray): CompileResult {
+    fun compile(file: String, bytes: ByteArray): CompileResult = compileInternal(file, bytes, false)
+
+    /** Проверяет контракт входа однопроходной программы перед компоновкой прошивки. */
+    fun compileProgram(file: String, bytes: ByteArray): CompileResult = compileInternal(file, bytes, true)
+
+    private fun compileInternal(file: String, bytes: ByteArray, programMode: Boolean): CompileResult {
+        if (programMode && Path.of(file).fileName.toString() != "main.luch") {
+            return CompileResult.Failure(listOf(CompileDiagnostic(
+                "INVALID_MAIN_MODULE", SourceSpan(file, 0, 0), "The program module must be named 'main.luch'"
+            )))
+        }
         val program = when (val parsed = Frontend.parse(file, bytes)) {
             is ParseResult.Failure -> return CompileResult.Failure(parsed.diagnostics.map {
                 CompileDiagnostic(it.code.name, it.span, it.message)
             })
             is ParseResult.Success -> parsed.program
+        }
+        if (programMode) {
+            val entries = program.functions.filter { it.name == "main" }
+            if (entries.size != 1) return CompileResult.Failure(listOf(CompileDiagnostic(
+                "MISSING_MAIN", entries.firstOrNull()?.nameSpan ?: SourceSpan(file, 0, 0),
+                "The program must contain exactly one 'main' function"
+            )))
+            val main = entries.single()
+            if (main.parameters.isNotEmpty() || main.returnType != null)
+                return CompileResult.Failure(listOf(CompileDiagnostic(
+                    "INVALID_MAIN", main.nameSpan, "'main' must have no parameters and return void"
+                )))
         }
         return when (val checked = Checker.check(program)) {
             is CheckResult.Failure -> CompileResult.Failure(checked.diagnostics.map {
