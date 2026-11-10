@@ -50,6 +50,12 @@ class LlvmEmitterTest {
             }
             fn div8(a: i8, b: i8) -> i8 { return a / b; }
             fn rem8(a: i8, b: i8) -> i8 { return a % b; }
+            fn div16(a: i16, b: i16) -> i16 { return a / b; }
+            fn rem16(a: i16, b: i16) -> i16 { return a % b; }
+            fn div32(a: i32, b: i32) -> i32 { return a / b; }
+            fn rem32(a: i32, b: i32) -> i32 { return a % b; }
+            fn udiv32(a: u32, b: u32) -> u32 { return a / b; }
+            fn urem32(a: u32, b: u32) -> u32 { return a % b; }
             fn right(a: i8, b: i32) -> i8 { return a >> b; }
             fn left(a: u8, b: u32) -> u8 { return a << b; }
             fn saturate(a: i8, b: i8) -> i8 { return a +| b; }
@@ -64,6 +70,9 @@ class LlvmEmitterTest {
             #include <stdlib.h>
             int32_t luch_fact(int32_t); int32_t luch_sum(int32_t); int32_t luch_shadow(int32_t);
             int8_t luch_div8(int8_t,int8_t); int8_t luch_rem8(int8_t,int8_t);
+            int16_t luch_div16(int16_t,int16_t); int16_t luch_rem16(int16_t,int16_t);
+            int32_t luch_div32(int32_t,int32_t); int32_t luch_rem32(int32_t,int32_t);
+            uint32_t luch_udiv32(uint32_t,uint32_t); uint32_t luch_urem32(uint32_t,uint32_t);
             int8_t luch_right(int8_t,int32_t); uint8_t luch_left(uint8_t,uint32_t);
             int8_t luch_saturate(int8_t,int8_t); uint8_t luch_lower(uint8_t,uint8_t);
             uint8_t luch_sc(uint8_t,int32_t); uint32_t luch_wide(int8_t); int8_t luch_minimum(void);
@@ -73,6 +82,10 @@ class LlvmEmitterTest {
                 if (argc > 1 && argv[1][0] == 's') { luch_right(1, -1); return 99; }
                 if (luch_fact(5) != 120 || luch_sum(10) != 6 || luch_shadow(7) != 7) return 1;
                 if (luch_div8(-128,-1) != -128 || luch_div8(-7,3) != -2 || luch_rem8(-7,3) != -1) return 2;
+                if (luch_div16(INT16_MIN,-1) != INT16_MIN || luch_rem16(INT16_MIN,-1) != 0) return 7;
+                if (luch_div32(INT32_MIN,-1) != INT32_MIN || luch_rem32(INT32_MIN,-1) != 0) return 8;
+                if (luch_div32(-7,3) != -2 || luch_rem32(-7,3) != -1) return 9;
+                if (luch_udiv32(UINT32_MAX,2) != UINT32_C(2147483647) || luch_urem32(UINT32_MAX,2) != 1) return 10;
                 if (luch_right(-10,2) != -3 || luch_right(-1,100) != -1 || luch_left(1,100) != 0) return 3;
                 if (luch_saturate(127,1) != 127 || luch_lower(0,1) != 0) return 4;
                 if (luch_sc(0,0) != 0 || luch_sc(1,1) != 1) return 5;

@@ -259,15 +259,44 @@ private class Emitter(private val checked: CheckedProgram) {
         val isZero = register()
         line("$isZero = icmp eq ${irType(right.type)} ${right.operand}, 0")
         trapIf(isZero, 1)
-        // Расширение устраняет LLVM poison для MIN / -1 при заданном переносе результата.
-        val a = extend64(left)
-        val b = extend64(right)
-        val dest = register()
+        // Cortex-M4 поддерживает деление i32, но не i64: расширяем только узкие типы.
+        val a = extend32(left)
+        val b = extend32(right)
         val instruction = if (op == BinaryOp.DIV) {
             if (left.type.signed) "sdiv" else "udiv"
         } else if (left.type.signed) "srem" else "urem"
-        line("$dest = $instruction i64 $a, $b")
-        return truncate64(left.type, dest)
+
+        if (left.type == ScalarType.I32) {
+            // sdiv/srem для MIN / -1 дают poison: операция допустима только в другой ветви.
+            val min = register()
+            val minusOne = register()
+            val overflow = register()
+            line("$min = icmp eq i32 $a, -2147483648")
+            line("$minusOne = icmp eq i32 $b, -1")
+            line("$overflow = and i1 $min, $minusOne")
+            val specialBlock = freshLabel("div_overflow")
+            val normalBlock = freshLabel("div_normal")
+            val endBlock = freshLabel("div_end")
+            terminate("br i1 $overflow, label %$specialBlock, label %$normalBlock")
+            label(specialBlock)
+            terminate("br label %$endBlock")
+            label(normalBlock)
+            val normal = register()
+            line("$normal = $instruction i32 $a, $b")
+            terminate("br label %$endBlock")
+            label(endBlock)
+            val result = register()
+            val special = if (op == BinaryOp.DIV) "-2147483648" else "0"
+            line("$result = phi i32 [ $special, %$specialBlock ], [ $normal, %$normalBlock ]")
+            return Value(left.type, result)
+        }
+
+        val result = register()
+        line("$result = $instruction i32 $a, $b")
+        if (left.type.bits == 32) return Value(left.type, result)
+        val narrowed = register()
+        line("$narrowed = trunc i32 $result to ${irType(left.type)}")
+        return Value(left.type, narrowed)
     }
 
     private fun shift(op: BinaryOp, left: Value, right: Value): Value {
@@ -330,6 +359,13 @@ private class Emitter(private val checked: CheckedProgram) {
     private fun extend64(value: Value): String {
         val dest = register()
         line("$dest = ${if (value.type.signed) "sext" else "zext"} ${irType(value.type)} ${value.operand} to i64")
+        return dest
+    }
+
+    private fun extend32(value: Value): String {
+        if (value.type.bits == 32) return value.operand
+        val dest = register()
+        line("$dest = ${if (value.type.signed) "sext" else "zext"} ${irType(value.type)} ${value.operand} to i32")
         return dest
     }
 
