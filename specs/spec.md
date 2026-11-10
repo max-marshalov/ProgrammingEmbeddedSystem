@@ -8,8 +8,10 @@
 - [R-RUNTIME-2: Verify the standalone `flash` profile on SDK-1.1M (F427)](2026-10-29-standalone-f427.md)
 - [R-LANG-BASE-1: Начальный слой языка](2026-11-10-language-base.md)
 - [R-FIRMWARE-1: Прошивка из скалярного подмножества](2026-11-10-compiler-firmware.md)
+- [R-PERIPHERAL-1: Минимальный доступ к периферии STM32F427](2026-11-10-stm32-peripheral.md)
 
 ## Changelog
+- 2026-11-10: создана R-PERIPHERAL-1 для встроенных volatile-операций, `@dmb` и примера LED1 с проверкой ARM/QEMU.
 - 2026-11-10: создана R-FIRMWARE-1 для сборки ELF/BIN и минимальных профилей flash и qemu с отдельной аппаратной проверкой; зафиксирована 32-битная цель ARM Cortex-M4.
 - 2026-11-10: расширена R-LANG-BASE-1 планом связи ANTLR, AST, статического анализа и проверяемого скалярного LLVM-среза.
 - 2026-11-10: создана R-LANG-BASE-1 для скалярных типов, семантического ядра и поэтапной архитектуры компилятора.

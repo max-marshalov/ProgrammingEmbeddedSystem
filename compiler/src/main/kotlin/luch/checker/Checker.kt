@@ -20,7 +20,7 @@ enum class CheckCode {
     INVALID_CALLEE, WRONG_ARGUMENT_COUNT, TYPE_MISMATCH, INVALID_OPERATOR,
     INVALID_LITERAL, LITERAL_OUT_OF_RANGE, VOID_VALUE, INVALID_RETURN,
     MISSING_RETURN, BREAK_OUTSIDE_LOOP, CONTINUE_OUTSIDE_LOOP,
-    DIVISION_BY_ZERO, INVALID_CONSTANT_SHIFT
+    DIVISION_BY_ZERO, INVALID_CONSTANT_SHIFT, UNKNOWN_BUILTIN, UNALIGNED_ADDRESS
 }
 
 data class CheckDiagnostic(val code: CheckCode, val span: SourceSpan, val message: String)
@@ -153,6 +153,9 @@ private class Analysis(private val program: Program) {
         is Expression.Group -> hint(node.expression)
         is Expression.Cast -> node.destination
         is Expression.Call -> (node.callee as? Expression.Name)?.let { functions[it.name]?.returnType }
+        is Expression.BuiltinCall -> BuiltinSignatures.find(node.name)?.let {
+            if (it.kind == BuiltinKind.READ_VOLATILE) it.type else null
+        }
         is Expression.Unary -> if (node.op == UnaryOp.NOT) ScalarType.BOOL else hint(node.operand)
         is Expression.Binary -> when (node.op) {
             BinaryOp.EQ, BinaryOp.NE, BinaryOp.LT, BinaryOp.LE, BinaryOp.GT, BinaryOp.GE,
@@ -190,6 +193,7 @@ private class Analysis(private val program: Program) {
                 }
             }
             is Expression.Call -> call(node, allowVoid)
+            is Expression.BuiltinCall -> builtin(node, allowVoid)
         }
         if (type != null) {
             types[node] = type
@@ -321,6 +325,42 @@ private class Analysis(private val program: Program) {
         if (function.returnType == null && !allowVoid)
             report(CheckCode.VOID_VALUE, node.span, "A void function call has no value")
         return function.returnType
+    }
+
+    private fun builtin(node: Expression.BuiltinCall, allowVoid: Boolean): ScalarType? {
+        val signature = BuiltinSignatures.find(node.name)
+        if (signature == null) {
+            report(CheckCode.UNKNOWN_BUILTIN, node.nameSpan, "Unknown builtin '${node.name}'")
+            node.arguments.forEach { expression(it) }
+            return null
+        }
+        val count = when (signature.kind) {
+            BuiltinKind.READ_VOLATILE -> 1
+            BuiltinKind.WRITE_VOLATILE -> 2
+            BuiltinKind.DMB -> 0
+        }
+        if (node.arguments.size != count)
+            report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "Builtin '${node.name}' expects $count arguments")
+        node.arguments.forEachIndexed { index, argument ->
+            val expected = when {
+                signature.kind == BuiltinKind.DMB -> null
+                index == 0 -> ScalarType.U32
+                index == 1 && signature.kind == BuiltinKind.WRITE_VOLATILE -> signature.type
+                else -> null
+            }
+            val actual = expression(argument, expected)
+            if (index == 0 && actual == ScalarType.U32 && signature.type != null) {
+                val constantAddress = constants[argument] as? IntValue
+                val alignment = signature.type.bits / 8
+                if (constantAddress != null && constantAddress.value % alignment != 0L)
+                    report(CheckCode.UNALIGNED_ADDRESS, argument.span,
+                        "Constant address must be aligned to $alignment bytes")
+            }
+        }
+        if (signature.kind != BuiltinKind.READ_VOLATILE && !allowVoid)
+            report(CheckCode.VOID_VALUE, node.span, "Builtin '${node.name}' has no value")
+        // Чтение и запись volatile нельзя вычислять во время проверки.
+        return if (signature.kind == BuiltinKind.READ_VOLATILE) signature.type else null
     }
 
     private fun report(code: CheckCode, span: SourceSpan, message: String) {

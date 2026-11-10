@@ -3,6 +3,7 @@
 <!-- Local tasks. Status: backlog | todo | in-progress | done | dropped -->
 | ID | Title | Status | Links |
 |---|---|---|---|
+| T-20 | Минимальный доступ к периферии STM32F427 | in-progress | [tasks/T-20.md](tasks/T-20.md), R-PERIPHERAL-1 |
 | T-19 | Первый образ прошивки компилятора | in-progress | [tasks/T-19.md](tasks/T-19.md), R-FIRMWARE-1 |
 | T-18 | Начальный слой языка | in-progress | [tasks/T-18.md](tasks/T-18.md), R-LANG-BASE-1 |
 | T-1 | Terminate the trace from the fault handler | todo | [tasks/T-1.md](tasks/T-1.md), [ADR-0003](adrs/0003-terminate-the-trace-on-every-path.md), R-RUNTIME-1 |

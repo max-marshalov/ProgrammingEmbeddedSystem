@@ -1,6 +1,8 @@
 package luch.backend
 
 import luch.checker.CheckedProgram
+import luch.checker.BuiltinKind
+import luch.checker.BuiltinSignatures
 import luch.frontend.Expression
 import luch.frontend.FunctionDecl
 import luch.frontend.Statement
@@ -36,6 +38,7 @@ private class Emitter(private val checked: CheckedProgram) {
         output.append("; LLVM IR для проверенного скалярного подмножества Луча\n")
         // Конкретная реализация этого обработчика принадлежит профилю рантайма.
         output.append("declare void @__luch_runtime_error(i32) noreturn\n\n")
+        output.append("declare void @llvm.trap()\n\n")
         for (function in checked.program.functions) emitFunction(function)
         return output.toString()
     }
@@ -173,7 +176,49 @@ private class Emitter(private val checked: CheckedProgram) {
         }
         is Expression.Cast -> cast(expression(expr.operand)!!, expr.destination)
         is Expression.Call -> call(expr)
+        is Expression.BuiltinCall -> builtin(expr)
         }
+    }
+
+    private fun builtin(expr: Expression.BuiltinCall): Value? {
+        val signature = checkNotNull(BuiltinSignatures.find(expr.name))
+        if (signature.kind == BuiltinKind.DMB) {
+            // memory clobber запрещает перенос через аппаратный барьер и обычных обращений.
+            line("call void asm sideeffect \"dmb sy\", \"~{memory}\"()")
+            return null
+        }
+        val type = checkNotNull(signature.type)
+        val address = expression(expr.arguments[0])!!
+        // Аргументы вычисляются до доступа; порядок между ними языком не определён.
+        val value = if (signature.kind == BuiltinKind.WRITE_VOLATILE) expression(expr.arguments[1])!! else null
+        val alignment = type.bits / 8
+        if (alignment > 1 && checked.constants[expr.arguments[0]] == null) {
+            val lowBits = register()
+            line("$lowBits = and i32 ${address.operand}, ${alignment - 1}")
+            val invalid = register()
+            line("$invalid = icmp ne i32 $lowBits, 0")
+            faultIf(invalid)
+        }
+        val pointer = register()
+        line("$pointer = inttoptr i32 ${address.operand} to ptr")
+        if (value != null) {
+            line("store volatile ${irType(type)} ${value.operand}, ptr $pointer, align $alignment")
+            return null
+        }
+        val result = register()
+        line("$result = load volatile ${irType(type)}, ptr $pointer, align $alignment")
+        return Value(type, result)
+    }
+
+    /** Невыровненное динамическое обращение — аппаратная ошибка, без BKPT и языкового кода. */
+    private fun faultIf(test: String) {
+        val bad = freshLabel("unaligned")
+        val good = freshLabel("aligned")
+        terminate("br i1 $test, label %$bad, label %$good")
+        label(bad)
+        line("call void @llvm.trap()")
+        terminate("unreachable")
+        label(good)
     }
 
     private fun call(expr: Expression.Call): Value? {

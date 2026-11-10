@@ -31,7 +31,8 @@ castExpr : unary (AS scalarType)* ;
 unary : (MINUS | BANG | BIT_NOT) unary | postfix ;
 postfix : primary (LPAREN arguments? RPAREN)* ;
 arguments : expression (COMMA expression)* ;
-primary : INTEGER | TRUE | FALSE | IDENT | LPAREN expression RPAREN ;
+primary : INTEGER | TRUE | FALSE | IDENT | builtinCall | LPAREN expression RPAREN ;
+builtinCall : BUILTIN_NAME LPAREN arguments? RPAREN ;
 
 FN: 'fn'; LET: 'let'; IF: 'if'; ELSE: 'else'; WHILE: 'while'; RETURN: 'return';
 BREAK: 'break'; CONTINUE: 'continue'; AS: 'as'; TRUE: 'true'; FALSE: 'false';
@@ -52,6 +53,8 @@ fragment DIGIT : [0-9] ;
 fragment HEXDIGIT : [0-9a-fA-F] ;
 fragment BINDIGIT : [01] ;
 fragment OCTDIGIT : [0-7] ;
+// Префикс и имя встроенной функции образуют единый токен.
+BUILTIN_NAME : '@' [a-zA-Z_] [a-zA-Z_0-9]* ;
 IDENT : [a-zA-Z_] [a-zA-Z_0-9]* ;
 LINE_COMMENT : '//' ~[\r\n]* -> skip ;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip ;

@@ -107,6 +107,12 @@ internal class AstBuilder(private val source: SourceMap) {
         ctx.TRUE() != null -> Expression.BoolLiteral(true, span(ctx))
         ctx.FALSE() != null -> Expression.BoolLiteral(false, span(ctx))
         ctx.IDENT() != null -> Expression.Name(ctx.IDENT().text, span(ctx))
+        ctx.builtinCall() != null -> {
+            val builtin = ctx.builtinCall()
+            val name = builtin.BUILTIN_NAME()
+            val args = builtin.arguments()?.expression()?.map(::expr) ?: emptyList()
+            Expression.BuiltinCall(name.text, token(name), args, span(builtin))
+        }
         else -> Expression.Group(expr(ctx.expression()), span(ctx))
     }
 

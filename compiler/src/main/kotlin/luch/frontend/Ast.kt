@@ -45,5 +45,7 @@ sealed interface Expression {
     data class Binary(val op: BinaryOp, val left: Expression, val right: Expression, override val span: SourceSpan) : Expression
     data class Cast(val operand: Expression, val destination: ScalarType, override val span: SourceSpan) : Expression
     data class Call(val callee: Expression, val arguments: List<Expression>, override val span: SourceSpan) : Expression
+    /** Встроенная функция не является значением и не сводится к обычному вызову. */
+    data class BuiltinCall(val name: String, val nameSpan: SourceSpan, val arguments: List<Expression>, override val span: SourceSpan) : Expression
     data class Group(val expression: Expression, override val span: SourceSpan) : Expression
 }

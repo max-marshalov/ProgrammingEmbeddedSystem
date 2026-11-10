@@ -37,6 +37,8 @@ public final class GrammarTests {
         accepts("fn f(x: u8, y: u8) -> bool { if (x < y) { return true; } else if x == y { return false; } else { return f(y, x); } }");
         accepts("fn main() -> void { let x: u32 = 0xDEAD_BEEF +| 0b10u32; { x = x -| 1; }; while true { continue; break; }; return; }");
         accepts("// one\r\nfn f() { /* two */ let x: i8 = -128i8; let b: bool = !(x as i32 == 0); }");
+        accepts("fn f() { let x: u8 = @read_volatile_u8(0); @write_volatile_u8(0, x); @dmb(); }");
+        accepts("fn f() { @unknown(); }");
         rejects("fn f() {}; ");
         rejects("fn f(x: void) {}");
         rejects("fn f() { let x: i32 = 1 }");
@@ -47,6 +49,9 @@ public final class GrammarTests {
         rejects("fn f() {} trailing");
         rejects("fn f() { let x: i32 = \"unsupported\"; }");
         rejects("fn f() { /* unterminated");
+        rejects("fn f() { @read_volatile_u8; }");
+        rejects("fn f() { @ read_volatile_u8(0); }");
+        rejects("fn f() { @read_volatile_u8(0; }");
 
         Errors errors = new Errors();
         LuchBaseParser p = parser("fn f() { let x: i32 = 1 + 2 * 3 << 1; }", errors);

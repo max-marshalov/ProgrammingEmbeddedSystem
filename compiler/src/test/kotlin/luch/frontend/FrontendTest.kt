@@ -95,10 +95,49 @@ class FrontendTest {
         assertInstanceOf(ParseResult.Failure::class.java, Frontend.parse("bad", "fn f() {}\uFEFF".toByteArray()))
     }
 
+    @Test fun `lowers builtin calls independently with UTF8 source spans`() {
+        val source = "\uFEFF// 😀\r\nfn main() { let x: u32 = @read_volatile_u32 (0x40023830); " +
+            "@write_volatile_u32(0x40023830, x | 1); @dmb(); }"
+        val statements = parse(source).functions.single().body.statements
+        val read = (statements[0] as Statement.Let).initializer as Expression.BuiltinCall
+        assertEquals("@read_volatile_u32", read.name)
+        assertEquals(1, read.arguments.size)
+        val start = source.substring(0, source.indexOf(read.name)).toByteArray(Charsets.UTF_8).size
+        assertEquals(SourceSpan("test.luch", start, start + read.name.toByteArray().size), read.nameSpan)
+        assertEquals(start, read.span.start)
+        assertEquals(')'.code.toByte(), source.toByteArray(Charsets.UTF_8)[read.span.end - 1])
+        val write = (statements[1] as Statement.ExpressionStatement).expression as Expression.BuiltinCall
+        assertEquals("@write_volatile_u32", write.name)
+        assertEquals(2, write.arguments.size)
+        assertInstanceOf(Expression.Binary::class.java, write.arguments[1])
+        val barrier = (statements[2] as Statement.ExpressionStatement).expression as Expression.BuiltinCall
+        assertEquals("@dmb", barrier.name)
+        assertTrue(barrier.arguments.isEmpty())
+
+        val nested = parse("fn f() { @write_volatile_u8(1, @read_volatile_u8(2)); }")
+        val call = (nested.functions.single().body.statements.single() as Statement.ExpressionStatement).expression as Expression.BuiltinCall
+        assertInstanceOf(Expression.BuiltinCall::class.java, call.arguments[1])
+        assertEquals("@unknown", ((parse("fn f() { @unknown(); }").functions.single().body.statements.single()
+            as Statement.ExpressionStatement).expression as Expression.BuiltinCall).name)
+    }
+
+    @Test fun `rejects malformed builtin syntax without returning an AST`() {
+        val invalid = listOf(
+            "fn f() { @read_volatile_u8; }",
+            "fn f() { @ read_volatile_u8(0); }",
+            "fn f() { @read_volatile_u8(0; }",
+            "fn f() { @1(); }",
+            "fn f() { let @name: u8 = 0; }",
+        )
+        for (source in invalid)
+            assertInstanceOf(ParseResult.Failure::class.java, Frontend.parse("bad", source.toByteArray()), source)
+    }
+
     @Test fun `representative programs have no grammar ambiguities`() {
         val programs = listOf(
             "fn f(x: i32) -> i32 { if (x < 0) { return 0; } else if x == 0 { return 1; } else { return x * f(x - 1); } }",
             "fn main() { let x: u8 = 1 +| 2; while x < 5 { x = x + 1; }; f()(x); }",
+            "fn f() { let x: u8 = @read_volatile_u8(0); @write_volatile_u8(0, x); @dmb(); }",
         )
         for (program in programs) {
             var ambiguityCount = 0
