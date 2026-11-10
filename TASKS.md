@@ -3,6 +3,14 @@
 <!-- Local tasks. Status: backlog | todo | in-progress | done | dropped -->
 | ID | Title | Status | Links |
 |---|---|---|---|
+| T-28 | Атомарные операции и тесты Cortex-M4 | in-progress | [tasks/T-28.md](tasks/T-28.md), R-TEST-1, R-ATOMIC-1 |
+| T-22 | Скалярные static и размещение в памяти | in-progress | [tasks/T-22.md](tasks/T-22.md), R-STATIC-1 |
+| T-23 | Обработчики прерываний и тесты векторов | in-progress | [tasks/T-23.md](tasks/T-23.md), R-TEST-1, T-6 |
+| T-24 | Переполнение стека и безопасная глубина | backlog | [tasks/T-24.md](tasks/T-24.md), R-TEST-1 |
+| T-25 | Завершить аппаратную матрицу периферии | in-progress | [tasks/T-25.md](tasks/T-25.md), R-TEST-1, T-23 |
+| T-26 | Согласовать расхождения ТЗ и языка | in-progress | [tasks/T-26.md](tasks/T-26.md), R-TEST-1, R-FLOAT-1 |
+| T-27 | Тип float и проверки Cortex-M4F | in-progress | [tasks/T-27.md](tasks/T-27.md), R-FLOAT-1 |
+| T-21 | Тесты компилятора и периферии STM32F427 | in-progress | [tasks/T-21.md](tasks/T-21.md), R-TEST-1 |
 | T-20 | Минимальный доступ к периферии STM32F427 | in-progress | [tasks/T-20.md](tasks/T-20.md), R-PERIPHERAL-1 |
 | T-19 | Первый образ прошивки компилятора | in-progress | [tasks/T-19.md](tasks/T-19.md), R-FIRMWARE-1 |
 | T-18 | Начальный слой языка | in-progress | [tasks/T-18.md](tasks/T-18.md), R-LANG-BASE-1 |
@@ -19,7 +27,7 @@
 | T-11 | Bring up I2C1 and the SSD1306 OLED | done | [tasks/T-11.md](tasks/T-11.md), R-RUNTIME-2 |
 | T-12 | Map the keypad, RTC and IMU on I2C1 | done | [tasks/T-12.md](tasks/T-12.md), R-RUNTIME-2 |
 | T-13 | Make flash programming repeatable on the stand | backlog | [tasks/T-13.md](tasks/T-13.md), R-RUNTIME-2 |
-| T-14 | Verify `@critical` codegen and effects | backlog | [tasks/T-14.md](tasks/T-14.md), R26, R-RUNTIME-2 |
+| T-14 | Verify `@critical` codegen and effects | in-progress | [tasks/T-14.md](tasks/T-14.md), R-CRITICAL-1, R-RUNTIME-2 |
 | T-15 | Characterize the remaining I2C1 details | done | [tasks/T-15.md](tasks/T-15.md), R-RUNTIME-2 |
 | T-16 | Replace or reference-test the LSM9DS1 accelerometer | backlog | [tasks/T-16.md](tasks/T-16.md), R-RUNTIME-2 |
 | T-17 | Manually regress the restored sdk11m-probe tree | backlog | [tasks/T-17.md](tasks/T-17.md), [MANUAL_RUN.md](experiments/sdk11m-probe/MANUAL_RUN.md), R-RUNTIME-2 |
