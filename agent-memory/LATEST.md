@@ -1,1 +1,1 @@
-[Skill bundle gaps](sessions/2026-09-18-skill-bundle-gaps/summary.md)
+[GDB integration specification](sessions/2026-10-29-gdb-stm32/summary.md)
