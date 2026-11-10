@@ -3,3 +3,11 @@
 /.claude/skills
 /.agents/skills
 # <<< managed by skill_forge.py agents <<<
+
+# Local agent state and Python caches are not research deliverables.
+/.agents/
+/.hyperresearch/
+/agent-memory/
+/knowledge-base/
+**/__pycache__/
+*.py[cod]

@@ -1,0 +1,16 @@
+Contents of the .debug_info section:
+
+  Compilation Unit @ offset 0:
+   Length:        0x22 (32-bit)
+   Version:       4
+   Abbrev Offset: 0
+   Pointer Size:  4
+ <0><b>: Abbrev Number: 1 (DW_TAG_compile_unit)
+    <c>   DW_AT_producer    : (indirect string, offset: 0): clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)
+    <10>   DW_AT_language    : 29	(C11)
+    <12>   DW_AT_name        : (indirect string, offset: 0x68): C:\Users\User\Documents\Projects\ProgrammingEmbeddedSystem\ProgrammingEmbeddedSystem\research\experiments\gdb/control.c
+    <16>   DW_AT_stmt_list   : 0
+    <1a>   DW_AT_comp_dir    : (indirect string, offset: 0xe0): C:/Users/User/Documents/Projects/ProgrammingEmbeddedSystem/ProgrammingEmbeddedSystem
+    <1e>   DW_AT_low_pc      : 0
+    <22>   DW_AT_high_pc     : 0x60
+

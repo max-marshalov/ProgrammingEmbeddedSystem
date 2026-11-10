@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "kind": "reference-model-only",
+  "limitations": [
+    "No Kotlin/ANTLR execution",
+    "No compiler DWARF or GDB test"
+  ],
+  "encoding": "utf-8",
+  "newline": "CRLF",
+  "final_newline": false,
+  "source": "// кириллица и 😀\r\nlet x: i32 = 1;\r\nreturn;",
+  "source_byte_length": 55,
+  "tokens": [
+    {
+      "token": "let",
+      "codepoint_start": 18,
+      "utf16_start": 19,
+      "byte_span": [
+        31,
+        34
+      ],
+      "line": 2,
+      "dwarf_column": 0
+    },
+    {
+      "token": "return",
+      "codepoint_start": 35,
+      "utf16_start": 36,
+      "byte_span": [
+        48,
+        54
+      ],
+      "line": 3,
+      "dwarf_column": 0
+    }
+  ]
+}

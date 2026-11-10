@@ -1,0 +1,41 @@
+Contents of the .debug_frame section:
+
+
+00000000 00000010 ffffffff CIE
+  Version:               4
+  Augmentation:          ""
+  Pointer Size:          4
+  Segment Size:          0
+  Code alignment factor: 1
+  Data alignment factor: -4
+  Return address column: 14
+
+  DW_CFA_def_cfa: r13 ofs 0
+  DW_CFA_nop
+  DW_CFA_nop
+
+00000014 00000010 00000000 FDE cie=00000000 pc=00000000..00000010
+  DW_CFA_advance_loc: 2 to 00000002
+  DW_CFA_def_cfa_offset: 8
+  DW_CFA_nop
+
+00000028 00000018 00000000 FDE cie=00000000 pc=00000010..0000002a
+  DW_CFA_advance_loc: 2 to 00000012
+  DW_CFA_def_cfa_offset: 8
+  DW_CFA_offset: r14 at cfa-4
+  DW_CFA_offset: r7 at cfa-8
+  DW_CFA_advance_loc: 2 to 00000014
+  DW_CFA_def_cfa_offset: 24
+  DW_CFA_nop
+  DW_CFA_nop
+
+00000044 00000018 00000000 FDE cie=00000000 pc=0000002c..00000060
+  DW_CFA_advance_loc: 2 to 0000002e
+  DW_CFA_def_cfa_offset: 8
+  DW_CFA_offset: r14 at cfa-4
+  DW_CFA_offset: r7 at cfa-8
+  DW_CFA_advance_loc: 2 to 00000030
+  DW_CFA_def_cfa_offset: 16
+  DW_CFA_nop
+  DW_CFA_nop
+

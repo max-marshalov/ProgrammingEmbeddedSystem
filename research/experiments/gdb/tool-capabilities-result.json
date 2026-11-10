@@ -1,0 +1,130 @@
+{
+  "kind": "local-host-capability-audit",
+  "client_date": "2026-10-29",
+  "limitations": [
+    "PATH discovery only; not a full software inventory",
+    "No firmware load, QEMU run or STM32 connection"
+  ],
+  "tools": [
+    {
+      "name": "clang",
+      "path": "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+      "found_on_path": true,
+      "probes": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--version"
+          ],
+          "exit_code": 0,
+          "stdout": "clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\nTarget: x86_64-w64-windows-gnu\nThread model: posix\nInstalledDir: C:/msys64/ucrt64/bin\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "llc",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "ld.lld",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "llvm-objcopy",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "llvm-dwarfdump",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "llvm-readelf",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "llvm-objdump",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "qemu-system-arm",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "openocd",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "arm-none-eabi-gdb",
+      "path": null,
+      "found_on_path": false
+    },
+    {
+      "name": "gdb",
+      "path": "C:\\msys64\\ucrt64\\bin\\gdb.EXE",
+      "found_on_path": true,
+      "probes": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\gdb.EXE",
+            "--version"
+          ],
+          "exit_code": 0,
+          "stdout": "GNU gdb (GDB) 17.2\nCopyright (C) 2025 Free Software Foundation, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\nThis is free software: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.\n",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\gdb.EXE",
+            "--batch",
+            "--nx",
+            "-ex",
+            "show configuration"
+          ],
+          "exit_code": 0,
+          "stdout": "This GDB was configured as follows:\n   configure --host=x86_64-w64-mingw32 --target=x86_64-w64-mingw32\n\t     --with-auto-load-dir=$debugdir:$datadir/auto-load\n\t     --with-auto-load-safe-path=$debugdir:$datadir/auto-load\n\t     --with-expat\n\t     --with-gdb-datadir=/ucrt64/share/gdb (relocatable)\n\t     --with-jit-reader-dir=/ucrt64/lib/gdb (relocatable)\n\t     --without-libunwind-ia64\n\t     --with-lzma\n\t     --without-babeltrace\n\t     --without-intel-pt\n\t     --with-xxhash\n\t     --with-python=/ucrt64 (relocatable)\n\t     --with-python-libdir=/ucrt64/lib (relocatable)\n\t     --without-debuginfod\n\t     --with-curses\n\t     --without-guile\n\t     --without-amd-dbgapi\n\t     --disable-source-highlight\n\t     --enable-threading\n\t     --enable-tui\n\t     --with-system-readline\n\t     --with-separate-debug-dir=/ucrt64/lib/debug (relocatable)\n\t     --with-system-gdbinit=/ucrt64/etc/gdbinit (relocatable)\n\n(\"Relocatable\" means the directory can be moved with the GDB installation\ntree, and GDB will still find it.)\n\nGNU Readline library version: 8.3\t(system)\n",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\gdb.EXE",
+            "--batch",
+            "--nx",
+            "-ex",
+            "set architecture arm",
+            "-ex",
+            "show architecture"
+          ],
+          "exit_code": 0,
+          "stdout": "The target architecture is set to \"auto\" (currently \"i386\").\n",
+          "stderr": "Undefined item: \"arm\".\n"
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\gdb.EXE",
+            "--batch",
+            "--nx",
+            "-ex",
+            "python import sys; print(sys.version)"
+          ],
+          "exit_code": 0,
+          "stdout": "3.14.5 (main, May 12 2026, 01:59:30)  [MINGW GCC UCRT 16.1.0 64 bit (AMD64)]\n",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "name": "kotlinc",
+      "path": null,
+      "found_on_path": false
+    }
+  ]
+}

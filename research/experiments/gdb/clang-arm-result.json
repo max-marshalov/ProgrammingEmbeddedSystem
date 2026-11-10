@@ -1,0 +1,1245 @@
+{
+  "status": "PASS",
+  "kind": "clang-control-objects-only",
+  "compiler": "clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\nTarget: x86_64-w64-windows-gnu\nThread model: posix\nInstalledDir: C:/msys64/ucrt64/bin\n",
+  "limitations": [
+    "Clang C control, not Luch compiler",
+    "Local Clang 22 differs from intended LLVM 23",
+    "No final ELF link, no DWARF verifier, no GDB ARM execution or board"
+  ],
+  "results": [
+    {
+      "mode": "none",
+      "commands": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\none.s"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-emit-llvm",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\none.ll"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-c",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\none.o"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "object": {
+        "machine": 40,
+        "sections": [
+          {
+            "name": "",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".strtab",
+            "size": 150,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".text",
+            "size": 96,
+            "flags": 6,
+            "allocated": true,
+            "sha256": "ebdab6a0b6f3ba99a61d738a21b647aab976e059afee1db255c3478f3e6bfab8"
+          },
+          {
+            "name": ".rel.text",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.exidx",
+            "size": 24,
+            "flags": 130,
+            "allocated": true,
+            "entry_word_2": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "name": ".rel.ARM.exidx",
+            "size": 24,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".bss",
+            "size": 5,
+            "flags": 3,
+            "allocated": true
+          },
+          {
+            "name": ".comment",
+            "size": 105,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".note.GNU-stack",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.attributes",
+            "size": 71,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".llvm_addrsig",
+            "size": 4,
+            "flags": 2147483648,
+            "allocated": false
+          },
+          {
+            "name": ".symtab",
+            "size": 144,
+            "flags": 0,
+            "allocated": false
+          }
+        ],
+        "undefined_symbols": []
+      },
+      "readelf": {
+        "path": "C:\\msys64\\ucrt64\\bin\\readelf.EXE",
+        "variable_dies": 0,
+        "parameter_dies": 0,
+        "subprogram_dies": 0,
+        "frame_entries": 0,
+        "bool_byte_size_1": false
+      },
+      "cfi_sections": [],
+      "cantunwind_directives": 3,
+      "cu_metadata": [],
+      "bool_type_metadata": [],
+      "local_variables": 0
+    },
+    {
+      "mode": "line",
+      "commands": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-gdwarf-4",
+            "-gline-tables-only",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\line.s"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-gdwarf-4",
+            "-gline-tables-only",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-emit-llvm",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\line.ll"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-gdwarf-4",
+            "-gline-tables-only",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-c",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\line.o"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "object": {
+        "machine": 40,
+        "sections": [
+          {
+            "name": "",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".strtab",
+            "size": 224,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".text",
+            "size": 96,
+            "flags": 6,
+            "allocated": true,
+            "sha256": "ebdab6a0b6f3ba99a61d738a21b647aab976e059afee1db255c3478f3e6bfab8"
+          },
+          {
+            "name": ".rel.text",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.exidx",
+            "size": 24,
+            "flags": 130,
+            "allocated": true,
+            "entry_word_2": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "name": ".rel.ARM.exidx",
+            "size": 24,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".bss",
+            "size": 5,
+            "flags": 3,
+            "allocated": true
+          },
+          {
+            "name": ".debug_abbrev",
+            "size": 20,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_info",
+            "size": 38,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_info",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_str",
+            "size": 309,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".comment",
+            "size": 105,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".note.GNU-stack",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.attributes",
+            "size": 71,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_frame",
+            "size": 96,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_frame",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_line",
+            "size": 261,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_line",
+            "size": 8,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".llvm_addrsig",
+            "size": 4,
+            "flags": 2147483648,
+            "allocated": false
+          },
+          {
+            "name": ".symtab",
+            "size": 208,
+            "flags": 0,
+            "allocated": false
+          }
+        ],
+        "undefined_symbols": []
+      },
+      "readelf": {
+        "path": "C:\\msys64\\ucrt64\\bin\\readelf.EXE",
+        "variable_dies": 0,
+        "parameter_dies": 0,
+        "subprogram_dies": 0,
+        "frame_entries": 3,
+        "bool_byte_size_1": false
+      },
+      "cfi_sections": [
+        ".cfi_sections .debug_frame"
+      ],
+      "cantunwind_directives": 3,
+      "cu_metadata": [
+        "!DICompileUnit(language: DW_LANG_C11, file: !1, producer: \"clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\", isOptimized: false, runtimeVersion: 0, emissionKind: LineTablesOnly, splitDebugInlining: false, nameTableKind: None)"
+      ],
+      "bool_type_metadata": [],
+      "local_variables": 0
+    },
+    {
+      "mode": "line-flags-reversed",
+      "commands": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-gline-tables-only",
+            "-gdwarf-4",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\line-flags-reversed.s"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-gline-tables-only",
+            "-gdwarf-4",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-emit-llvm",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\line-flags-reversed.ll"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-gline-tables-only",
+            "-gdwarf-4",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-c",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\line-flags-reversed.o"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "object": {
+        "machine": 40,
+        "sections": [
+          {
+            "name": "",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".strtab",
+            "size": 224,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".text",
+            "size": 96,
+            "flags": 6,
+            "allocated": true,
+            "sha256": "ebdab6a0b6f3ba99a61d738a21b647aab976e059afee1db255c3478f3e6bfab8"
+          },
+          {
+            "name": ".rel.text",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.exidx",
+            "size": 24,
+            "flags": 130,
+            "allocated": true,
+            "entry_word_2": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "name": ".rel.ARM.exidx",
+            "size": 24,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".bss",
+            "size": 5,
+            "flags": 3,
+            "allocated": true
+          },
+          {
+            "name": ".debug_abbrev",
+            "size": 129,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_info",
+            "size": 252,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_info",
+            "size": 200,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_str",
+            "size": 382,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".comment",
+            "size": 105,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".note.GNU-stack",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.attributes",
+            "size": 71,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_frame",
+            "size": 96,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_frame",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_line",
+            "size": 261,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_line",
+            "size": 8,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".llvm_addrsig",
+            "size": 4,
+            "flags": 2147483648,
+            "allocated": false
+          },
+          {
+            "name": ".symtab",
+            "size": 208,
+            "flags": 0,
+            "allocated": false
+          }
+        ],
+        "undefined_symbols": []
+      },
+      "readelf": {
+        "path": "C:\\msys64\\ucrt64\\bin\\readelf.EXE",
+        "variable_dies": 7,
+        "parameter_dies": 2,
+        "subprogram_dies": 3,
+        "frame_entries": 3,
+        "bool_byte_size_1": true
+      },
+      "cfi_sections": [
+        ".cfi_sections .debug_frame"
+      ],
+      "cantunwind_directives": 3,
+      "cu_metadata": [
+        "!DICompileUnit(language: DW_LANG_C11, file: !3, producer: \"clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, globals: !4, splitDebugInlining: false, nameTableKind: None)"
+      ],
+      "bool_type_metadata": [
+        "!DIBasicType(name: \"_Bool\", size: 8, encoding: DW_ATE_boolean)"
+      ],
+      "local_variables": 7
+    },
+    {
+      "mode": "full",
+      "commands": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full.s"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-emit-llvm",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full.ll"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-c",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full.o"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "object": {
+        "machine": 40,
+        "sections": [
+          {
+            "name": "",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".strtab",
+            "size": 224,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".text",
+            "size": 96,
+            "flags": 6,
+            "allocated": true,
+            "sha256": "ebdab6a0b6f3ba99a61d738a21b647aab976e059afee1db255c3478f3e6bfab8"
+          },
+          {
+            "name": ".rel.text",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.exidx",
+            "size": 24,
+            "flags": 130,
+            "allocated": true,
+            "entry_word_2": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "name": ".rel.ARM.exidx",
+            "size": 24,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".bss",
+            "size": 5,
+            "flags": 3,
+            "allocated": true
+          },
+          {
+            "name": ".debug_abbrev",
+            "size": 129,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_info",
+            "size": 252,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_info",
+            "size": 200,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_str",
+            "size": 382,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".comment",
+            "size": 105,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".note.GNU-stack",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.attributes",
+            "size": 71,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_frame",
+            "size": 96,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_frame",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_line",
+            "size": 261,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_line",
+            "size": 8,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".llvm_addrsig",
+            "size": 4,
+            "flags": 2147483648,
+            "allocated": false
+          },
+          {
+            "name": ".symtab",
+            "size": 208,
+            "flags": 0,
+            "allocated": false
+          }
+        ],
+        "undefined_symbols": []
+      },
+      "readelf": {
+        "path": "C:\\msys64\\ucrt64\\bin\\readelf.EXE",
+        "variable_dies": 7,
+        "parameter_dies": 2,
+        "subprogram_dies": 3,
+        "frame_entries": 3,
+        "bool_byte_size_1": true
+      },
+      "cfi_sections": [
+        ".cfi_sections .debug_frame"
+      ],
+      "cantunwind_directives": 3,
+      "cu_metadata": [
+        "!DICompileUnit(language: DW_LANG_C11, file: !3, producer: \"clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, globals: !4, splitDebugInlining: false, nameTableKind: None)"
+      ],
+      "bool_type_metadata": [
+        "!DIBasicType(name: \"_Bool\", size: 8, encoding: DW_ATE_boolean)"
+      ],
+      "local_variables": 7
+    },
+    {
+      "mode": "full-no-unwind",
+      "commands": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "-fno-unwind-tables",
+            "-fno-asynchronous-unwind-tables",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full-no-unwind.s"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "-fno-unwind-tables",
+            "-fno-asynchronous-unwind-tables",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-emit-llvm",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full-no-unwind.ll"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "-fno-unwind-tables",
+            "-fno-asynchronous-unwind-tables",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-c",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full-no-unwind.o"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "object": {
+        "machine": 40,
+        "sections": [
+          {
+            "name": "",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".strtab",
+            "size": 224,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".text",
+            "size": 96,
+            "flags": 6,
+            "allocated": true,
+            "sha256": "ebdab6a0b6f3ba99a61d738a21b647aab976e059afee1db255c3478f3e6bfab8"
+          },
+          {
+            "name": ".rel.text",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.exidx",
+            "size": 24,
+            "flags": 130,
+            "allocated": true,
+            "entry_word_2": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "name": ".rel.ARM.exidx",
+            "size": 24,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".bss",
+            "size": 5,
+            "flags": 3,
+            "allocated": true
+          },
+          {
+            "name": ".debug_abbrev",
+            "size": 129,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_info",
+            "size": 252,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_info",
+            "size": 200,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_str",
+            "size": 382,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".comment",
+            "size": 105,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".note.GNU-stack",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.attributes",
+            "size": 71,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_frame",
+            "size": 96,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_frame",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_line",
+            "size": 261,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_line",
+            "size": 8,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".llvm_addrsig",
+            "size": 4,
+            "flags": 2147483648,
+            "allocated": false
+          },
+          {
+            "name": ".symtab",
+            "size": 208,
+            "flags": 0,
+            "allocated": false
+          }
+        ],
+        "undefined_symbols": []
+      },
+      "readelf": {
+        "path": "C:\\msys64\\ucrt64\\bin\\readelf.EXE",
+        "variable_dies": 7,
+        "parameter_dies": 2,
+        "subprogram_dies": 3,
+        "frame_entries": 3,
+        "bool_byte_size_1": true
+      },
+      "cfi_sections": [
+        ".cfi_sections .debug_frame"
+      ],
+      "cantunwind_directives": 3,
+      "cu_metadata": [
+        "!DICompileUnit(language: DW_LANG_C11, file: !3, producer: \"clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, globals: !4, splitDebugInlining: false, nameTableKind: None)"
+      ],
+      "bool_type_metadata": [
+        "!DIBasicType(name: \"_Bool\", size: 8, encoding: DW_ATE_boolean)"
+      ],
+      "local_variables": 7
+    },
+    {
+      "mode": "full-ehabi",
+      "commands": [
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "-funwind-tables",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full-ehabi.s"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "-funwind-tables",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-S",
+            "-emit-llvm",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full-ehabi.ll"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "argv": [
+            "C:\\msys64\\ucrt64\\bin\\clang.EXE",
+            "--target=arm-none-eabi",
+            "-mcpu=cortex-m4",
+            "-mthumb",
+            "-ffreestanding",
+            "-O0",
+            "-g",
+            "-gdwarf-4",
+            "-funwind-tables",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\control.c",
+            "-c",
+            "-o",
+            "C:\\Users\\User\\Documents\\Projects\\ProgrammingEmbeddedSystem\\ProgrammingEmbeddedSystem\\research\\experiments\\gdb\\artifacts\\full-ehabi.o"
+          ],
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "object": {
+        "machine": 40,
+        "sections": [
+          {
+            "name": "",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".strtab",
+            "size": 247,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".text",
+            "size": 96,
+            "flags": 6,
+            "allocated": true,
+            "sha256": "ebdab6a0b6f3ba99a61d738a21b647aab976e059afee1db255c3478f3e6bfab8"
+          },
+          {
+            "name": ".rel.text",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.exidx",
+            "size": 24,
+            "flags": 130,
+            "allocated": true,
+            "entry_word_2": [
+              2147594416,
+              2147714056,
+              2147582984
+            ]
+          },
+          {
+            "name": ".rel.ARM.exidx",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".bss",
+            "size": 5,
+            "flags": 3,
+            "allocated": true
+          },
+          {
+            "name": ".debug_abbrev",
+            "size": 129,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_info",
+            "size": 252,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_info",
+            "size": 200,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_str",
+            "size": 382,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".comment",
+            "size": 105,
+            "flags": 48,
+            "allocated": false
+          },
+          {
+            "name": ".note.GNU-stack",
+            "size": 0,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".ARM.attributes",
+            "size": 71,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".debug_frame",
+            "size": 96,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_frame",
+            "size": 48,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".debug_line",
+            "size": 261,
+            "flags": 0,
+            "allocated": false
+          },
+          {
+            "name": ".rel.debug_line",
+            "size": 8,
+            "flags": 64,
+            "allocated": false
+          },
+          {
+            "name": ".llvm_addrsig",
+            "size": 4,
+            "flags": 2147483648,
+            "allocated": false
+          },
+          {
+            "name": ".symtab",
+            "size": 224,
+            "flags": 0,
+            "allocated": false
+          }
+        ],
+        "undefined_symbols": [
+          "__aeabi_unwind_cpp_pr0"
+        ]
+      },
+      "readelf": {
+        "path": "C:\\msys64\\ucrt64\\bin\\readelf.EXE",
+        "variable_dies": 7,
+        "parameter_dies": 2,
+        "subprogram_dies": 3,
+        "frame_entries": 3,
+        "bool_byte_size_1": true
+      },
+      "cfi_sections": [
+        ".cfi_sections .debug_frame"
+      ],
+      "cantunwind_directives": 0,
+      "cu_metadata": [
+        "!DICompileUnit(language: DW_LANG_C11, file: !3, producer: \"clang version 22.1.7 (https://github.com/msys2/MINGW-packages b8f306ad57e0c8f3f15aed0dc809d7e3e8e2eee9)\", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, globals: !4, splitDebugInlining: false, nameTableKind: None)"
+      ],
+      "bool_type_metadata": [
+        "!DIBasicType(name: \"_Bool\", size: 8, encoding: DW_ATE_boolean)"
+      ],
+      "local_variables": 7
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+Contents of the .debug_line section:
+
+control.c:
+File name                        Line number    Starting address    View    Stmt
+control.c                                  5                   0               x
+control.c                                  6                 0x4               x
+control.c                                  6                 0x6        
+control.c                                  6                 0x8        
+control.c                                  7                 0xa               x
+control.c                                  7                 0xc        
+control.c                                 10                0x10               x
+control.c                                 11                0x16               x
+control.c                                 11                0x18        
+control.c                                 11                0x1c        
+control.c                                 12                0x1e               x
+control.c                                 12                0x20        
+control.c                                 12                0x22        
+control.c                                 13                0x24               x
+control.c                                 13                0x26        
+control.c                                 16                0x2c               x
+control.c                                 17                0x32               x
+control.c                                 18                0x34               x
+control.c                                 18                0x36        
+control.c                                 18                0x3a        
+control.c                                 19                0x3c               x
+control.c                                 19                0x3e        
+control.c                                 20                0x48               x
+control.c                                 20                0x4a        
+control.c                                 20                0x52        
+control.c                                 21                0x5c               x
+control.c                                  -                0x60
+
+
