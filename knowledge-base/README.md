@@ -10,6 +10,7 @@ someone already paid for with an experiment.
 |---|---|
 | [ITMO CLAB contract](itmo-clab-contract.md) | Buffers, checksum, event encoding, clock, limits, termination. What the loading service requires of an image, measured on the stand |
 | [Standalone SDK-1.1M F427](sdk11m-f427-stand.md) | Identity, reset clock, PLL, memory map, flash, UART6, trace, DWARF, faults, IRQ, OpenOCD. What the real F427 board does without cLab |
+| [STM32F427 GPIO and LED1](stm32f427-gpio.md) | Register offsets, GPIO clock, SDK-1.1M LED mapping, and evidence limits |
 
 ## How to add a fact
 

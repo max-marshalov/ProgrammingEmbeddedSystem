@@ -13,3 +13,4 @@
 [2026-10-30: Quick Ethernet, reset and button checks (reconstructed)](2026-10-30-quick-tests/summary.md) — re-verify
 [2026-11-10: Начальный слой языка](2026-11-10-language-base/summary.md)
 [2026-11-10: Первый образ прошивки](2026-11-10-compiler-firmware/summary.md)
+[2026-11-10: Минимальный доступ к периферии STM32F427](2026-11-10-stm32-peripheral/summary.md)

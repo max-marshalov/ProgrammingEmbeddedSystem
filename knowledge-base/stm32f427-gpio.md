@@ -1,0 +1,7 @@
+# STM32F427: GPIO и LED1 на SDK-1.1M
+
+- **GPIOD clock:** RCC AHB1ENR расположен по смещению `0x30` от RCC и бит `GPIODEN` имеет номер 3. Первичный источник: `docs/vendor/STM32F4 REFERENCE MANUAL RM0090.pdf`, Rev 17, стр. 180; базовый адрес и код установки — `experiments/sdk11m-probe/include/board.h`, `experiments/sdk11m-probe/src/board.c`. HAL-пример делает чтение регистра после включения: `docs/vendor/SDK_cLAB/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h`, `__HAL_RCC_GPIOD_CLK_ENABLE`.
+- **GPIO:** `GPIOD_BASE=0x40020C00`; `MODER` offset `0x00`, `OTYPER` `0x04`, `PUPDR` `0x0c`, `BSRR` `0x18`. Первичный источник: RM0090 Rev 17, стр. 281–282 и 284; адреса сверены с `experiments/sdk11m-probe/include/board.h`.
+- **Режим/запись:** поле `MODER` задаёт по два бита на вывод, `01` — output; BSRR в битах 0–15 устанавливает, в 16–31 сбрасывает соответствующий выход. Источник: RM0090 Rev 17, стр. 281 и 284.
+- **Плата:** LED1=PD13, LED2=PD14, LED3=PD15, уровень для включения высокий; это реализация `experiments/sdk11m-probe/src/board.c` и `include/board.h`. Наблюдение LED1 на физическом F427 для C-пробы `09_flash_info` описано в `specs/2026-10-29-standalone-f427.md`; новая прошивка Луча пока так не проверена.
+- **Эмулятор:** `docs/hardware.md` отмечает, что GPIO в QEMU `netduinoplus2` не моделируется достаточно для проверки состояния физических светодиодов. Исполнение volatile-операций на SRAM и физическое включение LED — разные проверки.
