@@ -1,0 +1,46 @@
+{
+  "branch": "feature/second-steps",
+  "commit": "efb8e1daa485b4d4b9dcfc1a330c73bc0999ddc5",
+  "files": [
+    {
+      "source": "docs/language_spec.md",
+      "snapshot": "second-steps/docs/language_spec.md",
+      "sha256": "877a3a922358c80016fd00c2aff23125201353ebc55699022b4454ee75662301"
+    },
+    {
+      "source": "docs/hardware.md",
+      "snapshot": "second-steps/docs/hardware.md",
+      "sha256": "0755415d534a2409c15805573fae7b6ec334d69d85bca67a60e297424840c19e"
+    },
+    {
+      "source": "docs/toolchain.md",
+      "snapshot": "second-steps/docs/toolchain.md",
+      "sha256": "304820b63d722b7ca25f218886a1883752733f9497beb6cdbda7cbc9a8494101"
+    },
+    {
+      "source": "docs/requirements.md",
+      "snapshot": "second-steps/docs/requirements.md",
+      "sha256": "64f8b665ea0261e14c6b375904eac47f3d2cdca13a5f53670f2803230dbbe774"
+    },
+    {
+      "source": "docs/stdlib_spec.md",
+      "snapshot": "second-steps/docs/stdlib_spec.md",
+      "sha256": "18c9b1b52dd65090f44b48c59892810415a2db5ac4badf83d8e37e879c99132a"
+    },
+    {
+      "source": "knowledge-base/itmo-clab-contract.md",
+      "snapshot": "second-steps/knowledge-base/itmo-clab-contract.md",
+      "sha256": "4e7cf620ab6b5db77336f267c294b69a9a0ef6f615c852faf088cc63461f2f91"
+    },
+    {
+      "source": "experiments/clab-probe/README.md",
+      "snapshot": "second-steps/experiments/clab-probe/README.md",
+      "sha256": "36a7e944fb2d9823f19278a31c1a1d4d9e5097fbdb1c62661e2c96f3b6bd3e1f"
+    }
+  ],
+  "attachment": {
+    "source": "C:\\Users\\User\\Downloads\\Спецификация интеграции отладки собственного языка через GDB на STM32.md",
+    "snapshot": "original-debug-spec.md",
+    "sha256": "4821bc55b83a44b6e751e328fc55bd62bc6a9c192c8d94a8fcba5016f9159933"
+  }
+}

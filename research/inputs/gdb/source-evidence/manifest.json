@@ -1,0 +1,9 @@
+{
+  "file": "RM0090-Rev17.pdf",
+  "revision": "RM0090 Rev17 June2018",
+  "bytes": 21928652,
+  "sha256": "6b0e1d3bd9dfd0af230f65195652909dda687d784facae3f5f3d592e2c130495",
+  "origin": "Preserved local Git LFS object previously acquired from ST; copied unchanged for reproducible documentary audit on 2026-11-10.",
+  "read_sections": "2.4 pp69–70;9.2/9.2.1 pp289–290",
+  "source_note": "../../../notes/hpr-gap-runtime-01.md"
+}

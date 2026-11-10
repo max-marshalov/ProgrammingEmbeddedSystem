@@ -1,0 +1,7 @@
+research/inputs/gdb/source-evidence/*.pdf filter=lfs diff=lfs merge=lfs -text
+
+# Preserve byte-exact inputs, fetched-source hashes and prompt bodies.
+research/inputs/gdb/original-debug-spec.md -text whitespace=cr-at-eol
+research/inputs/gdb/second-steps/** -text whitespace=cr-at-eol
+research/runs/**/temp/*.source.txt -text whitespace=cr-at-eol
+prompts/*.md -text whitespace=cr-at-eol
