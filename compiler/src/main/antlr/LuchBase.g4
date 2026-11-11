@@ -1,31 +1,49 @@
 grammar LuchBase;
 
 // Подмножество для первого этапа. Семантические ограничения проверяются отдельно.
-program : importDecl* (functionDecl | staticDecl | enumDecl)* EOF ;
+program : importDecl* (functionDecl | staticDecl | constDecl | enumDecl | structDecl)* EOF ;
 importDecl : IMPORT IDENT (AS IDENT)? SEMI ;
 functionDecl : attribute* FN IDENT LPAREN parameters? RPAREN (ARROW resultType)? block ;
 attribute : HASH LBRACKET IDENT LPAREN IDENT DOT IDENT DOUBLE_COLON IDENT RPAREN RBRACKET ;
+structDecl : PUB? STRUCT IDENT LBRACE structFields? RBRACE SEMI? ;
+structFields : structField (COMMA structField)* | (structField SEMI)+ ;
+structField : IDENT COLON scalarType ;
+structLiteral : IDENT LBRACE (fieldInitializer (COMMA fieldInitializer)*)? RBRACE ;
+fieldInitializer : IDENT COLON expression ;
 enumDecl : PUB? ENUM IDENT LBRACE enumVariant (COMMA enumVariant)* COMMA? RBRACE SEMI? ;
 enumVariant : IDENT (ASSIGN INTEGER)? ;
 staticDecl : STATIC IDENT COLON (scalarType | ATOMIC_U32) ASSIGN expression SEMI ;
+constDecl : CONST IDENT COLON scalarType ASSIGN expression SEMI ;
 parameters : parameter (COMMA parameter)* ;
 parameter : IDENT COLON scalarType ;
 resultType : scalarType | VOID ;
-scalarType : I8 | I16 | I32 | U8 | U16 | U32 | BOOL | FLOAT ;
+scalarType : baseType (LBRACKET expression RBRACKET)* ;
+baseType : I8 | I16 | I32 | U8 | U16 | U32 | BOOL | FLOAT | IDENT (DOT IDENT)? ;
 block : LBRACE statement* RBRACE ;
 statement
     : LET IDENT COLON scalarType ASSIGN expression SEMI
-    | IDENT ASSIGN expression SEMI
+    | postfix ASSIGN expression SEMI
     | RETURN expression? SEMI
     | BREAK SEMI
     | CONTINUE SEMI
     | IF expression block (ELSE (block | ifStatement))? SEMI?
     | WHILE expression block SEMI?
+    | FOR LPAREN forInit? SEMI expression? SEMI forStep? RPAREN block SEMI?
+    | SWITCH expression LBRACE switchArm* RBRACE SEMI?
     | CRITICAL block SEMI?
     | block SEMI?
     | expression SEMI
     ;
 ifStatement : IF expression block (ELSE (block | ifStatement))? ;
+forInit : LET IDENT COLON scalarType ASSIGN expression | forStep ;
+forStep : postfix ASSIGN expression | expression ;
+switchArm : (UNDERSCORE | switchLabel (BIT_OR switchLabel)*) FAT_ARROW block ;
+// Верхнеуровневый | разделяет метки; скобки в primary сохраняют обычное выражение.
+switchLabel : labelLogicalOr ;
+labelLogicalOr : labelLogicalAnd (OR_OR labelLogicalAnd)* ;
+labelLogicalAnd : labelComparison (AND_AND labelComparison)* ;
+labelComparison : labelAdditive ((EQ | NE | LT | LE | GT | GE) labelAdditive)* ;
+labelAdditive : multiplicative ((PLUS | MINUS | BIT_XOR | SAT_ADD | SAT_SUB) multiplicative)* ;
 
 expression : logicalOr ;
 logicalOr : logicalAnd (OR_OR logicalAnd)* ;
@@ -35,20 +53,35 @@ additive : multiplicative ((PLUS | MINUS | BIT_OR | BIT_XOR | SAT_ADD | SAT_SUB)
 multiplicative : castExpr ((STAR | SLASH | PERCENT | SHL | SHR | BIT_AND) castExpr)* ;
 castExpr : unary (AS scalarType)* ;
 unary : (MINUS | BANG | BIT_NOT) unary | postfix ;
-postfix : primary (LPAREN arguments? RPAREN)* ;
+postfix : primary postfixSuffix* ;
 arguments : expression (COMMA expression)* ;
-primary : FLOAT_LITERAL | INTEGER | TRUE | FALSE | IDENT | builtinCall | LPAREN expression RPAREN ;
+postfixSuffix
+    : LPAREN arguments? RPAREN
+    | LBRACKET expression RBRACKET
+    | DOT IDENT
+    ;
+
+arrayLiteral
+    : LBRACKET (expression (SEMI expression | (COMMA expression)*))? RBRACKET
+    ;
+
+primary
+    : structLiteral
+    | arrayLiteral
+    | FLOAT_LITERAL | INTEGER | TRUE | FALSE | enumValue | IDENT | builtinCall | LPAREN expression RPAREN ;
+enumValue : IDENT (DOT IDENT)? DOUBLE_COLON IDENT ;
 builtinCall : BUILTIN_NAME LPAREN arguments? RPAREN ;
 
-FN: 'fn'; LET: 'let'; STATIC: 'static'; IMPORT: 'import'; PUB: 'pub'; ENUM: 'enum'; IF: 'if'; ELSE: 'else'; WHILE: 'while'; RETURN: 'return';
+FN: 'fn'; LET: 'let'; STATIC: 'static'; CONST: 'const'; IMPORT: 'import'; PUB: 'pub'; ENUM: 'enum'; STRUCT: 'struct'; IF: 'if'; ELSE: 'else'; WHILE: 'while'; FOR: 'for'; RETURN: 'return';
 CRITICAL: '@critical';
+SWITCH: 'switch'; UNDERSCORE: '_'; FAT_ARROW: '=>';
 BREAK: 'break'; CONTINUE: 'continue'; AS: 'as'; TRUE: 'true'; FALSE: 'false';
 I8: 'i8'; I16: 'i16'; I32: 'i32'; U8: 'u8'; U16: 'u16'; U32: 'u32';
 BOOL: 'bool'; FLOAT: 'float'; VOID: 'void';
 ATOMIC_U32: 'atomic_u32';
 // Зарезервированные и пока неподдерживаемые слова не являются идентификаторами.
-RESERVED: 'const' | 'struct' | 'for' | 'switch' | 'ref' | 'mref'
-        | 'str' | 'match' | 'double' | '_';
+RESERVED: 'ref' | 'mref'
+        | 'str' | 'match' | 'double';
 ARROW: '->'; SAT_ADD: '+|'; SAT_SUB: '-|'; OR_OR: '||'; AND_AND: '&&';
 EQ: '=='; NE: '!='; LE: '<='; GE: '>='; SHL: '<<'; SHR: '>>';
 ASSIGN: '='; LT: '<'; GT: '>'; PLUS: '+'; MINUS: '-'; STAR: '*';

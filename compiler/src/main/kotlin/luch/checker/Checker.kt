@@ -4,9 +4,11 @@ import java.math.BigInteger
 import java.util.IdentityHashMap
 import luch.frontend.Expression
 import luch.frontend.FunctionDecl
+import luch.frontend.ConstDecl
 import luch.frontend.Program
 import luch.frontend.StaticDecl
 import luch.frontend.Statement
+import luch.frontend.StructDecl
 import luch.semantics.*
 
 /** Таблицы индексируются идентичностью AST-узлов, а не их структурным равенством. */
@@ -15,6 +17,8 @@ data class CheckedProgram(
     val expressionTypes: Map<Expression, ScalarType>,
     val constants: Map<Expression, ScalarValue>,
     val interruptVectors: Map<String, Int> = emptyMap(),
+    val resolvedTypes: Map<ScalarType, ScalarType> = emptyMap(),
+    val structs: Map<String, ScalarType.Struct> = emptyMap(),
 )
 
 enum class CheckCode {
@@ -25,7 +29,13 @@ enum class CheckCode {
     DIVISION_BY_ZERO, INVALID_CONSTANT_SHIFT, UNKNOWN_BUILTIN, UNALIGNED_ADDRESS,
     DUPLICATE_STATIC, DUPLICATE_MODULE_NAME, NON_CONSTANT_INITIALIZER,
     UNKNOWN_ATTRIBUTE, INVALID_ISR, DUPLICATE_ISR, UNKNOWN_IRQ_VARIANT, INVALID_IRQ_VECTOR,
-    DIRECT_ISR_CALL, SHADOWED_MODULE, INVALID_ATOMIC_TARGET, ATOMIC_ACCESS
+    DIRECT_ISR_CALL, SHADOWED_MODULE, INVALID_ATOMIC_TARGET, ATOMIC_ACCESS,
+    DUPLICATE_CONSTANT, CYCLIC_CONSTANT, ASSIGN_TO_CONSTANT,
+    UNKNOWN_TYPE, INVALID_ENUM_VALUE, DUPLICATE_ENUM_VARIANT, UNKNOWN_ENUM_VARIANT,
+    INVALID_SWITCH_TYPE, NON_CONSTANT_CASE, DUPLICATE_CASE, INVALID_DEFAULT, DUPLICATE_DEFAULT,
+    INVALID_ARRAY_SIZE, INVALID_ARRAY_SHAPE, INVALID_INDEX_TYPE, INDEX_OUT_OF_BOUNDS, INVALID_LVALUE,
+    EMPTY_STRUCT, DUPLICATE_FIELD, UNKNOWN_FIELD, MISSING_FIELD, RECURSIVE_STRUCT, INVALID_STRUCT_SIZE, PRIVATE_FIELD_TYPE,
+    NON_EXHAUSTIVE_SWITCH
 }
 
 data class CheckDiagnostic(val code: CheckCode, val span: SourceSpan, val message: String)
@@ -42,8 +52,16 @@ object Checker {
 }
 
 private class Analysis(private val program: Program, private val irqAliases: Map<String, Map<String, Int>>) {
+    private val resolvedTypes = IdentityHashMap<ScalarType, ScalarType>()
+    private val resolvingTypes = java.util.Collections.newSetFromMap(IdentityHashMap<ScalarType.ArraySyntax, Boolean>())
     private val functions = linkedMapOf<String, FunctionDecl>()
     private val statics = linkedMapOf<String, StaticDecl>()
+    private val constantDecls = linkedMapOf<String, ConstDecl>()
+    private val constantValues = mutableMapOf<String, ScalarValue>()
+    private val structDecls = linkedMapOf<String, StructDecl>()
+    private val structTypes = linkedMapOf<String, ScalarType.Struct>()
+    private val resolvingStructs = mutableSetOf<String>()
+    private val enums = linkedMapOf<String, Map<String, Int>>()
     private val scopes = mutableListOf<MutableMap<String, ScalarType>>()
     private val types = IdentityHashMap<Expression, ScalarType>()
     private val constants = IdentityHashMap<Expression, ScalarValue>()
@@ -62,6 +80,31 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 report(CheckCode.DUPLICATE_STATIC, declaration.nameSpan, "Duplicate static '${declaration.name}'")
             if (functions.containsKey(declaration.name))
                 report(CheckCode.DUPLICATE_MODULE_NAME, declaration.nameSpan, "Duplicate module name '${declaration.name}'")
+        }
+        for (declaration in program.constants) {
+            if (constantDecls.putIfAbsent(declaration.name, declaration) != null)
+                report(CheckCode.DUPLICATE_CONSTANT, declaration.nameSpan, "Duplicate constant '${declaration.name}'")
+            if (declaration.name in functions || declaration.name in statics || declaration.name in irqAliases)
+                report(CheckCode.DUPLICATE_MODULE_NAME, declaration.nameSpan, "Duplicate module name '${declaration.name}'")
+        }
+        collectEnums()
+        collectStructs()
+        // Invalid recursive inline types cannot be sized or evaluated safely.
+        if (diagnostics.any { it.code in setOf(CheckCode.RECURSIVE_STRUCT, CheckCode.EMPTY_STRUCT, CheckCode.DUPLICATE_FIELD) })
+            return CheckResult.Failure(diagnostics.toList())
+        program.constants.forEach { validateType(it.type, it.nameSpan) }
+        program.statics.forEach { validateType(it.type, it.nameSpan) }
+        program.functions.forEach { fn ->
+            fn.parameters.forEach { validateType(it.type, it.nameSpan) }
+            fn.returnType?.let { validateType(it, fn.nameSpan) }
+        }
+        resolveConstants()
+        structDecls.keys.forEach(::resolveStruct)
+        // Global signature dimensions are resolved in module scope, before local shadowing.
+        program.statics.forEach { resolveType(it.type) }
+        program.functions.forEach { fn ->
+            fn.parameters.forEach { resolveType(it.type) }
+            fn.returnType?.let(::resolveType)
         }
         for (declaration in program.statics) {
             val before = diagnostics.size
@@ -99,8 +142,241 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             }
         }
         for (function in program.functions) checkFunction(function)
-        return if (diagnostics.isEmpty()) CheckResult.Success(CheckedProgram(program, types, constants, interrupts))
+        return if (diagnostics.isEmpty()) CheckResult.Success(CheckedProgram(program, types, constants, interrupts, resolvedTypes, structTypes))
         else CheckResult.Failure(diagnostics.toList())
+    }
+
+    private fun collectEnums() {
+        for (decl in program.enums) {
+            if (decl.name in enums || decl.name in functions || decl.name in statics || decl.name in constantDecls || decl.name in irqAliases)
+                report(CheckCode.DUPLICATE_MODULE_NAME, decl.span, "Duplicate module name '${decl.name}'")
+            val variants = linkedMapOf<String, Int>()
+            val used = mutableSetOf<Int>()
+            var previous = -1
+            for (variant in decl.variants) {
+                val literal = variant.literal?.let(::literalParts)
+                val number = if (variant.literal == null) previous.toLong() + 1 else
+                    literal?.first?.takeIf { it <= BigInteger.valueOf(255) }?.toLong() ?: -1
+                if (variant.name in variants)
+                    report(CheckCode.DUPLICATE_ENUM_VARIANT, variant.span, "Duplicate enum variant '${variant.name}'")
+                if (number !in 0..255 || (literal?.second != null && literal.second != ScalarType.U8) || !used.add(number.toInt())) {
+                    report(CheckCode.INVALID_ENUM_VALUE, variant.span, "Enum value must be a unique u8 literal or implicit successor in 0..255")
+                } else variants.putIfAbsent(variant.name, number.toInt())
+                previous = number.toInt()
+            }
+            if (decl.variants.isEmpty()) report(CheckCode.INVALID_ENUM_VALUE, decl.span, "Enum must not be empty")
+            enums.putIfAbsent(decl.name, variants)
+        }
+        irqAliases.values.firstOrNull()?.let { enums["stdlib.Irq"] = it }
+    }
+
+    private fun collectStructs() {
+        for (decl in program.structs) {
+            if (structDecls.putIfAbsent(decl.name, decl) != null || decl.name in enums ||
+                decl.name in functions || decl.name in statics || decl.name in constantDecls || decl.name in irqAliases)
+                report(CheckCode.DUPLICATE_MODULE_NAME, decl.nameSpan, "Duplicate module name '${decl.name}'")
+        }
+        fun privateType(type: ScalarType): Boolean = when (type) {
+            is ScalarType.ArraySyntax -> privateType(type.element)
+            is ScalarType.Named -> type.sourceAlias == null &&
+                (structDecls[type.name]?.public == false || program.enums.any { it.name == type.name && !it.public })
+            else -> false
+        }
+        for (decl in program.structs) {
+            if (decl.fields.isEmpty()) report(CheckCode.EMPTY_STRUCT, decl.span, "Struct must contain at least one field")
+            val names = mutableSetOf<String>()
+            for (field in decl.fields) {
+                if (!names.add(field.name)) report(CheckCode.DUPLICATE_FIELD, field.nameSpan, "Duplicate field '${field.name}'")
+                validateType(field.type, field.span)
+                if (decl.public && privateType(field.type))
+                    report(CheckCode.PRIVATE_FIELD_TYPE, field.span, "Public struct cannot expose a private field type")
+            }
+        }
+        // The graph ignores dimensions: every positive-size inline array retains its type edge.
+        fun named(type: ScalarType): String? = when (type) {
+            is ScalarType.ArraySyntax -> named(type.element)
+            is ScalarType.Named -> type.name.takeIf { it in structDecls }
+            else -> null
+        }
+        val state = mutableMapOf<String, Int>()
+        for (start in structDecls.keys) {
+            if (state[start] == 2) continue
+            val stack = ArrayDeque<Pair<String, Iterator<Pair<String, SourceSpan>>>>()
+            fun push(name: String) {
+                state[name] = 1
+                stack.addLast(name to structDecls.getValue(name).fields.mapNotNull { field ->
+                    named(field.type)?.let { it to field.span }
+                }.iterator())
+            }
+            push(start)
+            while (stack.isNotEmpty()) {
+                val (name, edges) = stack.last()
+                if (!edges.hasNext()) { state[name] = 2; stack.removeLast(); continue }
+                val (target, span) = edges.next()
+                when (state[target]) {
+                    1 -> report(CheckCode.RECURSIVE_STRUCT, span, "Recursive inline struct dependency '$name' -> '$target'")
+                    2 -> Unit
+                    else -> push(target)
+                }
+            }
+        }
+    }
+
+    private fun resolveStruct(name: String): ScalarType.Struct {
+        structTypes[name]?.let { return it }
+        val decl = structDecls.getValue(name)
+        if (!resolvingStructs.add(name)) {
+            report(CheckCode.CYCLIC_CONSTANT, decl.span, "Cyclic dependency between struct layout and constants")
+            return ScalarType.Struct(name, emptyList(), 1, 1)
+        }
+        var end = 0L
+        var alignment = 1
+        val fields = decl.fields.map { field ->
+            val type = resolveType(field.type)
+            val align = type.byteAlignment()
+            alignment = maxOf(alignment, align)
+            val offset = alignUp(end, align)
+            end = (offset + type.byteSize()).coerceAtMost(0x1_0000_0000L)
+            StructField(field.name, type, offset)
+        }
+        val size = alignUp(end, alignment)
+        if (size > 0xffff_ffffL) report(CheckCode.INVALID_STRUCT_SIZE, decl.span, "Struct size exceeds the 32-bit address space")
+        val result = ScalarType.Struct(name, fields, size, alignment)
+        resolvingStructs.remove(name)
+        structTypes[name] = result
+        return result
+    }
+
+    private fun alignUp(value: Long, alignment: Int): Long =
+        (value + alignment - 1) / alignment * alignment
+
+    private fun resolveType(type: ScalarType): ScalarType {
+        resolvedTypes[type]?.let { return it }
+        if (type is ScalarType.Named) {
+            val resolved = if (type.sourceAlias == null && type.name in structDecls) resolveStruct(type.name)
+                else ScalarType.Enum(type.name, type.sourceAlias)
+            resolvedTypes[type] = resolved
+            return resolved
+        }
+        if (type !is ScalarType.ArraySyntax) return type
+        if (!resolvingTypes.add(type)) {
+            report(CheckCode.CYCLIC_CONSTANT, type.span, "Cyclic array type dependency")
+            return ScalarType.Array(ScalarType.U8, 1)
+        }
+        val element = resolveType(type.element)
+        val length = arrayLength(type.count) ?: 1
+        val result = ScalarType.Array(element, length)
+        if (element.byteSize() > 0xffff_ffffL / length)
+            report(CheckCode.INVALID_ARRAY_SIZE, type.span, "Array size exceeds the 32-bit address space")
+        resolvingTypes.remove(type)
+        resolvedTypes[type] = result
+        return result
+    }
+
+    private fun arrayLength(node: Expression): Long? {
+        val type = expression(node)
+        val value = constants[node] as? IntValue
+        if (type == null || !type.isInteger || value == null || value.value <= 0) {
+            report(CheckCode.INVALID_ARRAY_SIZE, node.span, "Array length must be a positive integer constant expression")
+            return null
+        }
+        return value.value
+    }
+
+    private fun validateType(type: ScalarType, span: SourceSpan) {
+        if (type is ScalarType.ArraySyntax) validateType(type.element, type.span)
+        if (type is ScalarType.Named && ((type.name !in enums && type.name !in structDecls) ||
+                (type.sourceAlias != null && type.sourceAlias !in irqAliases)))
+            report(CheckCode.UNKNOWN_TYPE, span, "Unknown named type '${type.name}'")
+        if (type is ScalarType.Enum && (type.name !in enums || (type.sourceAlias != null && type.sourceAlias !in irqAliases)))
+            report(CheckCode.UNKNOWN_TYPE, span, "Unknown enum type '${type.name}'")
+    }
+
+    private fun enumName(qualifier: String): String? = if (qualifier.contains('.')) {
+        val alias = qualifier.substringBefore('.')
+        if (alias in irqAliases && qualifier.substringAfter('.') == "Irq") "stdlib.Irq" else null
+    } else qualifier
+
+    private data class ConstantFrame(
+        val declaration: ConstDecl,
+        val references: List<Expression.Name>,
+        var nextReference: Int = 0,
+    )
+
+    /** Итеративный DFS: длинная цепочка const не расходует стек JVM на зависимости. */
+    private fun resolveConstants() {
+        val resolved = mutableSetOf<String>()
+        val active = linkedSetOf<String>()
+        fun frame(declaration: ConstDecl): ConstantFrame {
+            val references = mutableListOf<Expression.Name>()
+            val visitedStructs = mutableSetOf<String>()
+            val visitedTypes = java.util.Collections.newSetFromMap(IdentityHashMap<ScalarType, Boolean>())
+            lateinit var visitType: (ScalarType) -> Unit
+            fun visit(node: Expression) {
+                when (node) {
+                    is Expression.Name -> {
+                        if (node.name in constantDecls) references.add(node)
+                        else statics[node.name]?.let { visitType(it.type) }
+                    }
+                    is Expression.StructLiteral -> {
+                        visitType(ScalarType.Named(node.name))
+                        node.fields.forEach { visit(it.value) }
+                    }
+                    is Expression.Field -> visit(node.base)
+                    is Expression.ArrayLiteral -> { node.elements.forEach(::visit); node.count?.let(::visit) }
+                    is Expression.Index -> { visit(node.base); visit(node.index) }
+                    is Expression.Unary -> visit(node.operand)
+                    is Expression.Binary -> { visit(node.left); visit(node.right) }
+                    is Expression.Group -> visit(node.expression)
+                    is Expression.Cast -> visit(node.operand)
+                    is Expression.Call -> node.arguments.forEach(::visit)
+                    is Expression.BuiltinCall -> node.arguments.forEach(::visit)
+                    is Expression.IntLiteral, is Expression.FloatLiteral, is Expression.BoolLiteral, is Expression.EnumVariant -> Unit
+                }
+            }
+            visitType = { type ->
+                if (type is ScalarType.ArraySyntax && visitedTypes.add(type)) {
+                    visit(type.count); visitType(type.element)
+                } else if (type is ScalarType.Named && visitedStructs.add(type.name)) {
+                    structDecls[type.name]?.fields?.forEach { visitType(it.type) }
+                }
+            }
+            visitType(declaration.type)
+            visit(declaration.initializer)
+            return ConstantFrame(declaration, references)
+        }
+        for (declaration in constantDecls.values) {
+            if (declaration.name in resolved) continue
+            val stack = ArrayDeque<ConstantFrame>()
+            active.add(declaration.name)
+            stack.addLast(frame(declaration))
+            while (stack.isNotEmpty()) {
+                val current = stack.last()
+                if (current.nextReference < current.references.size) {
+                    val reference = current.references[current.nextReference++]
+                    if (reference.name in active) {
+                        report(CheckCode.CYCLIC_CONSTANT, reference.span,
+                            "Cyclic constant dependency: ${active.joinToString(" -> ")} -> ${reference.name}")
+                    } else if (reference.name !in resolved) {
+                        active.add(reference.name)
+                        stack.addLast(frame(constantDecls.getValue(reference.name)))
+                    }
+                    continue
+                }
+                val decl = current.declaration
+                val before = diagnostics.size
+                expression(decl.initializer, decl.type)
+                val value = constants[decl.initializer]
+                if (diagnostics.size == before) {
+                    if (value != null) constantValues[decl.name] = value
+                    else if (current.references.all { it.name in constantValues })
+                        report(CheckCode.NON_CONSTANT_INITIALIZER, decl.initializer.span, "Constant initializer must be constant")
+                }
+                resolved.add(decl.name)
+                active.remove(decl.name)
+                stack.removeLast()
+            }
+        }
     }
 
     private fun checkFunction(function: FunctionDecl) {
@@ -119,7 +395,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             report(CheckCode.MISSING_RETURN, function.body.span, "Function may reach its end without returning a value")
     }
 
-    // breaks относится к ближайшему окружающему циклу и не проходит через вложенный while.
+    // breaks относится к ближайшему окружающему циклу и не проходит через вложенный цикл.
     private data class Flow(val normal: Boolean, val breaks: Boolean = false)
 
     private fun block(block: Statement.Block): Flow {
@@ -140,6 +416,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     private fun statement(node: Statement): Flow = when (node) {
         is Statement.Block -> block(node)
         is Statement.Let -> {
+            validateType(node.type, node.nameSpan)
             expression(node.initializer, node.type)
             if (node.name in irqAliases)
                 report(CheckCode.SHADOWED_MODULE, node.nameSpan, "A module alias cannot be shadowed")
@@ -153,10 +430,19 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 report(CheckCode.UNKNOWN_NAME, node.nameSpan, "Unknown variable '${node.name}'")
                 expression(node.value)
             } else {
+                if (node.name in constantDecls && scopes.none { node.name in it })
+                    report(CheckCode.ASSIGN_TO_CONSTANT, node.nameSpan, "Cannot assign to constant '${node.name}'")
                 if (atomicStatic(node.name) != null)
                     report(CheckCode.ATOMIC_ACCESS, node.nameSpan, "Atomic static requires an atomic builtin")
                 expression(node.value, type)
             }
+            Flow(true)
+        }
+        is Statement.IndexedAssign -> {
+            val type = expression(node.target)
+            if (!writable(node.target))
+                report(CheckCode.INVALID_LVALUE, node.target.span, "Assignment requires a mutable lvalue; const and temporaries are values")
+            expression(node.value, type)
             Flow(true)
         }
         is Statement.ExpressionStatement -> { expression(node.expression, allowVoid = true); Flow(true) }
@@ -170,6 +456,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 else -> Flow(thenFlow.normal || elseFlow.normal, thenFlow.breaks || elseFlow.breaks)
             }
         }
+        is Statement.Switch -> switch(node)
         is Statement.While -> {
             expression(node.condition, ScalarType.BOOL)
             loopDepth++
@@ -177,6 +464,19 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             loopDepth--
             val infinite = constants[node.condition] == BoolValue(true) && !body.breaks
             Flow(!infinite)
+        }
+        is Statement.For -> {
+            scopes.add(mutableMapOf())
+            node.initializer?.let { statement(it) }
+            node.condition?.let { expression(it, ScalarType.BOOL) }
+            loopDepth++
+            val body = block(node.body)
+            loopDepth--
+            // Тело имеет собственную область: его let не видны в step.
+            node.step?.let { statement(it) }
+            val alwaysTrue = node.condition == null || constants[node.condition] == BoolValue(true)
+            scopes.removeAt(scopes.lastIndex)
+            Flow(!(alwaysTrue && !body.breaks))
         }
         is Statement.Critical -> block(node.body)
         is Statement.Return -> {
@@ -201,22 +501,96 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         }
     }
 
+    private fun switch(node: Statement.Switch): Flow {
+        val type = expression(node.operand)
+        val allowed = type != null && (type.isInteger || type == ScalarType.BOOL || type is ScalarType.Enum)
+        if (type != null && !allowed)
+            report(CheckCode.INVALID_SWITCH_TYPE, node.operand.span, "Switch operand must be bool, integer or enum")
+        val owners = linkedMapOf<ScalarValue, Int>()
+        val flows = mutableListOf<Flow>()
+        var default: Int? = null
+        for ((index, arm) in node.arms.withIndex()) {
+            if (arm.labels.isEmpty()) {
+                if (default != null) report(CheckCode.DUPLICATE_DEFAULT, arm.span, "Switch may have only one wildcard")
+                else default = index
+                if (index != node.arms.lastIndex)
+                    report(CheckCode.INVALID_DEFAULT, arm.span, "Wildcard must be the last switch arm")
+            }
+            for (label in arm.labels) {
+                val before = diagnostics.size
+                // Метки не получают expected type; свободный integer literal остаётся i32.
+                val labelType = expression(label)
+                if (labelType != null && type != null && labelType != type)
+                    report(CheckCode.TYPE_MISMATCH, label.span, "Case type '${labelType.spelling}' must match '${type.spelling}'")
+                val value = constants[label]
+                if (diagnostics.size == before && value == null)
+                    report(CheckCode.NON_CONSTANT_CASE, label.span, "Switch label must be a constant expression")
+                if (allowed && labelType == type && value != null) {
+                    val previous = owners.putIfAbsent(value, index)
+                    if (previous != null && previous != index)
+                        report(CheckCode.DUPLICATE_CASE, label.span, "Case value is already used by another arm")
+                }
+            }
+            // Switch не создаёт loop target; break/continue сохраняют внешнюю цель.
+            flows.add(block(arm.body))
+        }
+        if (!allowed) return Flow(true)
+        val complete = when {
+            type == ScalarType.BOOL -> owners.containsKey(BoolValue(false)) && owners.containsKey(BoolValue(true))
+            type is ScalarType.Enum -> enums[type.name]?.takeIf { it.isNotEmpty() }
+                ?.values?.all { EnumValue(type, it) in owners } == true
+            else -> owners.size.toLong() == (1L shl type.bits)
+        }
+        if (!complete && default == null) {
+            val missing = when {
+                type == ScalarType.BOOL -> if (BoolValue(false) !in owners) "false" else "true"
+                type is ScalarType.Enum -> enums[type.name]?.entries?.firstOrNull { EnumValue(type, it.value) !in owners }?.key ?: "variant"
+                else -> {
+                    var candidate = type.min
+                    for (value in owners.keys.filterIsInstance<IntValue>().map { it.value }.sorted()) {
+                        if (value != candidate) break
+                        candidate++
+                    }
+                    candidate.toString()
+                }
+            }
+            report(CheckCode.NON_EXHAUSTIVE_SWITCH, node.span, "Switch does not cover '$missing' of type '${type.spelling}'")
+        }
+        val known = constants[node.operand]
+        val reachable = if (known != null) listOfNotNull(owners[known] ?: default) else
+            (owners.values + if (!complete) listOfNotNull(default) else emptyList()).distinct()
+        return Flow((!complete && default == null) || reachable.any { flows[it].normal }, reachable.any { flows[it].breaks })
+    }
+
     private fun lookup(name: String): ScalarType? =
-        scopes.asReversed().firstNotNullOfOrNull { it[name] } ?: statics[name]?.type
+        (scopes.asReversed().firstNotNullOfOrNull { it[name] } ?: statics[name]?.type ?: constantDecls[name]?.type)?.let(::resolveType)
 
     private fun atomicStatic(name: String): StaticDecl? =
         if (scopes.any { name in it }) null else statics[name]?.takeIf { it.atomic }
 
+    private fun writable(node: Expression): Boolean = when (node) {
+        is Expression.Name -> lookup(node.name) != null && (scopes.any { node.name in it } || node.name in statics)
+        is Expression.Index -> writable(node.base)
+        is Expression.Field -> writable(node.base)
+        is Expression.Group -> writable(node.expression)
+        else -> false
+    }
+
     /** Оценка явных ограничений типа без выбора i32 для свободных литералов. */
     private fun hint(node: Expression): ScalarType? = when (node) {
+        is Expression.StructLiteral -> if (node.name in structDecls) resolveStruct(node.name) else null
+        is Expression.Field -> (hint(node.base) as? ScalarType.Struct)?.fields?.firstOrNull { it.name == node.name }?.type
+        is Expression.ArrayLiteral -> null
+        is Expression.Index -> (hint(node.base) as? ScalarType.Array)?.element
         is Expression.IntLiteral -> literalParts(node.text)?.second
         is Expression.FloatLiteral -> ScalarType.FLOAT
         is Expression.BoolLiteral -> ScalarType.BOOL
         is Expression.Name -> lookup(node.name)
+        is Expression.EnumVariant -> enumName(node.qualifier)?.let { ScalarType.Enum(it) }
         is Expression.Group -> hint(node.expression)
-        is Expression.Cast -> node.destination
-        is Expression.Call -> (node.callee as? Expression.Name)?.let { functions[it.name]?.returnType }
-        is Expression.BuiltinCall -> BuiltinSignatures.find(node.name)?.let {
+        is Expression.Cast -> resolveType(node.destination)
+        is Expression.Call -> (node.callee as? Expression.Name)?.let { functions[it.name]?.returnType?.let(::resolveType) }
+        is Expression.BuiltinCall -> if (node.name == "@len") ScalarType.U32 else BuiltinSignatures.find(node.name)?.let {
             if (it.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_FETCH_ADD)) it.type else null
         }
         is Expression.Unary -> if (node.op == UnaryOp.NOT) ScalarType.BOOL else hint(node.operand)
@@ -228,17 +602,36 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         }
     }
 
-    private fun expression(node: Expression, expected: ScalarType? = null, allowVoid: Boolean = false): ScalarType? {
+    private fun expression(node: Expression, expectedType: ScalarType? = null, allowVoid: Boolean = false): ScalarType? {
+        val expected = expectedType?.let(::resolveType)
         val type = when (node) {
+            is Expression.StructLiteral -> structLiteral(node)
+            is Expression.Field -> field(node)
+            is Expression.ArrayLiteral -> arrayLiteral(node, expected)
+            is Expression.Index -> index(node)
             is Expression.IntLiteral -> integerLiteral(node, expected)
             is Expression.FloatLiteral -> floatLiteral(node)
             is Expression.BoolLiteral -> { constants[node] = BoolValue(node.value); ScalarType.BOOL }
+            is Expression.EnumVariant -> {
+                val name = enumName(node.qualifier)
+                val variants = enums[name]
+                val number = variants?.get(node.variant)
+                when {
+                    variants == null -> { report(CheckCode.UNKNOWN_TYPE, node.span, "Unknown enum type '${node.qualifier}'"); null }
+                    number == null -> { report(CheckCode.UNKNOWN_ENUM_VARIANT, node.span, "Unknown variant '${node.variant}' of '$name'"); null }
+                    else -> ScalarType.Enum(checkNotNull(name)).also { constants[node] = EnumValue(it, number) }
+                }
+            }
             is Expression.Name -> {
                 if (atomicStatic(node.name) != null) {
                     report(CheckCode.ATOMIC_ACCESS, node.span, "Atomic static requires an atomic builtin")
                     null
-                } else lookup(node.name) ?: run {
-                    report(CheckCode.UNKNOWN_NAME, node.span, "Unknown variable '${node.name}'"); null
+                } else {
+                    val type = lookup(node.name)
+                    if (type == null) report(CheckCode.UNKNOWN_NAME, node.span, "Unknown variable '${node.name}'")
+                    else if (scopes.none { node.name in it })
+                        constantValues[node.name]?.let { constants[node] = it }
+                    type
                 }
             }
             is Expression.Group -> {
@@ -249,9 +642,10 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             is Expression.Unary -> unary(node, expected)
             is Expression.Binary -> binary(node, expected)
             is Expression.Cast -> {
+                validateType(node.destination, node.span)
                 val operand = expression(node.operand)
                 if (operand == null) null
-                else if (!node.destination.isInteger || operand == ScalarType.FLOAT) {
+                else if (!node.destination.isInteger || operand == ScalarType.FLOAT || operand is ScalarType.Array || operand is ScalarType.Struct) {
                     report(CheckCode.INVALID_OPERATOR, node.span, "Invalid cast to '${node.destination.spelling}'"); null
                 } else {
                     constants[node.operand]?.let {
@@ -270,6 +664,80 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 report(CheckCode.TYPE_MISMATCH, node.span, "Expected '${expected.spelling}', found '${type.spelling}'")
         }
         return type
+    }
+
+    private fun structLiteral(node: Expression.StructLiteral): ScalarType? {
+        val type = if (node.name in structDecls) resolveStruct(node.name) else null
+        if (type == null) {
+            report(CheckCode.UNKNOWN_TYPE, node.nameSpan, "Unknown struct type '${node.name}'")
+            node.fields.forEach { expression(it.value) }
+            return null
+        }
+        val seen = mutableSetOf<String>()
+        for (field in node.fields) {
+            if (!seen.add(field.name)) report(CheckCode.DUPLICATE_FIELD, field.nameSpan, "Duplicate field initializer '${field.name}'")
+            val declared = type.fields.firstOrNull { it.name == field.name }
+            if (declared == null) report(CheckCode.UNKNOWN_FIELD, field.nameSpan, "Unknown field '${field.name}' of '${type.name}'")
+            expression(field.value, declared?.type)
+        }
+        for (field in type.fields) {
+            if (field.name !in seen) report(CheckCode.MISSING_FIELD, node.span, "Missing field '${field.name}' of '${type.name}'")
+        }
+        val values = type.fields.map { declared -> node.fields.firstOrNull { it.name == declared.name }?.value?.let { constants[it] } }
+        if (node.fields.size == type.fields.size && values.all { it != null })
+            constants[node] = StructValue(type, values.filterNotNull())
+        return type
+    }
+
+    private fun field(node: Expression.Field): ScalarType? {
+        val base = expression(node.base)
+        if (base !is ScalarType.Struct) {
+            if (base != null) report(CheckCode.TYPE_MISMATCH, node.base.span, "Field access requires a struct")
+            return null
+        }
+        val index = base.fields.indexOfFirst { it.name == node.name }
+        if (index < 0) {
+            report(CheckCode.UNKNOWN_FIELD, node.nameSpan, "Unknown field '${node.name}' of '${base.name}'")
+            return null
+        }
+        (constants[node.base] as? StructValue)?.let { constants[node] = it.fields[index] }
+        return base.fields[index].type
+    }
+
+    private fun arrayLiteral(node: Expression.ArrayLiteral, expected: ScalarType?): ScalarType? {
+        val target = expected as? ScalarType.Array
+        val length = node.count?.let(::arrayLength) ?: node.elements.size.toLong()
+        val elementTypes = node.elements.map { expression(it, target?.element) }
+        if (length <= 0 || (target != null && length != target.length))
+            report(CheckCode.INVALID_ARRAY_SHAPE, node.span, "Array constructor must have the exact positive length of its type")
+        val element = target?.element ?: elementTypes.firstOrNull() ?: return null
+        if (elementTypes.any { it != null && it != element })
+            report(CheckCode.TYPE_MISMATCH, node.span, "Array elements must have the same type")
+        val result = ScalarType.Array(element, length.coerceAtLeast(1))
+        if (element.byteSize() > 0xffff_ffffL / result.length)
+            report(CheckCode.INVALID_ARRAY_SIZE, node.span, "Array size exceeds the 32-bit address space")
+        val values = node.elements.map { constants[it] }
+        if (values.isNotEmpty() && values.all { it != null } && length > 0)
+            constants[node] = ArrayValue(result, values.filterNotNull(), node.count != null)
+        return result
+    }
+
+    private fun index(node: Expression.Index): ScalarType? {
+        val base = expression(node.base)
+        val index = expression(node.index)
+        if (index != null && !index.isInteger)
+            report(CheckCode.INVALID_INDEX_TYPE, node.index.span, "Array index must be an integer")
+        if (base !is ScalarType.Array) {
+            if (base != null) report(CheckCode.TYPE_MISMATCH, node.base.span, "Only arrays may be indexed")
+            return null
+        }
+        val known = constants[node.index] as? IntValue
+        if (known != null) {
+            if (known.value < 0 || known.value >= base.length)
+                report(CheckCode.INDEX_OUT_OF_BOUNDS, node.index.span, "Constant index is outside 0..<${base.length}")
+            else (constants[node.base] as? ArrayValue)?.let { constants[node] = it.element(known.value) }
+        }
+        return base.element
     }
 
     private fun literalParts(text: String): Pair<BigInteger, ScalarType?>? {
@@ -407,10 +875,20 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         node.arguments.forEachIndexed { index, argument -> expression(argument, function.parameters.getOrNull(index)?.type) }
         if (function.returnType == null && !allowVoid)
             report(CheckCode.VOID_VALUE, node.span, "A void function call has no value")
-        return function.returnType
+        return function.returnType?.let(::resolveType)
     }
 
     private fun builtin(node: Expression.BuiltinCall, allowVoid: Boolean): ScalarType? {
+        if (node.name == "@len") {
+            if (node.arguments.size != 1)
+                report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "@len expects one array")
+            val args = node.arguments.map { expression(it) }
+            val type = args.firstOrNull() as? ScalarType.Array
+            if (type == null) report(CheckCode.TYPE_MISMATCH, node.span, "@len requires an array")
+            else if (node.arguments.size == 1 && lengthIsConstant(node.arguments[0]))
+                constants[node] = (IntValue.of(ScalarType.U32, type.length) as ScalarResult.Ok).value
+            return ScalarType.U32
+        }
         val signature = BuiltinSignatures.find(node.name)
         if (signature == null) {
             report(CheckCode.UNKNOWN_BUILTIN, node.nameSpan, "Unknown builtin '${node.name}'")
@@ -447,6 +925,15 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             report(CheckCode.VOID_VALUE, node.span, "Builtin '${node.name}' has no value")
         // Чтение и запись volatile нельзя вычислять во время проверки.
         return if (signature.kind == BuiltinKind.READ_VOLATILE) signature.type else null
+    }
+
+    // A bare array lvalue's length needs no read; calls/index side effects must survive.
+    private fun lengthIsConstant(node: Expression): Boolean = constants[node] != null || when (node) {
+        is Expression.Name -> true
+        is Expression.Group -> lengthIsConstant(node.expression)
+        is Expression.Field -> lengthIsConstant(node.base)
+        is Expression.Index -> constants[node.index] is IntValue && lengthIsConstant(node.base)
+        else -> false
     }
 
     private fun atomicBuiltin(node: Expression.BuiltinCall, kind: BuiltinKind, allowVoid: Boolean): ScalarType? {

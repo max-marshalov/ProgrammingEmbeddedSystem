@@ -10,14 +10,28 @@ import org.antlr.v4.runtime.tree.TerminalNode
 
 /** Преобразует только дерево после успешного разбора; ANTLR-контексты не покидают адаптер. */
 internal class AstBuilder(private val source: SourceMap) {
-    fun program(ctx: P.ProgramContext): Program = Program(
-        ctx.functionDecl().map(::function), ctx.staticDecl().map(::static),
-        ctx.importDecl().map { ImportDecl(it.IDENT(0).text, it.IDENT().last().text, span(it)) },
-        ctx.enumDecl().map { decl ->
-            EnumDecl(decl.IDENT().text, decl.PUB() != null,
-                decl.enumVariant().map { EnumVariant(it.IDENT().text, it.INTEGER()?.text, span(it)) }, span(decl))
-        },
-    )
+    private var imports: Map<String, String> = emptyMap()
+    fun program(ctx: P.ProgramContext): Program {
+        imports = ctx.importDecl().associate { it.IDENT().last().text to it.IDENT(0).text }
+        return Program(
+            ctx.functionDecl().map(::function), ctx.staticDecl().map(::static),
+            ctx.importDecl().map { ImportDecl(it.IDENT(0).text, it.IDENT().last().text, span(it)) },
+            ctx.enumDecl().map { decl ->
+                EnumDecl(decl.IDENT().text, decl.PUB() != null,
+                    decl.enumVariant().map { EnumVariant(it.IDENT().text, it.INTEGER()?.text, span(it)) }, span(decl))
+            },
+            ctx.constDecl().map { decl ->
+                val name = decl.IDENT()
+                ConstDecl(name.text, token(name), scalarType(decl.scalarType()), expr(decl.expression()), span(decl))
+            },
+            ctx.structDecl().map { decl ->
+                StructDecl(decl.IDENT().text, token(decl.IDENT()), decl.PUB() != null,
+                    decl.structFields()?.structField()?.map { field ->
+                        FieldDecl(field.IDENT().text, token(field.IDENT()), scalarType(field.scalarType()), span(field))
+                    } ?: emptyList(), span(decl))
+            },
+        )
+    }
 
     private fun static(ctx: P.StaticDeclContext): StaticDecl {
         val name = ctx.IDENT()
@@ -46,14 +60,18 @@ internal class AstBuilder(private val source: SourceMap) {
             Statement.Let(name.text, token(name), scalarType(ctx.scalarType()), expr(ctx.expression()), span(ctx))
         }
         ctx.ASSIGN() != null -> {
-            val name = ctx.IDENT()
-            Statement.Assign(name.text, token(name), expr(ctx.expression()), span(ctx))
+            assignment(postfix(ctx.postfix()), expr(ctx.expression()), span(ctx))
         }
         ctx.RETURN() != null -> Statement.Return(ctx.expression()?.let(::expr), span(ctx))
         ctx.BREAK() != null -> Statement.Break(span(ctx))
         ctx.CONTINUE() != null -> Statement.Continue(span(ctx))
         ctx.IF() != null -> makeIf(ctx.expression(), ctx.block(), ctx.ifStatement(), ctx.ELSE() != null, span(ctx))
         ctx.WHILE() != null -> Statement.While(expr(ctx.expression()), block(ctx.block(0)), span(ctx))
+        ctx.FOR() != null -> Statement.For(ctx.forInit()?.let(::forInit), ctx.expression()?.let(::expr),
+            ctx.forStep()?.let(::forStep), block(ctx.block(0)), span(ctx))
+        ctx.SWITCH() != null -> Statement.Switch(expr(ctx.expression()), ctx.switchArm().map { arm ->
+            SwitchArm(arm.switchLabel().map { labelLogicalOr(it.labelLogicalOr()) }, block(arm.block()), span(arm))
+        }, span(ctx))
         ctx.CRITICAL() != null -> Statement.Critical(block(ctx.block(0)), span(ctx))
         ctx.block().isNotEmpty() -> block(ctx.block(0))
         else -> Statement.ExpressionStatement(expr(ctx.expression()), span(ctx))
@@ -61,6 +79,20 @@ internal class AstBuilder(private val source: SourceMap) {
 
     private fun ifStatement(ctx: P.IfStatementContext): Statement.If =
         makeIf(ctx.expression(), ctx.block(), ctx.ifStatement(), ctx.ELSE() != null, span(ctx))
+
+    private fun forInit(ctx: P.ForInitContext): Statement {
+        ctx.forStep()?.let { return forStep(it) }
+        val name = ctx.IDENT()
+        return Statement.Let(name.text, token(name), scalarType(ctx.scalarType()), expr(ctx.expression()), span(ctx))
+    }
+
+    private fun forStep(ctx: P.ForStepContext): Statement = if (ctx.ASSIGN() != null) {
+        assignment(postfix(ctx.postfix()), expr(ctx.expression()), span(ctx))
+    } else Statement.ExpressionStatement(expr(ctx.expression()), span(ctx))
+
+    private fun assignment(target: Expression, value: Expression, span: SourceSpan): Statement =
+        if (target is Expression.Name) Statement.Assign(target.name, target.span, value, span)
+        else Statement.IndexedAssign(target, value, span)
 
     private fun makeIf(
         condition: P.ExpressionContext, blocks: List<P.BlockContext>, nested: P.IfStatementContext?,
@@ -76,6 +108,10 @@ internal class AstBuilder(private val source: SourceMap) {
     private fun comparison(ctx: P.ComparisonContext): Expression = fold(ctx, ctx.additive().map(::additive))
     private fun additive(ctx: P.AdditiveContext): Expression = fold(ctx, ctx.multiplicative().map(::multiplicative))
     private fun multiplicative(ctx: P.MultiplicativeContext): Expression = fold(ctx, ctx.castExpr().map(::cast))
+    private fun labelLogicalOr(ctx: P.LabelLogicalOrContext): Expression = fold(ctx, ctx.labelLogicalAnd().map(::labelLogicalAnd))
+    private fun labelLogicalAnd(ctx: P.LabelLogicalAndContext): Expression = fold(ctx, ctx.labelComparison().map(::labelComparison))
+    private fun labelComparison(ctx: P.LabelComparisonContext): Expression = fold(ctx, ctx.labelAdditive().map(::labelAdditive))
+    private fun labelAdditive(ctx: P.LabelAdditiveContext): Expression = fold(ctx, ctx.multiplicative().map(::multiplicative))
 
     private fun fold(ctx: ParserRuleContext, operands: List<Expression>): Expression {
         var result = operands[0]
@@ -107,24 +143,37 @@ internal class AstBuilder(private val source: SourceMap) {
 
     private fun postfix(ctx: P.PostfixContext): Expression {
         var result = primary(ctx.primary())
-        var i = 1
-        while (i < ctx.childCount) {
-            i++ // открывающая скобка
-            val argContext = ctx.getChild(i) as? P.ArgumentsContext
-            val args = argContext?.expression()?.map(::expr) ?: emptyList()
-            if (argContext != null) i++
-            val closing = ctx.getChild(i) as TerminalNode
-            result = Expression.Call(result, args, union(result.span, token(closing)))
-            i++
+        for (suffix in ctx.postfixSuffix()) {
+            result = if (suffix.DOT() != null)
+                Expression.Field(result, suffix.IDENT().text, token(suffix.IDENT()), union(result.span, span(suffix)))
+            else if (suffix.LBRACKET() != null)
+                Expression.Index(result, expr(suffix.expression()), union(result.span, span(suffix)))
+            else Expression.Call(result, suffix.arguments()?.expression()?.map(::expr) ?: emptyList(), union(result.span, span(suffix)))
         }
         return result
     }
 
     private fun primary(ctx: P.PrimaryContext): Expression = when {
+        ctx.structLiteral() != null -> {
+            val value = ctx.structLiteral()
+            Expression.StructLiteral(value.IDENT().text, token(value.IDENT()), value.fieldInitializer().map {
+                FieldInitializer(it.IDENT().text, token(it.IDENT()), expr(it.expression()), span(it))
+            }, span(value))
+        }
+        ctx.arrayLiteral() != null -> {
+            val array = ctx.arrayLiteral()
+            val values = array.expression().map(::expr)
+            Expression.ArrayLiteral(if (array.SEMI() != null) values.take(1) else values,
+                if (array.SEMI() != null) values[1] else null, span(array))
+        }
         ctx.FLOAT_LITERAL() != null -> Expression.FloatLiteral(ctx.FLOAT_LITERAL().text, span(ctx))
         ctx.INTEGER() != null -> Expression.IntLiteral(ctx.INTEGER().text, span(ctx))
         ctx.TRUE() != null -> Expression.BoolLiteral(true, span(ctx))
         ctx.FALSE() != null -> Expression.BoolLiteral(false, span(ctx))
+        ctx.enumValue() != null -> {
+            val names = ctx.enumValue().IDENT().map { it.text }
+            Expression.EnumVariant(names.dropLast(1).joinToString("."), names.last(), span(ctx))
+        }
         ctx.IDENT() != null -> Expression.Name(ctx.IDENT().text, span(ctx))
         ctx.builtinCall() != null -> {
             val builtin = ctx.builtinCall()
@@ -135,7 +184,16 @@ internal class AstBuilder(private val source: SourceMap) {
         else -> Expression.Group(expr(ctx.expression()), span(ctx))
     }
 
-    private fun scalarType(ctx: P.ScalarTypeContext): ScalarType = ScalarType.entries.first { it.spelling == ctx.text }
+    private fun scalarType(ctx: P.ScalarTypeContext): ScalarType {
+        val base = ctx.baseType()
+        var result = ScalarType.entries.firstOrNull { it.spelling == base.text }
+            ?: ScalarType.Named(if (base.DOT() != null) {
+                "${imports[base.IDENT(0).text] ?: base.IDENT(0).text}.${base.IDENT(1).text}"
+            } else base.text, if (base.DOT() != null) base.IDENT(0).text else null)
+        for (count in ctx.expression().asReversed())
+            result = ScalarType.ArraySyntax(result, expr(count), span(count))
+        return result
+    }
     private fun span(ctx: ParserRuleContext): SourceSpan = source.span(ctx.start.startIndex, ctx.stop.stopIndex + 1)
     private fun token(node: TerminalNode): SourceSpan = source.token(node.symbol)
     private fun union(left: SourceSpan, right: SourceSpan): SourceSpan = SourceSpan(left.file, left.start, right.end)

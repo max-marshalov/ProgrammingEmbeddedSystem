@@ -6,8 +6,11 @@ import luch.checker.BuiltinSignatures
 import luch.frontend.Expression
 import luch.frontend.FunctionDecl
 import luch.frontend.Statement
+import luch.semantics.StructValue
+import luch.semantics.ArrayValue
 import luch.semantics.BinaryOp
 import luch.semantics.BoolValue
+import luch.semantics.EnumValue
 import luch.semantics.FloatValue
 import luch.semantics.IntValue
 import luch.semantics.ScalarType
@@ -27,11 +30,12 @@ private data class LoopTargets(val continueAt: String, val breakAt: String, val 
 private class Emitter(private val checked: CheckedProgram) {
     private val output = StringBuilder()
     private val functions = checked.program.functions.associateBy { it.name }
-    private val globals = checked.program.statics.associate { it.name to Slot(it.type, "@luch.static.${it.name}") }
+    private val globals = checked.program.statics.associate { it.name to Slot(resolvedType(it.type), "@luch.static.${it.name}") }
     private val slots = IdentityHashMap<Statement.Let, Slot>()
     private val scopes = ArrayDeque<MutableMap<String, Slot>>()
     private val loops = ArrayDeque<LoopTargets>()
     private val criticalMasks = ArrayDeque<String>()
+    private val temporaryAllocations = StringBuilder()
     private var nextRegister = 0
     private var nextLabel = 0
     private var currentLabel = ""
@@ -42,6 +46,11 @@ private class Emitter(private val checked: CheckedProgram) {
         // Конкретная реализация этого обработчика принадлежит профилю рантайма.
         output.append("declare void @__luch_runtime_error(i32) noreturn\n\n")
         output.append("declare void @llvm.trap()\n\n")
+        for (type in checked.structs.values) {
+            output.append("%luch.struct.${type.name} = type { ")
+                .append(type.fields.joinToString(", ") { irType(it.type) }).append(" }\n")
+        }
+        if (checked.structs.isNotEmpty()) output.append('\n')
         for (declaration in checked.program.statics) {
             val value = constant(checked.constants.getValue(declaration.initializer))
             val alignment = if (declaration.atomic) ", align 4" else ""
@@ -53,6 +62,7 @@ private class Emitter(private val checked: CheckedProgram) {
     }
 
     private fun emitFunction(function: FunctionDecl) {
+        temporaryAllocations.clear()
         nextRegister = 0
         nextLabel = 0
         slots.clear()
@@ -63,12 +73,13 @@ private class Emitter(private val checked: CheckedProgram) {
         val symbol = checked.interruptVectors[function.name]?.let { "__luch_irq_$it" } ?: "luch_${function.name}"
         output.append("define ${returnType(function.returnType)} @$symbol($args) {\n")
         label("entry")
+        val allocationPosition = output.length
         scopes.addLast(mutableMapOf())
         function.parameters.forEachIndexed { i, param ->
             val pointer = register()
             line("$pointer = alloca ${irType(param.type)}")
             line("store ${irType(param.type)} %arg$i, ptr $pointer")
-            scopes.last()[param.name] = Slot(param.type, pointer)
+            scopes.last()[param.name] = Slot(resolvedType(param.type), pointer)
         }
         collectSlots(function.body)
         emitBlock(function.body, newScope = false)
@@ -77,6 +88,7 @@ private class Emitter(private val checked: CheckedProgram) {
         }
         scopes.removeLast()
         output.append("}\n\n")
+        output.insert(allocationPosition, temporaryAllocations)
     }
 
     // Alloca размещается во входном блоке: объявление внутри цикла не растит стек на каждой итерации.
@@ -86,13 +98,18 @@ private class Emitter(private val checked: CheckedProgram) {
             is Statement.Let -> {
                 val pointer = register()
                 line("$pointer = alloca ${irType(statement.type)}")
-                slots[statement] = Slot(statement.type, pointer)
+                slots[statement] = Slot(resolvedType(statement.type), pointer)
             }
             is Statement.If -> {
                 collectSlots(statement.thenBranch)
                 statement.elseBranch?.let(::collectSlots)
             }
             is Statement.While -> collectSlots(statement.body)
+            is Statement.Switch -> statement.arms.forEach { collectSlots(it.body) }
+            is Statement.For -> {
+                statement.initializer?.let(::collectSlots)
+                collectSlots(statement.body)
+            }
             is Statement.Critical -> collectSlots(statement.body)
             else -> Unit
         }
@@ -122,6 +139,11 @@ private class Emitter(private val checked: CheckedProgram) {
                 val value = expression(statement.value)!!
                 line("store ${irType(slot.type)} ${value.operand}, ptr ${slot.pointer}")
             }
+            is Statement.IndexedAssign -> {
+                val slot = address(statement.target)
+                val value = expression(statement.value)!!
+                line("store ${irType(slot.type)} ${value.operand}, ptr ${slot.pointer}")
+            }
             is Statement.ExpressionStatement -> { expression(statement.expression) }
             is Statement.Return -> {
                 val result = statement.value?.let { expression(it)!! }
@@ -130,7 +152,9 @@ private class Emitter(private val checked: CheckedProgram) {
                 else terminate("ret ${irType(result.type)} ${result.operand}")
             }
             is Statement.If -> emitIf(statement)
+            is Statement.Switch -> emitSwitch(statement)
             is Statement.While -> emitWhile(statement)
+            is Statement.For -> emitFor(statement)
             is Statement.Critical -> emitCritical(statement)
             is Statement.Break -> {
                 restoreCriticalSections(loops.last().criticalDepth)
@@ -176,6 +200,38 @@ private class Emitter(private val checked: CheckedProgram) {
         if (thenFalls || elseFalls) label(mergeLabel)
     }
 
+    private fun emitSwitch(statement: Statement.Switch) {
+        val operand = expression(statement.operand)!!
+        val armLabels = statement.arms.map { freshLabel("switch_arm") }
+        val wildcard = statement.arms.indexOfFirst { it.labels.isEmpty() }
+        val defaultLabel = if (wildcard >= 0) armLabels[wildcard] else freshLabel("switch_invalid")
+        val merge = freshLabel("switch_end")
+        val cases = linkedMapOf<ScalarValue, String>()
+        statement.arms.forEachIndexed { index, arm ->
+            arm.labels.forEach { cases.putIfAbsent(checked.constants.getValue(it), armLabels[index]) }
+        }
+        val dispatch = buildString {
+            append("switch ${irType(operand.type)} ${operand.operand}, label %$defaultLabel [")
+            for ((value, target) in cases) append("\n    ${irType(operand.type)} ${constant(value).operand}, label %$target")
+            append("\n  ]")
+        }
+        terminate(dispatch)
+        if (wildcard < 0) {
+            label(defaultLabel)
+            terminate("unreachable")
+        }
+        var falls = false
+        statement.arms.forEachIndexed { index, arm ->
+            label(armLabels[index])
+            emitBlock(arm.body)
+            if (!terminated) {
+                falls = true
+                terminate("br label %$merge")
+            }
+        }
+        if (falls) label(merge)
+    }
+
     private fun emitWhile(statement: Statement.While) {
         val condLabel = freshLabel("while_cond")
         val bodyLabel = freshLabel("while_body")
@@ -192,13 +248,47 @@ private class Emitter(private val checked: CheckedProgram) {
         label(endLabel)
     }
 
+    private fun emitFor(statement: Statement.For) {
+        scopes.addLast(mutableMapOf())
+        statement.initializer?.let(::emitStatement)
+        val condLabel = freshLabel("for_cond")
+        val bodyLabel = freshLabel("for_body")
+        val stepLabel = freshLabel("for_step")
+        val endLabel = freshLabel("for_end")
+        terminate("br label %$condLabel")
+        label(condLabel)
+        val cond = statement.condition?.let { condition(expression(it)!!) }
+        if (cond == null) terminate("br label %$bodyLabel")
+        else terminate("br i1 $cond, label %$bodyLabel, label %$endLabel")
+        label(bodyLabel)
+        // continue выполняет step уже после восстановления покидаемых critical.
+        loops.addLast(LoopTargets(stepLabel, endLabel, criticalMasks.size))
+        emitBlock(statement.body)
+        loops.removeLast()
+        if (!terminated) terminate("br label %$stepLabel")
+        label(stepLabel)
+        statement.step?.let(::emitStatement)
+        terminate("br label %$condLabel")
+        label(endLabel)
+        scopes.removeLast()
+    }
+
     private fun expression(expr: Expression): Value? {
-        // Семантическая фаза помечает только выражения, вычислимые без вызовов и чтения переменных.
+        // Сюда входят ссылки на const: они становятся immediate без создания storage.
+        // Чтения let/static и вызовы семантическая фаза не сворачивает.
         checked.constants[expr]?.let { return constant(it) }
         return when (expr) {
+        is Expression.StructLiteral -> structLiteral(expr)
+        is Expression.Field -> load(address(expr))
+        is Expression.ArrayLiteral -> arrayLiteral(expr)
+        is Expression.Index -> {
+            val slot = address(expr)
+            load(slot)
+        }
         is Expression.IntLiteral -> constant(checked.constants.getValue(expr))
         is Expression.FloatLiteral -> constant(checked.constants.getValue(expr))
         is Expression.BoolLiteral -> constant(BoolValue(expr.value))
+        is Expression.EnumVariant -> constant(checked.constants.getValue(expr))
         is Expression.Group -> expression(expr.expression)
         is Expression.Name -> {
             val slot = lookup(expr.name)
@@ -217,7 +307,110 @@ private class Emitter(private val checked: CheckedProgram) {
         }
     }
 
+    private fun temporary(type: ScalarType): Slot {
+        val pointer = register()
+        temporaryAllocations.append("  $pointer = alloca ${irType(type)}\n")
+        return Slot(type, pointer)
+    }
+
+    private fun load(slot: Slot): Value {
+        val dest = register()
+        line("$dest = load ${irType(slot.type)}, ptr ${slot.pointer}")
+        return Value(slot.type, dest)
+    }
+
+    /** address() also materializes rvalues, but checker permits assignment only to lvalues. */
+    private fun address(expr: Expression): Slot = when (expr) {
+        is Expression.Name -> if (checked.constants[expr] == null) lookup(expr.name) else materialize(expr)
+        is Expression.Group -> address(expr.expression)
+        is Expression.Field -> {
+            val base = address(expr.base)
+            val type = base.type as ScalarType.Struct
+            val index = type.fields.indexOfFirst { it.name == expr.name }
+            val pointer = register()
+            line("$pointer = getelementptr inbounds ${irType(type)}, ptr ${base.pointer}, i32 0, i32 $index")
+            Slot(type.fields[index].type, pointer)
+        }
+        is Expression.Index -> {
+            // Resolve/evaluate the previous index before evaluating this one.
+            val base = address(expr.base)
+            val array = base.type as ScalarType.Array
+            val index = expression(expr.index)!!
+            val wide = extend64(index)
+            if (checked.constants[expr.index] == null) {
+                val invalid = register()
+                line("$invalid = icmp uge i64 $wide, ${array.length}")
+                trapIf(invalid, 10)
+            }
+            val pointer = register()
+            line("$pointer = getelementptr inbounds ${irType(array)}, ptr ${base.pointer}, i32 0, i64 $wide")
+            Slot(array.element, pointer)
+        }
+        else -> materialize(expr)
+    }
+
+    private fun materialize(expr: Expression): Slot {
+        val value = expression(expr)!!
+        val slot = temporary(value.type)
+        line("store ${irType(value.type)} ${value.operand}, ptr ${slot.pointer}")
+        return slot
+    }
+
+    private fun structLiteral(expr: Expression.StructLiteral): Value {
+        val type = checked.expressionTypes.getValue(expr) as ScalarType.Struct
+        var aggregate = "poison"
+        for (field in expr.fields) {
+            val index = type.fields.indexOfFirst { it.name == field.name }
+            val value = expression(field.value)!!
+            val next = register()
+            line("$next = insertvalue ${irType(type)} $aggregate, ${irType(value.type)} ${value.operand}, $index")
+            aggregate = next
+        }
+        return Value(type, aggregate)
+    }
+
+    private fun arrayLiteral(expr: Expression.ArrayLiteral): Value {
+        val type = checked.expressionTypes.getValue(expr) as ScalarType.Array
+        if (expr.count == null) {
+            var aggregate = "poison"
+            expr.elements.forEachIndexed { index, element ->
+                val value = expression(element)!!
+                val next = register()
+                line("$next = insertvalue ${irType(type)} $aggregate, ${irType(type.element)} ${value.operand}, $index")
+                aggregate = next
+            }
+            return Value(type, aggregate)
+        }
+        // Evaluate the filler once, then copy the resulting value N times.
+        val value = expression(expr.elements.single())!!
+        val slot = temporary(type)
+        val before = currentLabel
+        val loop = freshLabel("array_fill")
+        val done = freshLabel("array_filled")
+        val index = register()
+        val next = register()
+        terminate("br label %$loop")
+        label(loop)
+        line("$index = phi i64 [ 0, %$before ], [ $next, %$loop ]")
+        val pointer = register()
+        line("$pointer = getelementptr inbounds ${irType(type)}, ptr ${slot.pointer}, i32 0, i64 $index")
+        line("store ${irType(type.element)} ${value.operand}, ptr $pointer")
+        line("$next = add i64 $index, 1")
+        val more = register()
+        line("$more = icmp ult i64 $next, ${type.length}")
+        terminate("br i1 $more, label %$loop, label %$done")
+        label(done)
+        return load(slot)
+    }
+
     private fun builtin(expr: Expression.BuiltinCall): Value? {
+        if (expr.name == "@len") {
+            val arg = expr.arguments.single()
+            // Evaluate dynamic index checks / rvalue production without copying an lvalue.
+            address(arg)
+            val type = checked.expressionTypes.getValue(arg) as ScalarType.Array
+            return Value(ScalarType.U32, type.length.toString())
+        }
         val signature = checkNotNull(BuiltinSignatures.find(expr.name))
         if (signature.kind in setOf(BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_STORE, BuiltinKind.ATOMIC_FETCH_ADD)) {
             val target = expr.arguments[0] as Expression.Name
@@ -284,7 +477,7 @@ private class Emitter(private val checked: CheckedProgram) {
         }
         val dest = register()
         line("$dest = $call")
-        return Value(function.returnType, dest)
+        return Value(resolvedType(function.returnType), dest)
     }
 
     private fun unary(op: UnaryOp, value: Value): Value {
@@ -519,12 +712,43 @@ private class Emitter(private val checked: CheckedProgram) {
     }
 
     private fun constant(value: ScalarValue): Value = when (value) {
+        is StructValue -> if (isZero(value)) Value(value.type, "zeroinitializer") else
+            Value(value.type, value.fields.joinToString(", ", "{ ", " }") {
+                val field = constant(it)
+                "${irType(field.type)} ${field.operand}"
+            })
+        is ArrayValue -> {
+            if (isZero(value)) Value(value.type, "zeroinitializer") else {
+                val text = StringBuilder("[")
+                for (index in 0 until value.type.length) {
+                    if (index != 0L) text.append(", ")
+                    val element = constant(value.element(index))
+                    text.append(irType(element.type)).append(' ').append(element.operand)
+                }
+                Value(value.type, text.append(']').toString())
+            }
+        }
         is IntValue -> Value(value.type, value.value.toString())
         is BoolValue -> Value(ScalarType.BOOL, if (value.value) "1" else "0")
+        is EnumValue -> Value(value.type, value.value.toString())
         is FloatValue -> Value(ScalarType.FLOAT, "bitcast (i32 ${value.bits} to float)")
     }
     private fun lookup(name: String): Slot = scopes.reversed().firstNotNullOfOrNull { it[name] } ?: globals.getValue(name)
-    private fun irType(type: ScalarType): String = if (type == ScalarType.FLOAT) "float" else "i${type.bits}"
+    private fun isZero(value: ScalarValue): Boolean = when (value) {
+        is StructValue -> value.fields.all(::isZero)
+        is ArrayValue -> value.elements.all(::isZero)
+        is IntValue -> value.value == 0L
+        is EnumValue -> value.value == 0
+        is BoolValue -> !value.value
+        is FloatValue -> value.bits == 0
+    }
+    private fun resolvedType(type: ScalarType): ScalarType =
+        if (type is ScalarType.ArraySyntax || type is ScalarType.Named) checked.resolvedTypes.getValue(type) else type
+    private fun irType(type: ScalarType): String = when (val resolved = resolvedType(type)) {
+        is ScalarType.Array -> "[${resolved.length} x ${irType(resolved.element)}]"
+        is ScalarType.Struct -> "%luch.struct.${resolved.name}"
+        else -> if (resolved == ScalarType.FLOAT) "float" else "i${resolved.bits}"
+    }
     private fun returnType(type: ScalarType?): String = type?.let(::irType) ?: "void"
     private fun register(): String = "%v${nextRegister++}"
     private fun freshLabel(prefix: String): String = "${prefix}_${nextLabel++}"

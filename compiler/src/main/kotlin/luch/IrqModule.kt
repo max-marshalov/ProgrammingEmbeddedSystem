@@ -33,11 +33,6 @@ internal object IrqModule {
     fun resolve(file: String, program: Program): Resolution {
         val errors = mutableListOf<CompileDiagnostic>()
         val aliases = linkedMapOf<String, Map<String, Int>>()
-        if (program.enums.isNotEmpty()) {
-            for (enum in program.enums) errors.add(CompileDiagnostic(
-                "UNSUPPORTED_ENUM", enum.span, "Enum values are currently supported only in imported stdlib.Irq attributes"
-            ))
-        }
         var variants: Map<String, Int>? = null
         for (import in program.imports) {
             if (import.module != "stdlib") {
@@ -45,7 +40,9 @@ internal object IrqModule {
                 continue
             }
             if (aliases.containsKey(import.alias) || program.functions.any { it.name == import.alias || it.name == import.module } ||
-                program.statics.any { it.name == import.alias || it.name == import.module }) {
+                program.statics.any { it.name == import.alias || it.name == import.module } ||
+                program.constants.any { it.name == import.alias || it.name == import.module } ||
+                program.enums.any { it.name == import.alias || it.name == import.module }) {
                 errors.add(CompileDiagnostic("DUPLICATE_MODULE_NAME", import.span, "Duplicate module alias '${import.alias}'"))
                 continue
             }
@@ -64,7 +61,7 @@ internal object IrqModule {
                 }
                 val decl = module.enums.singleOrNull { it.name == "Irq" && it.public }
                 if (decl == null || module.enums.size != 1 || module.functions.isNotEmpty() ||
-                    module.statics.isNotEmpty() || module.imports.isNotEmpty()) {
+                    module.statics.isNotEmpty() || module.constants.isNotEmpty() || module.imports.isNotEmpty()) {
                     errors.add(CompileDiagnostic("INVALID_IRQ_MODULE", import.span,
                         "stdlib.luch must currently contain one public enum Irq"))
                     continue

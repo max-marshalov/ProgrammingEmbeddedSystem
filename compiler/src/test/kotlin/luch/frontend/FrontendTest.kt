@@ -138,6 +138,12 @@ class FrontendTest {
             "fn f(x: i32) -> i32 { if (x < 0) { return 0; } else if x == 0 { return 1; } else { return x * f(x - 1); } }",
             "fn main() { let x: u8 = 1 +| 2; while x < 5 { x = x + 1; }; f()(x); }",
             "fn f() { let x: u8 = @read_volatile_u8(0); @write_volatile_u8(0, x); @dmb(); }",
+            "fn f() { for (;;) { break; } for (let i: i32 = 0; i < 3; i = i + 1) { if i == 1 { continue; } }; }",
+            "fn f() { for (start(); ready(); next()) { for (i = 0;;) { break; } } }",
+            "const N: u32 = M + 1u32; fn f() { for (let i: u32 = 0; i < N; i = i + 1) {} } const M: u32 = 3;",
+            "enum E { A, B } fn f(x: E) { switch x { E::A => {} E::B => {} _ => {} }; }",
+            "fn f(x: i32) { switch x { 1 | 2 + 3 | (4 | 8) => {} _ => { switch x { _ => {} } } } }",
+            "fn f(x: bool) { switch x { !false && true | false => {} } }",
         )
         for (program in programs) {
             var ambiguityCount = 0
