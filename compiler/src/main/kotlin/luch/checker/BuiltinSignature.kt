@@ -2,12 +2,14 @@ package luch.checker
 
 import luch.semantics.ScalarType
 
-internal enum class BuiltinKind { READ_VOLATILE, WRITE_VOLATILE, DMB, ATOMIC_LOAD, ATOMIC_STORE, ATOMIC_FETCH_ADD }
+internal enum class BuiltinKind { READ_VOLATILE, WRITE_VOLATILE, DMB, ATOMIC_LOAD, ATOMIC_STORE, ATOMIC_FETCH_ADD, SIZE_OF, ADDR_OF }
 internal data class BuiltinSignature(val kind: BuiltinKind, val type: ScalarType? = null)
 
 /** Единственный перечень встроенных операций, доступный проверке и кодогенератору. */
 internal object BuiltinSignatures {
     fun find(name: String): BuiltinSignature? {
+        if (name == "@addr_of") return BuiltinSignature(BuiltinKind.ADDR_OF, ScalarType.U32)
+        if (name == "@size_of") return BuiltinSignature(BuiltinKind.SIZE_OF, ScalarType.U32)
         if (name == "@dmb") return BuiltinSignature(BuiltinKind.DMB)
         when (name) {
             "@atomic_load" -> return BuiltinSignature(BuiltinKind.ATOMIC_LOAD, ScalarType.U32)

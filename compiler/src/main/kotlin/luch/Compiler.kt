@@ -15,7 +15,7 @@ sealed interface CompileResult {
     data class Failure(val diagnostics: List<CompileDiagnostic>) : CompileResult
 }
 
-/** Компиляция одного модуля скалярного подмножества в LLVM IR. */
+/** Compile a source module and its reachable imports to one checked LLVM unit. */
 object Compiler {
     fun compile(file: String, bytes: ByteArray): CompileResult = compileInternal(file, bytes, false)
 
@@ -46,11 +46,11 @@ object Compiler {
                     "INVALID_MAIN", main.nameSpan, "'main' must have no parameters and return void"
                 )))
         }
-        val modules = IrqModule.resolve(file, program)
+        val modules = ModuleResolver.resolve(file, program)
         if (modules.diagnostics.isNotEmpty()) return CompileResult.Failure(modules.diagnostics)
-        return when (val checked = Checker.check(program, modules.aliases)) {
+        return when (val checked = Checker.check(modules.program, modules.irqAliases)) {
             is CheckResult.Failure -> CompileResult.Failure(checked.diagnostics.map {
-                CompileDiagnostic(it.code.name, it.span, it.message)
+                CompileDiagnostic(it.code.name, it.span, modules.describe(it.message))
             })
             is CheckResult.Success -> CompileResult.Success(LlvmEmitter.emit(checked.checked))
         }

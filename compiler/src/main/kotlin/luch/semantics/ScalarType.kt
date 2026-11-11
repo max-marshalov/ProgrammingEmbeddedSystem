@@ -13,6 +13,9 @@ sealed class ScalarType(val spelling: String, val bits: Int, val signed: Boolean
         override fun hashCode(): Int = name.hashCode()
     }
 
+    data class Ref(val target: ScalarType, val mutable: Boolean) : ScalarType("${if (mutable) "mref" else "ref"} ${target.spelling}", 0, false)
+    data class Slice(val element: ScalarType) : ScalarType("[${element.spelling}]", 0, false)
+
     private class Primitive(spelling: String, bits: Int, signed: Boolean) : ScalarType(spelling, bits, signed)
     /** Номинальное имя: локальное E или каноническое stdlib.Irq. */
     class Enum(val name: String, val sourceAlias: String? = null) : ScalarType(name, 8, false) {
@@ -32,7 +35,7 @@ sealed class ScalarType(val spelling: String, val bits: Int, val signed: Boolean
         val entries: List<ScalarType> = listOf(I8, I16, I32, U8, U16, U32, BOOL, FLOAT)
     }
 
-    val isInteger: Boolean get() = this !is Enum && this !is Named && this !is Struct && this !is Array && this !is ArraySyntax && this != BOOL && this != FLOAT
+    val isInteger: Boolean get() = this !is Ref && this !is Slice && this !is Enum && this !is Named && this !is Struct && this !is Array && this !is ArraySyntax && this != BOOL && this != FLOAT
     override fun toString(): String = spelling
     val min: Long get() {
         require(isInteger)
@@ -113,6 +116,8 @@ fun ScalarType.byteSize(): Long = when (this) {
         if (size > 0xffff_ffffL / length) 0x1_0000_0000L else length * size
     }
     is ScalarType.Struct -> size
+    is ScalarType.Ref -> if (target is ScalarType.Slice) 8 else 4
+    is ScalarType.Slice -> error("A slice lvalue has no standalone size")
     is ScalarType.Named -> error("Unresolved named type")
     is ScalarType.ArraySyntax -> error("Unresolved array type")
     else -> (bits / 8).toLong()
@@ -125,6 +130,8 @@ data class StructValue(override val type: ScalarType.Struct, val fields: List<Sc
 fun ScalarType.byteAlignment(): Int = when (this) {
     is ScalarType.Array -> element.byteAlignment()
     is ScalarType.Struct -> alignment
+    is ScalarType.Ref -> 4
+    is ScalarType.Slice -> error("A slice lvalue has no standalone alignment")
     is ScalarType.Named, is ScalarType.ArraySyntax -> error("Unresolved type")
     else -> bits / 8
 }

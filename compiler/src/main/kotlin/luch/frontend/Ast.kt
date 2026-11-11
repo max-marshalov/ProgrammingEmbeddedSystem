@@ -29,6 +29,7 @@ data class ConstDecl(
     val type: ScalarType,
     val initializer: Expression,
     val span: SourceSpan,
+    val public: Boolean = false,
 )
 
 data class StaticDecl(
@@ -38,6 +39,7 @@ data class StaticDecl(
     val initializer: Expression,
     val span: SourceSpan,
     val atomic: Boolean = false,
+    val public: Boolean = false,
 )
 
 /** Отсутствующий возвращаемый тип обозначает void. */
@@ -49,6 +51,7 @@ data class FunctionDecl(
     val body: Statement.Block,
     val span: SourceSpan,
     val attributes: List<Attribute> = emptyList(),
+    val public: Boolean = false,
 )
 
 data class Parameter(val name: String, val nameSpan: SourceSpan, val type: ScalarType, val span: SourceSpan)
@@ -82,6 +85,9 @@ sealed interface Expression {
     data class IntLiteral(val text: String, override val span: SourceSpan) : Expression
     data class FloatLiteral(val text: String, override val span: SourceSpan) : Expression
     data class BoolLiteral(val value: Boolean, override val span: SourceSpan) : Expression
+    data class Borrow(val mutable: Boolean, val operand: Expression, override val span: SourceSpan) : Expression
+    data class Deref(val operand: Expression, override val span: SourceSpan) : Expression
+    data class Range(val base: Expression, val start: Expression?, val end: Expression?, override val span: SourceSpan) : Expression
     data class StructLiteral(val name: String, val nameSpan: SourceSpan, val fields: List<FieldInitializer>, override val span: SourceSpan) : Expression
     data class Field(val base: Expression, val name: String, val nameSpan: SourceSpan, override val span: SourceSpan) : Expression
     data class ArrayLiteral(val elements: List<Expression>, val count: Expression?, override val span: SourceSpan) : Expression

@@ -20,6 +20,7 @@ object ScalarOperations {
         if (op == BinaryOp.SHL || op == BinaryOp.SHR) {
             return if (left.isInteger && right.isInteger) ok(left) else invalid()
         }
+        if (left is ScalarType.Ref || right is ScalarType.Ref || left is ScalarType.Slice || right is ScalarType.Slice) return invalid()
         if (left is ScalarType.Array || right is ScalarType.Array || left is ScalarType.Struct || right is ScalarType.Struct) return invalid()
         if (left != right) return ScalarResult.Error(ScalarError.TYPE_MISMATCH)
         if (left == ScalarType.FLOAT) return when (op) {

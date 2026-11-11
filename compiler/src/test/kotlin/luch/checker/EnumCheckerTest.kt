@@ -68,7 +68,7 @@ class EnumCheckerTest {
             "import stdlib as a; const X: a.Irq = stdlib.Irq::SysTick;",
         )) {
             val failure = assertInstanceOf(CompileResult.Failure::class.java, compile(source))
-            assertTrue(failure.diagnostics.any { it.code == "UNKNOWN_TYPE" }, failure.toString())
+            assertTrue(failure.diagnostics.any { it.code == "UNKNOWN_MODULE" }, failure.toString())
         }
     }
 }

@@ -46,7 +46,7 @@ class StructFrontendTest {
     @Test fun `rejects malformed fields constructors and unsupported reference fields`() {
         for (source in listOf(
             "struct S { x i32 }", "struct S { x: i32 y: i32 }", "struct S { x: i32, y: i32; }",
-            "struct S { x: ref i32 }", "struct S { x: mref i32 }", "struct S { x: void }",
+            "struct S { x: ref }", "struct S { x: mref }", "struct S { x: void }",
             "fn f() { let s: S = S { x = 1 }; }", "fn f(s: S) { s.; }",
             "fn f() { struct S { x: i32 } }",
         )) assertInstanceOf(ParseResult.Failure::class.java, Frontend.parse("s.luch", source.toByteArray()), source)

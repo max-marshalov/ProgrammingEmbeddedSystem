@@ -34,7 +34,7 @@ class ArrayFrontendTest {
         for (source in listOf(
             "fn f() { let a: i32[] = [1]; }", "fn f() { let a: i32[2] = [1,]; }",
             "fn f() { let a: i32[2] = [1;]; }", "fn f() { let a: i32[2] = [1, 2; 3]; }",
-            "fn f(a: i32[2]) { a[]; }", "fn f(a: i32[2]) { a[0..1]; }",
+            "fn f(a: i32[2]) { a[]; }", "fn f(a: i32[2]) { a[0..=1]; }",
             "fn f() { let a: i32[2] = [1 2]; }",
         )) assertInstanceOf(ParseResult.Failure::class.java, Frontend.parse("a.luch", source.toByteArray()), source)
     }

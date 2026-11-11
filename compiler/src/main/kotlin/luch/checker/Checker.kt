@@ -19,6 +19,7 @@ data class CheckedProgram(
     val interruptVectors: Map<String, Int> = emptyMap(),
     val resolvedTypes: Map<ScalarType, ScalarType> = emptyMap(),
     val structs: Map<String, ScalarType.Struct> = emptyMap(),
+    val reachableSwitchArms: Map<Statement.Switch, List<Int>> = emptyMap(),
 )
 
 enum class CheckCode {
@@ -35,6 +36,8 @@ enum class CheckCode {
     INVALID_SWITCH_TYPE, NON_CONSTANT_CASE, DUPLICATE_CASE, INVALID_DEFAULT, DUPLICATE_DEFAULT,
     INVALID_ARRAY_SIZE, INVALID_ARRAY_SHAPE, INVALID_INDEX_TYPE, INDEX_OUT_OF_BOUNDS, INVALID_LVALUE,
     EMPTY_STRUCT, DUPLICATE_FIELD, UNKNOWN_FIELD, MISSING_FIELD, RECURSIVE_STRUCT, INVALID_STRUCT_SIZE, PRIVATE_FIELD_TYPE,
+    INVALID_REFERENCE_TYPE, INVALID_REFERENCE_RETURN, BORROW_STATIC, BORROW_CONFLICT, BORROW_BLOCKED,
+    USE_AFTER_MOVE, DANGLING_REFERENCE, SELF_REBORROW, RANGE_OUTSIDE_BORROW,
     NON_EXHAUSTIVE_SWITCH
 }
 
@@ -64,10 +67,14 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     private val enums = linkedMapOf<String, Map<String, Int>>()
     private val scopes = mutableListOf<MutableMap<String, ScalarType>>()
     private val types = IdentityHashMap<Expression, ScalarType>()
+    private val reachableSwitchArms = IdentityHashMap<Statement.Switch, List<Int>>()
     private val constants = IdentityHashMap<Expression, ScalarValue>()
     private val diagnostics = mutableListOf<CheckDiagnostic>()
     private val interrupts = linkedMapOf<String, Int>()
     private var currentReturnType: ScalarType? = null
+    private var layoutOnlyDepth = 0
+    private val addressOnlyNames = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Expression.Name, Boolean>())
+    private var borrowOperandDepth = 0
     private var loopDepth = 0
 
     fun run(): CheckResult {
@@ -90,14 +97,15 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         collectEnums()
         collectStructs()
         // Invalid recursive inline types cannot be sized or evaluated safely.
-        if (diagnostics.any { it.code in setOf(CheckCode.RECURSIVE_STRUCT, CheckCode.EMPTY_STRUCT, CheckCode.DUPLICATE_FIELD) })
+        if (diagnostics.any { it.code in setOf(CheckCode.RECURSIVE_STRUCT, CheckCode.EMPTY_STRUCT, CheckCode.DUPLICATE_FIELD, CheckCode.INVALID_REFERENCE_TYPE) })
             return CheckResult.Failure(diagnostics.toList())
-        program.constants.forEach { validateType(it.type, it.nameSpan) }
-        program.statics.forEach { validateType(it.type, it.nameSpan) }
+        program.constants.forEach { validateType(it.type, it.nameSpan, allowReference = false) }
+        program.statics.forEach { validateType(it.type, it.nameSpan, allowReference = false) }
         program.functions.forEach { fn ->
             fn.parameters.forEach { validateType(it.type, it.nameSpan) }
             fn.returnType?.let { validateType(it, fn.nameSpan) }
         }
+        if (diagnostics.any { it.code == CheckCode.INVALID_REFERENCE_TYPE }) return CheckResult.Failure(diagnostics.toList())
         resolveConstants()
         structDecls.keys.forEach(::resolveStruct)
         // Global signature dimensions are resolved in module scope, before local shadowing.
@@ -142,8 +150,10 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             }
         }
         for (function in program.functions) checkFunction(function)
-        return if (diagnostics.isEmpty()) CheckResult.Success(CheckedProgram(program, types, constants, interrupts, resolvedTypes, structTypes))
-        else CheckResult.Failure(diagnostics.toList())
+        if (diagnostics.isNotEmpty()) return CheckResult.Failure(diagnostics.toList())
+        val checked = CheckedProgram(program, types, constants, interrupts, resolvedTypes, structTypes, reachableSwitchArms)
+        val borrowing = BorrowChecker.check(checked)
+        return if (borrowing.isEmpty()) CheckResult.Success(checked) else CheckResult.Failure(borrowing)
     }
 
     private fun collectEnums() {
@@ -187,7 +197,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             val names = mutableSetOf<String>()
             for (field in decl.fields) {
                 if (!names.add(field.name)) report(CheckCode.DUPLICATE_FIELD, field.nameSpan, "Duplicate field '${field.name}'")
-                validateType(field.type, field.span)
+                validateType(field.type, field.span, allowReference = false)
                 if (decl.public && privateType(field.type))
                     report(CheckCode.PRIVATE_FIELD_TYPE, field.span, "Public struct cannot expose a private field type")
             }
@@ -252,6 +262,8 @@ private class Analysis(private val program: Program, private val irqAliases: Map
 
     private fun resolveType(type: ScalarType): ScalarType {
         resolvedTypes[type]?.let { return it }
+        if (type is ScalarType.Ref) return ScalarType.Ref(resolveType(type.target), type.mutable).also { resolvedTypes[type] = it }
+        if (type is ScalarType.Slice) return ScalarType.Slice(resolveType(type.element)).also { resolvedTypes[type] = it }
         if (type is ScalarType.Named) {
             val resolved = if (type.sourceAlias == null && type.name in structDecls) resolveStruct(type.name)
                 else ScalarType.Enum(type.name, type.sourceAlias)
@@ -283,8 +295,15 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         return value.value
     }
 
-    private fun validateType(type: ScalarType, span: SourceSpan) {
-        if (type is ScalarType.ArraySyntax) validateType(type.element, type.span)
+    private fun validateType(type: ScalarType, span: SourceSpan, allowReference: Boolean = true) {
+        if (type is ScalarType.Ref) {
+            if (!allowReference || type.target is ScalarType.Ref)
+                report(CheckCode.INVALID_REFERENCE_TYPE, span, "References cannot be nested or stored in aggregates/const/static")
+            val target = type.target
+            if (target is ScalarType.Slice) validateType(target.element, span, allowReference = false)
+            else validateType(target, span, allowReference = false)
+        }
+        if (type is ScalarType.ArraySyntax) validateType(type.element, type.span, allowReference = false)
         if (type is ScalarType.Named && ((type.name !in enums && type.name !in structDecls) ||
                 (type.sourceAlias != null && type.sourceAlias !in irqAliases)))
             report(CheckCode.UNKNOWN_TYPE, span, "Unknown named type '${type.name}'")
@@ -318,6 +337,9 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                         if (node.name in constantDecls) references.add(node)
                         else statics[node.name]?.let { visitType(it.type) }
                     }
+                    is Expression.Borrow -> visit(node.operand)
+                    is Expression.Deref -> visit(node.operand)
+                    is Expression.Range -> { visit(node.base); node.start?.let(::visit); node.end?.let(::visit) }
                     is Expression.StructLiteral -> {
                         visitType(ScalarType.Named(node.name))
                         node.fields.forEach { visit(it.value) }
@@ -337,7 +359,9 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             visitType = { type ->
                 if (type is ScalarType.ArraySyntax && visitedTypes.add(type)) {
                     visit(type.count); visitType(type.element)
-                } else if (type is ScalarType.Named && visitedStructs.add(type.name)) {
+                } else if (type is ScalarType.Ref) visitType(type.target)
+                else if (type is ScalarType.Slice) visitType(type.element)
+                else if (type is ScalarType.Named && visitedStructs.add(type.name)) {
                     structDecls[type.name]?.fields?.forEach { visitType(it.type) }
                 }
             }
@@ -383,6 +407,10 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         scopes.clear()
         scopes.add(mutableMapOf())
         currentReturnType = function.returnType
+        val result = function.returnType?.let(::resolveType) as? ScalarType.Ref
+        val referenceParameters = function.parameters.map { resolveType(it.type) }.filterIsInstance<ScalarType.Ref>()
+        if (result != null && (referenceParameters.size != 1 || (result.mutable && !referenceParameters.single().mutable)))
+            report(CheckCode.INVALID_REFERENCE_RETURN, function.nameSpan, "Reference result requires exactly one compatible reference parameter")
         loopDepth = 0
         for (parameter in function.parameters) {
             if (parameter.name in irqAliases)
@@ -559,6 +587,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         val known = constants[node.operand]
         val reachable = if (known != null) listOfNotNull(owners[known] ?: default) else
             (owners.values + if (!complete) listOfNotNull(default) else emptyList()).distinct()
+        reachableSwitchArms[node] = reachable
         return Flow((!complete && default == null) || reachable.any { flows[it].normal }, reachable.any { flows[it].breaks })
     }
 
@@ -568,20 +597,53 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     private fun atomicStatic(name: String): StaticDecl? =
         if (scopes.any { name in it }) null else statics[name]?.takeIf { it.atomic }
 
-    private fun writable(node: Expression): Boolean = when (node) {
+    private fun isPlace(node: Expression): Boolean = when (node) {
         is Expression.Name -> lookup(node.name) != null && (scopes.any { node.name in it } || node.name in statics)
-        is Expression.Index -> writable(node.base)
-        is Expression.Field -> writable(node.base)
+        is Expression.Deref -> types[node.operand] is ScalarType.Ref
+        is Expression.Index -> types[node.base] is ScalarType.Ref || isPlace(node.base)
+        is Expression.Field -> types[node.base] is ScalarType.Ref || isPlace(node.base)
+        is Expression.Range -> types[node.base] is ScalarType.Ref || isPlace(node.base)
+        is Expression.Group -> isPlace(node.expression)
+        else -> false
+    }
+
+    private fun writable(node: Expression): Boolean = when (node) {
+        is Expression.Name -> isPlace(node)
+        is Expression.Deref -> (types[node.operand] as? ScalarType.Ref)?.mutable == true
+        is Expression.Index -> (types[node.base] as? ScalarType.Ref)?.mutable ?: writable(node.base)
+        is Expression.Field -> (types[node.base] as? ScalarType.Ref)?.mutable ?: writable(node.base)
+        is Expression.Range -> (types[node.base] as? ScalarType.Ref)?.mutable ?: writable(node.base)
         is Expression.Group -> writable(node.expression)
         else -> false
     }
 
+    private fun staticRoot(node: Expression): Boolean = when (node) {
+        is Expression.Name -> node.name in statics && scopes.none { node.name in it }
+        is Expression.Field -> staticRoot(node.base)
+        is Expression.Index -> staticRoot(node.base)
+        is Expression.Range -> staticRoot(node.base)
+        is Expression.Group -> staticRoot(node.expression)
+        else -> false
+    }
+    private fun referred(type: ScalarType?): ScalarType? = (type as? ScalarType.Ref)?.target ?: type
+
     /** Оценка явных ограничений типа без выбора i32 для свободных литералов. */
     private fun hint(node: Expression): ScalarType? = when (node) {
+        is Expression.Borrow -> hint(node.operand)?.let { ScalarType.Ref(it, node.mutable) }
+        is Expression.Deref -> (hint(node.operand) as? ScalarType.Ref)?.target
+        is Expression.Range -> when (val base = referred(hint(node.base))) {
+            is ScalarType.Array -> ScalarType.Slice(base.element)
+            is ScalarType.Slice -> base
+            else -> null
+        }
         is Expression.StructLiteral -> if (node.name in structDecls) resolveStruct(node.name) else null
-        is Expression.Field -> (hint(node.base) as? ScalarType.Struct)?.fields?.firstOrNull { it.name == node.name }?.type
+        is Expression.Field -> (referred(hint(node.base)) as? ScalarType.Struct)?.fields?.firstOrNull { it.name == node.name }?.type
         is Expression.ArrayLiteral -> null
-        is Expression.Index -> (hint(node.base) as? ScalarType.Array)?.element
+        is Expression.Index -> when (val base = referred(hint(node.base))) {
+            is ScalarType.Array -> base.element
+            is ScalarType.Slice -> base.element
+            else -> null
+        }
         is Expression.IntLiteral -> literalParts(node.text)?.second
         is Expression.FloatLiteral -> ScalarType.FLOAT
         is Expression.BoolLiteral -> ScalarType.BOOL
@@ -591,7 +653,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         is Expression.Cast -> resolveType(node.destination)
         is Expression.Call -> (node.callee as? Expression.Name)?.let { functions[it.name]?.returnType?.let(::resolveType) }
         is Expression.BuiltinCall -> if (node.name == "@len") ScalarType.U32 else BuiltinSignatures.find(node.name)?.let {
-            if (it.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_FETCH_ADD)) it.type else null
+            if (it.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_FETCH_ADD, BuiltinKind.SIZE_OF, BuiltinKind.ADDR_OF)) it.type else null
         }
         is Expression.Unary -> if (node.op == UnaryOp.NOT) ScalarType.BOOL else hint(node.operand)
         is Expression.Binary -> when (node.op) {
@@ -602,9 +664,27 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         }
     }
 
-    private fun expression(node: Expression, expectedType: ScalarType? = null, allowVoid: Boolean = false): ScalarType? {
+    private fun expression(node: Expression, expectedType: ScalarType? = null, allowVoid: Boolean = false, allowSlice: Boolean = false): ScalarType? {
         val expected = expectedType?.let(::resolveType)
         val type = when (node) {
+            is Expression.Borrow -> {
+                borrowOperandDepth++
+                val target = try { expression(node.operand, allowSlice = true) } finally { borrowOperandDepth-- }
+                if (!isPlace(node.operand) || (node.mutable && !writable(node.operand)))
+                    report(CheckCode.INVALID_LVALUE, node.operand.span, "Borrow requires an lvalue with compatible mutability")
+                if (target is ScalarType.Ref)
+                    report(CheckCode.INVALID_REFERENCE_TYPE, node.span, "Reference-to-reference is forbidden; use explicit dereference for reborrow")
+                if (staticRoot(node.operand)) report(CheckCode.BORROW_STATIC, node.span, "Borrowing static storage or its parts is forbidden")
+                target?.let { ScalarType.Ref(it, node.mutable) }
+            }
+            is Expression.Deref -> {
+                val reference = expression(node.operand)
+                if (reference !is ScalarType.Ref) {
+                    if (reference != null) report(CheckCode.TYPE_MISMATCH, node.span, "Dereference requires a reference")
+                    null
+                } else reference.target
+            }
+            is Expression.Range -> range(node)
             is Expression.StructLiteral -> structLiteral(node)
             is Expression.Field -> field(node)
             is Expression.ArrayLiteral -> arrayLiteral(node, expected)
@@ -623,7 +703,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 }
             }
             is Expression.Name -> {
-                if (atomicStatic(node.name) != null) {
+                if (layoutOnlyDepth == 0 && node !in addressOnlyNames && atomicStatic(node.name) != null) {
                     report(CheckCode.ATOMIC_ACCESS, node.span, "Atomic static requires an atomic builtin")
                     null
                 } else {
@@ -635,7 +715,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 }
             }
             is Expression.Group -> {
-                val result = expression(node.expression, expected, allowVoid)
+                val result = expression(node.expression, expected, allowVoid, allowSlice)
                 constants[node.expression]?.let { constants[node] = it }
                 result
             }
@@ -645,7 +725,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 validateType(node.destination, node.span)
                 val operand = expression(node.operand)
                 if (operand == null) null
-                else if (!node.destination.isInteger || operand == ScalarType.FLOAT || operand is ScalarType.Array || operand is ScalarType.Struct) {
+                else if (!node.destination.isInteger || operand == ScalarType.FLOAT || operand is ScalarType.Array || operand is ScalarType.Struct || operand is ScalarType.Ref || operand is ScalarType.Slice) {
                     report(CheckCode.INVALID_OPERATOR, node.span, "Invalid cast to '${node.destination.spelling}'"); null
                 } else {
                     constants[node.operand]?.let {
@@ -660,6 +740,8 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         }
         if (type != null) {
             types[node] = type
+            if (type is ScalarType.Slice && !allowSlice)
+                report(CheckCode.TYPE_MISMATCH, node.span, "A slice lvalue has no standalone value")
             if (expected != null && type != expected)
                 report(CheckCode.TYPE_MISMATCH, node.span, "Expected '${expected.spelling}', found '${type.spelling}'")
         }
@@ -690,7 +772,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     }
 
     private fun field(node: Expression.Field): ScalarType? {
-        val base = expression(node.base)
+        val base = referred(expression(node.base))
         if (base !is ScalarType.Struct) {
             if (base != null) report(CheckCode.TYPE_MISMATCH, node.base.span, "Field access requires a struct")
             return null
@@ -711,6 +793,10 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         if (length <= 0 || (target != null && length != target.length))
             report(CheckCode.INVALID_ARRAY_SHAPE, node.span, "Array constructor must have the exact positive length of its type")
         val element = target?.element ?: elementTypes.firstOrNull() ?: return null
+        if (element is ScalarType.Ref || element is ScalarType.Slice) {
+            report(CheckCode.INVALID_REFERENCE_TYPE, node.span, "References cannot be array elements")
+            return null
+        }
         if (elementTypes.any { it != null && it != element })
             report(CheckCode.TYPE_MISMATCH, node.span, "Array elements must have the same type")
         val result = ScalarType.Array(element, length.coerceAtLeast(1))
@@ -723,21 +809,48 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     }
 
     private fun index(node: Expression.Index): ScalarType? {
-        val base = expression(node.base)
+        val base = referred(expression(node.base, allowSlice = true))
         val index = expression(node.index)
         if (index != null && !index.isInteger)
-            report(CheckCode.INVALID_INDEX_TYPE, node.index.span, "Array index must be an integer")
-        if (base !is ScalarType.Array) {
-            if (base != null) report(CheckCode.TYPE_MISMATCH, node.base.span, "Only arrays may be indexed")
-            return null
+            report(CheckCode.INVALID_INDEX_TYPE, node.index.span, "Index must be an integer")
+        val element = when (base) {
+            is ScalarType.Array -> base.element
+            is ScalarType.Slice -> base.element
+            else -> {
+                if (base != null) report(CheckCode.TYPE_MISMATCH, node.base.span, "Only arrays or slices may be indexed")
+                return null
+            }
         }
         val known = constants[node.index] as? IntValue
         if (known != null) {
-            if (known.value < 0 || known.value >= base.length)
-                report(CheckCode.INDEX_OUT_OF_BOUNDS, node.index.span, "Constant index is outside 0..<${base.length}")
+            if (known.value < 0 || (base is ScalarType.Array && known.value >= base.length))
+                report(CheckCode.INDEX_OUT_OF_BOUNDS, node.index.span, "Constant index is outside the object")
             else (constants[node.base] as? ArrayValue)?.let { constants[node] = it.element(known.value) }
         }
-        return base.element
+        return element
+    }
+
+    private fun range(node: Expression.Range): ScalarType? {
+        if (borrowOperandDepth == 0)
+            report(CheckCode.RANGE_OUTSIDE_BORROW, node.span, "A range is only valid inside ref/mref")
+        val base = referred(expression(node.base, allowSlice = true))
+        val element = when (base) {
+            is ScalarType.Array -> base.element
+            is ScalarType.Slice -> base.element
+            else -> null
+        }
+        if (element == null && base != null) report(CheckCode.TYPE_MISMATCH, node.base.span, "Range requires an array or slice")
+        for (bound in listOfNotNull(node.start, node.end)) {
+            val type = expression(bound)
+            if (type != null && !type.isInteger) report(CheckCode.INVALID_INDEX_TYPE, bound.span, "Range bound must be an integer")
+        }
+        val start = if (node.start == null) 0L else (constants[node.start] as? IntValue)?.value
+        val end = if (node.end == null) (base as? ScalarType.Array)?.length else (constants[node.end] as? IntValue)?.value
+        if ((start != null && start < 0) || (end != null && end < 0) ||
+            (start != null && end != null && start > end) ||
+            (base is ScalarType.Array && ((start != null && start > base.length) || (end != null && end > base.length))))
+            report(CheckCode.INDEX_OUT_OF_BOUNDS, node.span, "Constant range bounds are invalid")
+        return element?.let { ScalarType.Slice(it) }
     }
 
     private fun literalParts(text: String): Pair<BigInteger, ScalarType?>? {
@@ -883,9 +996,10 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             if (node.arguments.size != 1)
                 report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "@len expects one array")
             val args = node.arguments.map { expression(it) }
-            val type = args.firstOrNull() as? ScalarType.Array
-            if (type == null) report(CheckCode.TYPE_MISMATCH, node.span, "@len requires an array")
-            else if (node.arguments.size == 1 && lengthIsConstant(node.arguments[0]))
+            val type = args.firstOrNull()
+            if (type !is ScalarType.Array && (type !is ScalarType.Ref || type.target !is ScalarType.Slice))
+                report(CheckCode.TYPE_MISMATCH, node.span, "@len requires an array value or a slice reference")
+            else if (type is ScalarType.Array && node.arguments.size == 1 && lengthIsConstant(node.arguments[0]))
                 constants[node] = (IntValue.of(ScalarType.U32, type.length) as ScalarResult.Ok).value
             return ScalarType.U32
         }
@@ -895,6 +1009,8 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             node.arguments.forEach { expression(it) }
             return null
         }
+        if (signature.kind == BuiltinKind.SIZE_OF) return sizeOf(node)
+        if (signature.kind == BuiltinKind.ADDR_OF) return addressOf(node)
         if (signature.kind in setOf(BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_STORE, BuiltinKind.ATOMIC_FETCH_ADD))
             return atomicBuiltin(node, signature.kind, allowVoid)
         val count = when (signature.kind) {
@@ -927,9 +1043,63 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         return if (signature.kind == BuiltinKind.READ_VOLATILE) signature.type else null
     }
 
+    /** Only the place base is not read; indices/calls still undergo ordinary checking. */
+    private fun addressOf(node: Expression.BuiltinCall): ScalarType {
+        if (node.arguments.size != 1)
+            report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "@addr_of expects exactly one lvalue")
+        for (argument in node.arguments) {
+            var base = argument
+            while (true) {
+                base = when (val current = base) {
+                    is Expression.Group -> current.expression
+                    is Expression.Field -> current.base
+                    is Expression.Index -> current.base
+                    else -> break
+                }
+            }
+            val name = base as? Expression.Name
+            val added = name != null && addressOnlyNames.add(name)
+            val type = try { expression(argument, allowSlice = true) }
+                finally { if (added) addressOnlyNames.remove(name) }
+            if (!isPlace(argument))
+                report(CheckCode.INVALID_LVALUE, argument.span, "@addr_of requires an object lvalue")
+            else if (type is ScalarType.Slice)
+                report(CheckCode.TYPE_MISMATCH, argument.span, "A slice lvalue has no standalone address")
+        }
+        return ScalarType.U32
+    }
+
+    /** Layout inspection type-checks the operand but does not read or evaluate it. */
+    private fun sizeOf(node: Expression.BuiltinCall): ScalarType {
+        if (node.arguments.size != 1)
+            report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "@size_of expects exactly one lvalue")
+        layoutOnlyDepth++
+        val argumentTypes = try { node.arguments.map { expression(it, allowSlice = true) } }
+            finally { layoutOnlyDepth-- }
+        if (node.arguments.size == 1) {
+            val argument = node.arguments.single()
+            // All currently representable lvalues are mutable objects. References and
+            // read-only dereferenced lvalues are not implemented in this compiler yet.
+            if (!isPlace(argument))
+                report(CheckCode.INVALID_LVALUE, argument.span, "@size_of requires an lvalue; const and temporary values are rvalues")
+            else argumentTypes.single()?.let { type ->
+                if (type is ScalarType.Slice) {
+                    report(CheckCode.TYPE_MISMATCH, argument.span, "A slice lvalue has no standalone size")
+                    return@let
+                }
+                val size = type.byteSize()
+                if (size !in 1..0xffff_ffffL)
+                    report(CheckCode.LITERAL_OUT_OF_RANGE, argument.span, "Object size does not fit u32")
+                else constants[node] = (IntValue.of(ScalarType.U32, size) as ScalarResult.Ok).value
+            }
+        }
+        return ScalarType.U32
+    }
+
     // A bare array lvalue's length needs no read; calls/index side effects must survive.
     private fun lengthIsConstant(node: Expression): Boolean = constants[node] != null || when (node) {
         is Expression.Name -> true
+        is Expression.Deref -> node.operand is Expression.Name
         is Expression.Group -> lengthIsConstant(node.expression)
         is Expression.Field -> lengthIsConstant(node.base)
         is Expression.Index -> constants[node.index] is IntValue && lengthIsConstant(node.base)

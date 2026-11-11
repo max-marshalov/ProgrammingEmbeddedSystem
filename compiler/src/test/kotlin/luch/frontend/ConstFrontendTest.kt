@@ -44,7 +44,7 @@ class ConstFrontendTest {
         for (source in listOf(
             "const C = 1;", "const C: u8;", "const C: u8 = 1", "const : u8 = 1;",
             "const C: void = 0;", "const C: atomic_u32 = 0u32;", "const C: str = \"x\";",
-            "const C: u8[] = [1, 2];", "pub const C: u8 = 1;",
+            "const C: u8[] = [1, 2];", "pub pub const C: u8 = 1;",
             "fn f() { const C: u8 = 1; }", "fn f() { for (const C: u8 = 1;;) {} }",
             "fn f() { let const: u8 = 1; }", "const const: u8 = 1;",
         )) assertInstanceOf(ParseResult.Failure::class.java,

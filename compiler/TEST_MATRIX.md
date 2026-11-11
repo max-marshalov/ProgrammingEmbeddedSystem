@@ -1,5 +1,38 @@
 # Матрица тестов компилятора и STM32F427
 
+Modules/Imports (R-MODULE-1 / T-37): ModuleFrontendTest (4), ModuleCheckerTest
+(17), ModuleCliTest (2), ModuleExecutionTest (6). Initial integration **46 passed /
+0 failures/errors/skips** (28 new tests plus 18 const/enum/ISR regressions); one more
+filesystem identity/IRQ regression added before full verify. Covers rooted dotted
+imports/aliases, pub qualified functions/const/static/types/constructors/variants,
+privacy and exposed types, namespace isolation, graph cycles/diamonds, shared storage,
+nominal identity, lexical scopes/alias shadowing, imported const/dimensions, entry,
+borrow return regions and dangling errors, imported UTF8/BOM/CRLF CLI positions.
+Host O0/O2 normal and negative/upper bounds paths; ARM flash ELF/BIN; QEMU cross-module
+aggregates/refs/slices/const/for/switch/size_of/addr_of, private nested-module ISR with
+critical restoration, and imported static bounds error10. Installed LLVM/QEMU reused.
+No physical STM32 test. Logs: target/modules-focused.log, modules-integration.log,
+modules-verify.log. Old expectations updated for pub const/general stdlib, missing
+ordinary module and UNKNOWN_MODULE when using an alias that was never imported.
+Final offline Maven verify: **244 passed, 0 failures/errors, 0 skipped**, BUILD
+SUCCESS; all **29 new module tests** passed, grammar/scalar/checker main checks
+passed, JAR built. LLVM23.1.5/QEMU11.1.0 reused. Prior compiler tests preserved.
+
+Builtin addr_of (R-ADDR-1 / T-36): AddrOfFrontendTest (2), AddrOfCheckerTest (8),
+AddrOfExecutionTest (6). Focused **16 passed / 0 failures/errors / 0 skipped**.
+Covers UTF8 spans, builtin syntax, lvalues/arity/u32 typing, const/temporary/slice
+rejection, non-constant contexts, static/nested aggregate addressing, nonmoving
+reference storage, moved/blocked pointee paths, index evaluation and existing loans.
+Host O0/O2 compares C offsetof, padded stride, non-copying reference paths, call
+effects and negative/upper index error10. ARM flash ELF/BIN; QEMU actual32 volatile
+roundtrips, thin/slice descriptor addresses, ARM C offsets, critical return/PRIMASK,
+and dynamic address-index error10. Host64 raw truncated pointers are not dereferenced.
+Integer address provenance is not tracked (user-approved low-level contract).
+No physical board test. Logs: compiler/target/addr-integration.log, addr-verify.log.
+Final offline Maven verify: **215 passed / 0 failures/errors / 0 skipped**, BUILD
+SUCCESS; grammar/scalar/checker main checks passed and JAR built. Existing installed
+LLVM 23.1.5 and QEMU 11.1.0 reused; no downloads.
+
 Обозначения: **авто** — проверка в `mvnw verify` при доступных инструментах, **сборка** — компиляция/линковка без запуска на плате, **стенд** — требуется реальный STM32F427 и наблюдение. QEMU подтверждает процессорный код и SRAM, но не состояние GPIO или сигналы платных шин. `LUCH_LLVM_BIN` и `LUCH_QEMU` нужны для аппаратно-ориентированных автоматических тестов; без них JUnit сообщает `skipped`.
 
 Прогон 2026-11-10 с LLVM 23.1.5 и QEMU 11.1.0: 80 JUnit-тестов прошли без ошибок и пропусков; проверки grammar, scalar и checker также прошли. Образы F427 и F405 — 32-битные ARM ELF/BIN. Физические прошивки ниже собраны, но на плате в этой сессии не запускались.
@@ -42,3 +75,7 @@
 Fixed-size arrays (R-ARRAY-1 / T-32): ArrayFrontendTest (3), ArrayCheckerTest (6), ArrayExecutionTest (7): focused **16 passed, 0 failures/errors, 0 skipped**. Const-expression dimensions/forward references/cycles, shape/types/lvalues, inline copies including subarrays and parameters/return, repeat side effects, integer bounds, entry-only alloca. LLVM Host O0/O2 (normal + seven error-10 paths each), ARM flash ELF/BIN and three QEMU scenarios (normal/critical return+loop exits, signed negative read, unsigned large write). Struct/str/module/ref/slice contexts and physical hardware are not covered. Initial full verify found one obsolete negative const-array parser expectation; updated to positive AST assertions plus a negative unsized-array case; final offline verify: **142 passed, 0 failures/errors, 0 skipped**, BUILD SUCCESS; grammar/scalar/checker checks passed, JAR built. Log: compiler/target/arrays-verify.log.
 
 Structs (R-STRUCT-1 / T-33): StructFrontendTest (4), StructCheckerTest (8), StructExecutionTest (6), focused **18 passed / 0 failures/errors/skips**. Covers UTF8 spans, documented field forms and brace ambiguity; exact field sets/types/nominality; direct/indirect/array recursion; const projection/dependencies; writable roots; public/private field types. Layout metadata and native LLVM GEP size/offsets compared against C sizeof/offsetof at Host O0/O2; ARM flash ELF/BIN, QEMU layout/copy/critical return+loop exits and array-field bounds error 10. Final offline Maven verify: **160 passed / 0 failures/errors/skips**, BUILD SUCCESS; grammar/scalar/checker main checks passed, JAR built. Log compiler/target/struct-verify.log. No physical board evidence.
+
+Builtin size_of (R-SIZEOF-1 / T-34): SizeOfFrontendTest (2), SizeOfCheckerTest (7), SizeOfExecutionTest (5): focused **14 passed / 0 failures/errors/skips**. Existing syntax/spans, exactly one lvalue, rvalue/const rejection, u32 typing, nested aggregate padding, forward static/const dependencies and cycles, range checking, shadowing and atomic layout without value access. Host O0/O2 compares all scalar/enum layouts and nested Struct/Array sizes to C sizeof and native LLVM GEP size; ARM flash ELF/BIN and QEMU compare ARM C sizes, suppress dynamic/volatile operand effects and restore PRIMASK after critical return. Final offline Maven verify: **174 passed / 0 failures/errors/skips**, BUILD SUCCESS; grammar/scalar/checker main checks passed, JAR built. Log compiler/target/sizeof-verify.log. No physical board test.
+
+References/Slices/Borrowing (R-REF-1 / T-35): ReferenceFrontendTest (3), ReferenceCheckerTest (15), ReferenceExecutionTest (7): **25 passed / 0 failures/errors/skips** in final full offline Maven verify, **199 passed / 0 failures/errors/skips**, BUILD SUCCESS. Grammar/scalar/checker main checks passed; JAR built. Tests cover shared copy/mutable move, reinitialization/rebind, lexical shadowing, field separation and array-wide regions, partial/returned/copied reborrow, local/by-value-param escape, recursive return provenance, branch joins/backedges/continue/break, redundant wildcard reachability, clarified header temporary lifetime and invalid reference storage. Host O0/O2 normal plus seven runtime bounds scenarios each; ARM flash ELF/BIN; three QEMU probes for normal+ARM C pointer/slice ABI sizes 4/8+critical return/loop exits, signed negative range and slice index upper bound (error 10). Host native pointer ABI is only a functional oracle. No physical board test. Log compiler/target/references-verify.log. Two obsolete parser rejections updated, semantic rejections retained. Conservative CFG analysis does not prove arbitrary runtime condition correlations.

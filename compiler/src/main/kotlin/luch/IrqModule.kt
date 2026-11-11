@@ -1,13 +1,10 @@
 package luch
 
-import luch.frontend.Frontend
-import luch.frontend.ParseResult
 import luch.frontend.Program
+import luch.semantics.SourceSpan
 import java.math.BigInteger
-import java.nio.file.Files
-import java.nio.file.Path
 
-/** Ограниченный реальный импорт stdlib.luch для разрешения публичного enum Irq. */
+/** Target-specific validation of stdlib.Irq; general module loading lives in ModuleResolver. */
 internal object IrqModule {
     data class Resolution(val aliases: Map<String, Map<String, Int>>, val diagnostics: List<CompileDiagnostic>)
 
@@ -30,62 +27,27 @@ internal object IrqModule {
         "SAI1" to 103, "DMA2D" to 106,
     )
 
-    fun resolve(file: String, program: Program): Resolution {
+    fun validate(module: Program, span: SourceSpan): Resolution {
         val errors = mutableListOf<CompileDiagnostic>()
-        val aliases = linkedMapOf<String, Map<String, Int>>()
-        var variants: Map<String, Int>? = null
-        for (import in program.imports) {
-            if (import.module != "stdlib") {
-                errors.add(CompileDiagnostic("UNSUPPORTED_IMPORT", import.span, "Only import stdlib is currently supported"))
-                continue
-            }
-            if (aliases.containsKey(import.alias) || program.functions.any { it.name == import.alias || it.name == import.module } ||
-                program.statics.any { it.name == import.alias || it.name == import.module } ||
-                program.constants.any { it.name == import.alias || it.name == import.module } ||
-                program.enums.any { it.name == import.alias || it.name == import.module }) {
-                errors.add(CompileDiagnostic("DUPLICATE_MODULE_NAME", import.span, "Duplicate module alias '${import.alias}'"))
-                continue
-            }
-            if (variants == null) {
-                val path = Path.of(file).toAbsolutePath().parent.resolve("stdlib.luch")
-                val bytes = try { Files.readAllBytes(path) } catch (_: java.io.IOException) {
-                    errors.add(CompileDiagnostic("MISSING_MODULE", import.span, "Cannot read imported module '$path'"))
-                    continue
-                }
-                val module = when (val parsed = Frontend.parse(path.toString(), bytes)) {
-                    is ParseResult.Failure -> {
-                        errors.addAll(parsed.diagnostics.map { CompileDiagnostic(it.code.name, it.span, it.message) })
-                        continue
-                    }
-                    is ParseResult.Success -> parsed.program
-                }
-                val decl = module.enums.singleOrNull { it.name == "Irq" && it.public }
-                if (decl == null || module.enums.size != 1 || module.functions.isNotEmpty() ||
-                    module.statics.isNotEmpty() || module.constants.isNotEmpty() || module.imports.isNotEmpty()) {
-                    errors.add(CompileDiagnostic("INVALID_IRQ_MODULE", import.span,
-                        "stdlib.luch must currently contain one public enum Irq"))
-                    continue
-                }
-                val names = linkedMapOf<String, Int>()
-                val usedValues = mutableSetOf<Int>()
-                var previous = -1
-                var valid = true
-                for (variant in decl.variants) {
-                    val value = variant.literal?.let(::literalU8) ?: if (variant.literal == null) previous + 1 else -1
-                    if (value !in 0..255 || names.containsKey(variant.name) || !usedValues.add(value) ||
-                        canonical[variant.name] != value) {
-                        errors.add(CompileDiagnostic("INVALID_IRQ_ENUM", variant.span,
-                            "Irq variant must have its unique canonical target index"))
-                        valid = false
-                    } else names[variant.name] = value
-                    previous = value
-                }
-                if (!valid) continue
-                variants = names
-            }
-            aliases[import.alias] = checkNotNull(variants)
+        if (module.enums.none { it.name == "Irq" }) return Resolution(emptyMap(), errors)
+        val decl = module.enums.singleOrNull { it.name == "Irq" && it.public }
+        if (decl == null) return Resolution(emptyMap(), listOf(CompileDiagnostic(
+            "INVALID_IRQ_MODULE", span, "stdlib.Irq must be a public enum")))
+        val names = linkedMapOf<String, Int>()
+        val usedValues = mutableSetOf<Int>()
+        var previous = -1
+        var valid = true
+        for (variant in decl.variants) {
+            val value = variant.literal?.let(::literalU8) ?: if (variant.literal == null) previous + 1 else -1
+            if (value !in 0..255 || names.containsKey(variant.name) || !usedValues.add(value) ||
+                canonical[variant.name] != value) {
+                errors.add(CompileDiagnostic("INVALID_IRQ_ENUM", variant.span,
+                    "Irq variant must have its unique canonical target index"))
+                valid = false
+            } else names[variant.name] = value
+            previous = value
         }
-        return Resolution(aliases, errors)
+        return Resolution(if (valid) mapOf("stdlib" to names) else emptyMap(), errors)
     }
 
     private fun literalU8(text: String): Int? {

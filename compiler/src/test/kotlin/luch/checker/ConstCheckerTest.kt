@@ -134,10 +134,10 @@ class ConstCheckerTest {
         rejects("const ADDRESS: u32 = 3; fn f() { @read_volatile_u32(ADDRESS); }", "UNALIGNED_ADDRESS", "ADDRESS")
     }
 
-    @Test fun `restricted IRQ import does not silently ignore new constant declarations`() {
-        Files.writeString(temp.resolve("stdlib.luch"), "pub enum Irq { SysTick = 15u8 } const EXTRA: u8 = 1;")
+    @Test fun `general stdlib import checks additional constants instead of ignoring them`() {
+        Files.writeString(temp.resolve("stdlib.luch"), "pub enum Irq { SysTick = 15u8 } const EXTRA: u8 = 256;")
         val result = assertInstanceOf(CompileResult.Failure::class.java, Compiler.compile(
             temp.resolve("main.luch").toString(), "import stdlib; fn main() {}".toByteArray()))
-        assertTrue(result.diagnostics.any { it.code == "INVALID_IRQ_MODULE" }, result.toString())
+        assertTrue(result.diagnostics.any { it.code == "LITERAL_OUT_OF_RANGE" }, result.toString())
     }
 }

@@ -2,27 +2,29 @@ grammar LuchBase;
 
 // Подмножество для первого этапа. Семантические ограничения проверяются отдельно.
 program : importDecl* (functionDecl | staticDecl | constDecl | enumDecl | structDecl)* EOF ;
-importDecl : IMPORT IDENT (AS IDENT)? SEMI ;
-functionDecl : attribute* FN IDENT LPAREN parameters? RPAREN (ARROW resultType)? block ;
+importDecl : IMPORT modulePath (AS IDENT)? SEMI ;
+modulePath : IDENT (DOT IDENT)* ;
+functionDecl : attribute* PUB? FN IDENT LPAREN parameters? RPAREN (ARROW resultType)? block ;
 attribute : HASH LBRACKET IDENT LPAREN IDENT DOT IDENT DOUBLE_COLON IDENT RPAREN RBRACKET ;
 structDecl : PUB? STRUCT IDENT LBRACE structFields? RBRACE SEMI? ;
 structFields : structField (COMMA structField)* | (structField SEMI)+ ;
 structField : IDENT COLON scalarType ;
-structLiteral : IDENT LBRACE (fieldInitializer (COMMA fieldInitializer)*)? RBRACE ;
+structLiteral : IDENT (DOT IDENT)? LBRACE (fieldInitializer (COMMA fieldInitializer)*)? RBRACE ;
 fieldInitializer : IDENT COLON expression ;
 enumDecl : PUB? ENUM IDENT LBRACE enumVariant (COMMA enumVariant)* COMMA? RBRACE SEMI? ;
 enumVariant : IDENT (ASSIGN INTEGER)? ;
-staticDecl : STATIC IDENT COLON (scalarType | ATOMIC_U32) ASSIGN expression SEMI ;
-constDecl : CONST IDENT COLON scalarType ASSIGN expression SEMI ;
+staticDecl : PUB? STATIC IDENT COLON (scalarType | ATOMIC_U32) ASSIGN expression SEMI ;
+constDecl : PUB? CONST IDENT COLON scalarType ASSIGN expression SEMI ;
 parameters : parameter (COMMA parameter)* ;
 parameter : IDENT COLON scalarType ;
 resultType : scalarType | VOID ;
-scalarType : baseType (LBRACKET expression RBRACKET)* ;
+scalarType : referenceType | baseType (LBRACKET expression RBRACKET)* ;
+referenceType : (REF | MREF) (scalarType | LBRACKET scalarType RBRACKET) ;
 baseType : I8 | I16 | I32 | U8 | U16 | U32 | BOOL | FLOAT | IDENT (DOT IDENT)? ;
 block : LBRACE statement* RBRACE ;
 statement
     : LET IDENT COLON scalarType ASSIGN expression SEMI
-    | postfix ASSIGN expression SEMI
+    | unary ASSIGN expression SEMI
     | RETURN expression? SEMI
     | BREAK SEMI
     | CONTINUE SEMI
@@ -36,7 +38,7 @@ statement
     ;
 ifStatement : IF expression block (ELSE (block | ifStatement))? ;
 forInit : LET IDENT COLON scalarType ASSIGN expression | forStep ;
-forStep : postfix ASSIGN expression | expression ;
+forStep : unary ASSIGN expression | expression ;
 switchArm : (UNDERSCORE | switchLabel (BIT_OR switchLabel)*) FAT_ARROW block ;
 // Верхнеуровневый | разделяет метки; скобки в primary сохраняют обычное выражение.
 switchLabel : labelLogicalOr ;
@@ -52,14 +54,16 @@ comparison : additive ((EQ | NE | LT | LE | GT | GE) additive)* ;
 additive : multiplicative ((PLUS | MINUS | BIT_OR | BIT_XOR | SAT_ADD | SAT_SUB) multiplicative)* ;
 multiplicative : castExpr ((STAR | SLASH | PERCENT | SHL | SHR | BIT_AND) castExpr)* ;
 castExpr : unary (AS scalarType)* ;
-unary : (MINUS | BANG | BIT_NOT) unary | postfix ;
+unary : (MINUS | BANG | BIT_NOT | STAR | REF | MREF) unary | postfix ;
 postfix : primary postfixSuffix* ;
 arguments : expression (COMMA expression)* ;
 postfixSuffix
     : LPAREN arguments? RPAREN
-    | LBRACKET expression RBRACKET
+    | LBRACKET subscript RBRACKET
     | DOT IDENT
     ;
+
+subscript : expression? DOT_DOT expression? | expression ;
 
 arrayLiteral
     : LBRACKET (expression (SEMI expression | (COMMA expression)*))? RBRACKET
@@ -80,8 +84,8 @@ I8: 'i8'; I16: 'i16'; I32: 'i32'; U8: 'u8'; U16: 'u16'; U32: 'u32';
 BOOL: 'bool'; FLOAT: 'float'; VOID: 'void';
 ATOMIC_U32: 'atomic_u32';
 // Зарезервированные и пока неподдерживаемые слова не являются идентификаторами.
-RESERVED: 'ref' | 'mref'
-        | 'str' | 'match' | 'double';
+REF: 'ref'; MREF: 'mref'; DOT_DOT: '..';
+RESERVED: 'str' | 'match' | 'double';
 ARROW: '->'; SAT_ADD: '+|'; SAT_SUB: '-|'; OR_OR: '||'; AND_AND: '&&';
 EQ: '=='; NE: '!='; LE: '<='; GE: '>='; SHL: '<<'; SHR: '>>';
 ASSIGN: '='; LT: '<'; GT: '>'; PLUS: '+'; MINUS: '-'; STAR: '*';

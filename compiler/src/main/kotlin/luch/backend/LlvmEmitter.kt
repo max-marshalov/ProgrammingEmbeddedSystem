@@ -278,6 +278,13 @@ private class Emitter(private val checked: CheckedProgram) {
         // Чтения let/static и вызовы семантическая фаза не сворачивает.
         checked.constants[expr]?.let { return constant(it) }
         return when (expr) {
+        is Expression.Borrow -> {
+            val target = checked.expressionTypes.getValue(expr.operand)
+            if (target is ScalarType.Slice) Value(checked.expressionTypes.getValue(expr), sliceView(expr.operand).descriptor)
+            else Value(checked.expressionTypes.getValue(expr), address(expr.operand).pointer)
+        }
+        is Expression.Deref -> load(address(expr))
+        is Expression.Range -> error("A bare range has no value")
         is Expression.StructLiteral -> structLiteral(expr)
         is Expression.Field -> load(address(expr))
         is Expression.ArrayLiteral -> arrayLiteral(expr)
@@ -323,8 +330,14 @@ private class Emitter(private val checked: CheckedProgram) {
     private fun address(expr: Expression): Slot = when (expr) {
         is Expression.Name -> if (checked.constants[expr] == null) lookup(expr.name) else materialize(expr)
         is Expression.Group -> address(expr.expression)
+        is Expression.Deref -> {
+            val value = expression(expr.operand)!!
+            val reference = value.type as ScalarType.Ref
+            check(reference.target !is ScalarType.Slice)
+            Slot(reference.target, value.operand)
+        }
         is Expression.Field -> {
-            val base = address(expr.base)
+            val base = objectAddress(expr.base)
             val type = base.type as ScalarType.Struct
             val index = type.fields.indexOfFirst { it.name == expr.name }
             val pointer = register()
@@ -332,21 +345,80 @@ private class Emitter(private val checked: CheckedProgram) {
             Slot(type.fields[index].type, pointer)
         }
         is Expression.Index -> {
-            // Resolve/evaluate the previous index before evaluating this one.
-            val base = address(expr.base)
-            val array = base.type as ScalarType.Array
+            val view = sequenceView(expr.base)
             val index = expression(expr.index)!!
             val wide = extend64(index)
-            if (checked.constants[expr.index] == null) {
-                val invalid = register()
-                line("$invalid = icmp uge i64 $wide, ${array.length}")
-                trapIf(invalid, 10)
-            }
+            val invalid = register()
+            line("$invalid = icmp uge i64 $wide, ${view.length}")
+            trapIf(invalid, 10)
             val pointer = register()
-            line("$pointer = getelementptr inbounds ${irType(array)}, ptr ${base.pointer}, i32 0, i64 $wide")
-            Slot(array.element, pointer)
+            line("$pointer = getelementptr inbounds ${irType(view.element)}, ptr ${view.pointer}, i64 $wide")
+            Slot(view.element, pointer)
         }
         else -> materialize(expr)
+    }
+
+    private fun objectAddress(expr: Expression): Slot {
+        val type = checked.expressionTypes.getValue(expr)
+        return if (type is ScalarType.Ref) Slot(type.target, expression(expr)!!.operand) else address(expr)
+    }
+
+    private data class SequenceView(val element: ScalarType, val pointer: String, val length: String)
+    private data class SliceView(val element: ScalarType, val descriptor: String)
+    private fun extract(descriptor: String, index: Int): String {
+        val result = register()
+        line("$result = extractvalue { ptr, i32 } $descriptor, $index")
+        return result
+    }
+    private fun sliceDescriptor(pointer: String, length: String): String {
+        val first = register(); val result = register()
+        line("$first = insertvalue { ptr, i32 } poison, ptr $pointer, 0")
+        line("$result = insertvalue { ptr, i32 } $first, i32 $length, 1")
+        return result
+    }
+    private fun sequenceView(expr: Expression): SequenceView {
+        val type = checked.expressionTypes.getValue(expr)
+        if (type is ScalarType.Ref && type.target is ScalarType.Slice) {
+            val value = expression(expr)!!
+            val pointer = extract(value.operand, 0)
+            val count = extract(value.operand, 1)
+            return SequenceView(type.target.element, pointer, extend64(Value(ScalarType.U32, count)))
+        }
+        if (type is ScalarType.Slice) {
+            val slice = sliceView(expr)
+            val pointer = extract(slice.descriptor, 0)
+            val count = extract(slice.descriptor, 1)
+            return SequenceView(slice.element, pointer, extend64(Value(ScalarType.U32, count)))
+        }
+        val slot = objectAddress(expr)
+        val array = slot.type as ScalarType.Array
+        val pointer = register()
+        line("$pointer = getelementptr inbounds ${irType(array)}, ptr ${slot.pointer}, i32 0, i32 0")
+        return SequenceView(array.element, pointer, array.length.toString())
+    }
+    private fun sliceView(expr: Expression): SliceView = when (expr) {
+        is Expression.Group -> sliceView(expr.expression)
+        is Expression.Deref -> {
+            val value = expression(expr.operand)!!
+            SliceView(((value.type as ScalarType.Ref).target as ScalarType.Slice).element, value.operand)
+        }
+        is Expression.Range -> {
+            val base = sequenceView(expr.base)
+            val start = expr.start?.let { extend64(expression(it)!!) } ?: "0"
+            val end = expr.end?.let { extend64(expression(it)!!) } ?: base.length
+            val reversed = register(); val tooLong = register(); val invalid = register()
+            line("$reversed = icmp ugt i64 $start, $end")
+            line("$tooLong = icmp ugt i64 $end, ${base.length}")
+            // Negative signed bounds extend to huge unsigned values and also fail these tests.
+            line("$invalid = or i1 $reversed, $tooLong")
+            trapIf(invalid, 10)
+            val pointer = register(); val length = register(); val narrow = register()
+            line("$pointer = getelementptr inbounds ${irType(base.element)}, ptr ${base.pointer}, i64 $start")
+            line("$length = sub i64 $end, $start")
+            line("$narrow = trunc i64 $length to i32")
+            SliceView(base.element, sliceDescriptor(pointer, narrow))
+        }
+        else -> error("Typed slice place expected")
     }
 
     private fun materialize(expr: Expression): Slot {
@@ -406,12 +478,21 @@ private class Emitter(private val checked: CheckedProgram) {
     private fun builtin(expr: Expression.BuiltinCall): Value? {
         if (expr.name == "@len") {
             val arg = expr.arguments.single()
+            val type = checked.expressionTypes.getValue(arg)
+            if (type is ScalarType.Ref) return Value(ScalarType.U32, extract(expression(arg)!!.operand, 1))
             // Evaluate dynamic index checks / rvalue production without copying an lvalue.
             address(arg)
-            val type = checked.expressionTypes.getValue(arg) as ScalarType.Array
-            return Value(ScalarType.U32, type.length.toString())
+            return Value(ScalarType.U32, (type as ScalarType.Array).length.toString())
         }
         val signature = checkNotNull(BuiltinSignatures.find(expr.name))
+        if (signature.kind == BuiltinKind.ADDR_OF) {
+            val pointer = address(expr.arguments.single()).pointer
+            val result = register()
+            line("$result = ptrtoint ptr $pointer to i32")
+            return Value(ScalarType.U32, result)
+        }
+        if (signature.kind == BuiltinKind.SIZE_OF)
+            return constant(checked.constants.getValue(expr))
         if (signature.kind in setOf(BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_STORE, BuiltinKind.ATOMIC_FETCH_ADD)) {
             val target = expr.arguments[0] as Expression.Name
             val pointer = globals.getValue(target.name).pointer
@@ -743,10 +824,12 @@ private class Emitter(private val checked: CheckedProgram) {
         is FloatValue -> value.bits == 0
     }
     private fun resolvedType(type: ScalarType): ScalarType =
-        if (type is ScalarType.ArraySyntax || type is ScalarType.Named) checked.resolvedTypes.getValue(type) else type
+        checked.resolvedTypes[type] ?: type
     private fun irType(type: ScalarType): String = when (val resolved = resolvedType(type)) {
         is ScalarType.Array -> "[${resolved.length} x ${irType(resolved.element)}]"
         is ScalarType.Struct -> "%luch.struct.${resolved.name}"
+        is ScalarType.Ref -> if (resolved.target is ScalarType.Slice) "{ ptr, i32 }" else "ptr"
+        is ScalarType.Slice -> error("A slice lvalue has no LLVM value type")
         else -> if (resolved == ScalarType.FLOAT) "float" else "i${resolved.bits}"
     }
     private fun returnType(type: ScalarType?): String = type?.let(::irType) ?: "void"
