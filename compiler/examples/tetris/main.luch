@@ -1,0 +1,136 @@
+import bus;
+import display;
+import game;
+import input;
+import keypad;
+
+// Electrical positions with the board in its normal (landscape) orientation:
+//   restart  right     .
+//   rotate     .      down
+//     .       left     .
+//     .     hard drop  .
+// Rotate the whole board clockwise: left/right/down become physical directions.
+const RESTART: u32 = 1;
+const ROTATE: u32 = 8;
+const LEFT: u32 = 128;
+const RIGHT: u32 = 2;
+const DOWN: u32 = 32;
+const DROP: u32 = 1024;
+
+// Debugger-visible status: 1 running, 2 I2C error, 3 bus/clock initialization failed.
+static tetris_status: u32 = 0;
+static tetris_bus_error: u32 = 0;
+static tetris_frames: u32 = 0;
+const DIGITS: u32[10] = [0x7B6F, 0x74B2, 0x79CF, 0x73CF, 0x13ED,
+    0x73E7, 0x7BE7, 0x124F, 0x7BEF, 0x73EF];
+const PLACE: u32[6] = [100000, 10000, 1000, 100, 10, 1];
+
+fn init_clock_counter() {
+    @write_volatile_u32(0xE000EDFC, @read_volatile_u32(0xE000EDFC) | 0x01000000);
+    @write_volatile_u32(0xE0001004, 0);
+    @write_volatile_u32(0xE0001000, @read_volatile_u32(0xE0001000) | 1);
+    @dsb(); @isb();
+}
+
+// Coordinates are expressed after rotating the physical board clockwise.
+fn glyph(bits: u32, left: u32) {
+    let row: u32 = 0;
+    while row < 5 {
+        let col: u32 = 0;
+        while col < 3 {
+            if (bits & (1u32 << (row * 3 + (2 - col)))) != 0 {
+                display.pixel(1 + row, 63 - (left + col));
+            }
+            col = col + 1;
+        }
+        row = row + 1;
+    }
+}
+
+fn scoreboard() {
+    // SCORE plus six digits, in the 7-pixel strip above the playfield.
+    glyph(0x73E7, 4); glyph(0x7927, 8); glyph(0x7B6F, 12);
+    glyph(0x5BAE, 16); glyph(0x79A7, 20);
+    let value: u32 = game.score();
+    let i: u32 = 0;
+    while i < 6 {
+        let digit: u32 = 0;
+        while value >= PLACE[i] { value = value - PLACE[i]; digit = digit + 1; }
+        glyph(DIGITS[digit], 28 + i * 4);
+        i = i + 1;
+    }
+}
+
+fn draw() -> bool {
+    display.clear();
+    // Rotate 10x20 board into 120x60 pixels; cells are 5x5 with 1-pixel gutters.
+    let y: u32 = 0;
+    while y < 20 {
+        let x: u32 = 0;
+        while x < 10 {
+            if game.cell(x, y) {
+                let px: u32 = 8 + y * 6;
+                let py: u32 = 2 + (9 - x) * 6;
+                let dy: u32 = 0;
+                while dy < 5 {
+                    let dx: u32 = 0;
+                    while dx < 5 { display.pixel(px + dx, py + dy); dx = dx + 1; }
+                    dy = dy + 1;
+                }
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    y = 0;
+    while y < 64 { display.pixel(7, y); display.pixel(127, y); y = y + 1; }
+    let x: u32 = 7;
+    while x <= 127 { display.pixel(x, 0); display.pixel(x, 63); x = x + 1; }
+    scoreboard();
+    // A large X indicates game over; top-left key starts a new game.
+    if game.over() {
+        x = 0;
+        while x < 18 {
+            display.pixel(56 + x, 20 + x);
+            display.pixel(73 - x, 20 + x);
+            x = x + 1;
+        }
+    }
+    if !display.flush() { return false; }
+    tetris_frames = tetris_frames + 1;
+    return true;
+}
+
+fn main() {
+    init_clock_counter();
+    if !bus.init() { tetris_status = 3; tetris_bus_error = bus.error(); return; }
+    if !keypad.init() || !display.init() { tetris_status = 2; tetris_bus_error = bus.error(); return; }
+    // Bus/display initialization timing and user input timing diversify the bag seed.
+    game.add_entropy(@read_volatile_u32(0xE0001004));
+    game.reset();
+    tetris_status = 1;
+    if !draw() { tetris_status = 2; tetris_bus_error = bus.error(); return; }
+
+    let gravity_at: u32 = @read_volatile_u32(0xE0001004);
+    input.reset(gravity_at);
+    while true {
+        let raw: u32 = keypad.scan();
+        if !bus.ok() { tetris_status = 2; tetris_bus_error = bus.error(); return; }
+        let now: u32 = @read_volatile_u32(0xE0001004);
+        let events: u32 = input.update(raw, now, LEFT | RIGHT | DOWN);
+        if events != 0 { game.add_entropy(now); }
+        let changed: bool = false;
+        if (events & RESTART) != 0 { game.reset(); gravity_at = now; changed = true; }
+        if (events & ROTATE) != 0 { if game.rotate() { changed = true; } }
+        if (events & DROP) != 0 { game.hard_drop(); gravity_at = now; changed = true; }
+        if (events & LEFT) != 0 { if game.move(-1) { changed = true; } }
+        if (events & RIGHT) != 0 { if game.move(1) { changed = true; } }
+        if (events & DOWN) != 0 { if game.down() { changed = true; gravity_at = now; } }
+        // One automatic step per nominal 600 ms; draw/I2C time is included.
+        if (now - gravity_at) >= 9600000u32 {
+            gravity_at = now;
+            if game.down() { changed = true; }
+        }
+        if changed { if !draw() { tetris_status = 2; tetris_bus_error = bus.error(); return; } }
+    }
+}

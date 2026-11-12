@@ -1,0 +1,63 @@
+import bus;
+
+// SSD1306, 128 columns by 64 rows, horizontal addressing.
+static FRAME: u8[1024] = [0; 1024];
+const INIT: u8[25] = [0xAE, 0x20, 0x00, 0xC8, 0x40, 0x81, 0xFF, 0xA1,
+    0xA6, 0xA8, 0x3F, 0xA4, 0xD3, 0x00, 0xD5, 0xF0, 0xD9, 0x22,
+    0xDA, 0x12, 0xDB, 0x20, 0x8D, 0x14, 0xAF];
+
+fn delay_cycles(cycles: u32) {
+    let start: u32 = @read_volatile_u32(0xE0001004);
+    while (@read_volatile_u32(0xE0001004) - start) < cycles { }
+}
+
+pub fn init() -> bool {
+    // Preserve every other pin on the reset expander, including output latch.
+    let config: u32 = bus.read_reg(0x70, 3);
+    let output: u32 = bus.read_reg(0x70, 1);
+    if !bus.ok() { return false; }
+    if !bus.write_reg(0x70, 1, output | 1) { return false; }
+    if !bus.write_reg(0x70, 3, config & 0xFE) { return false; }
+    delay_cycles(16000);
+    if !bus.write_reg(0x70, 1, output & 0xFE) { return false; }
+    delay_cycles(32000);
+    if !bus.write_reg(0x70, 1, output | 1) { return false; }
+    delay_cycles(160000);
+    if !bus.begin(0x78) || !bus.send(0) { return false; }
+    let i: u32 = 0;
+    while i < 25 {
+        if !bus.send(INIT[i] as u32) { return false; }
+        i = i + 1;
+    }
+    return bus.end();
+}
+
+pub fn clear() {
+    let i: u32 = 0;
+    while i < 1024 { FRAME[i] = 0; i = i + 1; }
+}
+
+pub fn pixel(x: u32, y: u32) {
+    if x >= 128 || y >= 64 { return; }
+    let index: u32 = (y >> 3) * 128 + x;
+    FRAME[index] = FRAME[index] | ((1u32 << (y & 7)) as u8);
+}
+
+pub fn flush() -> bool {
+    // Set entire RAM window; then stream one page per transaction.
+    if !bus.begin(0x78) || !bus.send(0) { return false; }
+    if !bus.send(0x21) || !bus.send(0) || !bus.send(127) { return false; }
+    if !bus.send(0x22) || !bus.send(0) || !bus.send(7) || !bus.end() { return false; }
+    let page: u32 = 0;
+    while page < 8 {
+        if !bus.begin(0x78) || !bus.send(0x40) { return false; }
+        let x: u32 = 0;
+        while x < 128 {
+            if !bus.send(FRAME[page * 128 + x] as u32) { return false; }
+            x = x + 1;
+        }
+        if !bus.end() { return false; }
+        page = page + 1;
+    }
+    return true;
+}

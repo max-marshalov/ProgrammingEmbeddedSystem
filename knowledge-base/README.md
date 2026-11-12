@@ -6,6 +6,8 @@ someone already paid for with an experiment.
 
 ## Index
 
+- [Игровой цикл и SDK-дисплей/клавиатура](../research/2026-11-12-sdk-tetris.md) — источники и распиновка для T-42.
+
 | Card | Covers |
 |---|---|
 | [ITMO CLAB contract](itmo-clab-contract.md) | Buffers, checksum, event encoding, clock, limits, termination. What the loading service requires of an image, measured on the stand |

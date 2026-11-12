@@ -7,3 +7,6 @@
 # Hyperresearch local data and abandoned vendor checkout.
 /.hyperresearch/
 /agents-workflow/vendor/hyperresearch/
+
+# Local physical-device flash backups can contain user data and must survive Maven clean.
+/hardware-backups/

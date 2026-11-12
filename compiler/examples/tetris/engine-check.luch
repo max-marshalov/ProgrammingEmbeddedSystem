@@ -1,0 +1,11 @@
+import game;
+import input;
+
+fn result() -> u32 {
+    let game_error: u32 = game.self_test();
+    if game_error != 0 { return game_error; }
+    let input_error: u32 = input.self_test();
+    if input_error != 0 { return 100 + input_error; }
+    return 0;
+}
+fn main() { if result() != 0 { @trap(); } }

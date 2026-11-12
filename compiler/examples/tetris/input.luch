@@ -1,0 +1,84 @@
+// Time-based per-key debouncing. Times are DWT cycles at nominal HSI 16 MHz.
+// Unsigned subtraction keeps comparisons correct across counter wraparound.
+static LAST_RAW: u32 = 0;
+static STABLE: u32 = 0;
+static REPEATED: u32 = 0;
+static CHANGED_AT: u32[12] = [0; 12];
+static REPEAT_AT: u32[12] = [0; 12];
+
+pub fn reset(now: u32) {
+    LAST_RAW = 0;
+    STABLE = 0;
+    REPEATED = 0;
+    let i: u32 = 0;
+    while i < 12 { CHANGED_AT[i] = now; REPEAT_AT[i] = now; i = i + 1; }
+}
+
+// Returns one-shot press/repeat events; release itself does not produce an event.
+pub fn update(raw: u32, now: u32, repeat_mask: u32) -> u32 {
+    let events: u32 = 0;
+    let i: u32 = 0;
+    while i < 12 {
+        let bit: u32 = 1u32 << i;
+        if ((raw ^ LAST_RAW) & bit) != 0 { CHANGED_AT[i] = now; }
+        if ((raw ^ STABLE) & bit) != 0 && (now - CHANGED_AT[i]) >= 320000u32 {
+            if (raw & bit) != 0 {
+                STABLE = STABLE | bit;
+                events = events | bit;
+                REPEAT_AT[i] = now;
+                REPEATED = REPEATED & ~bit;
+            } else {
+                STABLE = STABLE & ~bit;
+                REPEATED = REPEATED & ~bit;
+            }
+        }
+        if (raw & STABLE & repeat_mask & bit) != 0 && (events & bit) == 0 {
+            let delay: u32 = 6400000;
+            if (REPEATED & bit) != 0 { delay = 2560000; }
+            if (now - REPEAT_AT[i]) >= delay {
+                events = events | bit;
+                REPEAT_AT[i] = now;
+                REPEATED = REPEATED | bit;
+            }
+        }
+        i = i + 1;
+    }
+    LAST_RAW = raw;
+    return events;
+}
+
+// Pure regression checks: bouncing, independent keys, repeat, release and wrap.
+pub fn self_test() -> u32 {
+    reset(0);
+    if update(128, 100, 128) != 0 { return 1; }
+    if update(0, 10000, 128) != 0 { return 2; }
+    if update(128, 16000, 128) != 0 { return 3; }
+    if update(128, 335999, 128) != 0 { return 4; }
+    if update(128, 336000, 128) != 128 { return 5; }
+    if update(128, 6735999, 128) != 0 { return 6; }
+    if update(128, 6736000, 128) != 128 { return 7; }
+    if update(128, 9295999, 128) != 0 { return 8; }
+    if update(128, 9296000, 128) != 128 { return 9; }
+    if update(0, 9300000, 128) != 0 { return 10; }
+    if update(128, 9310000, 128) != 0 { return 11; }
+    if update(0, 9320000, 128) != 0 { return 12; }
+    if update(0, 9640000, 128) != 0 { return 13; }
+    if update(128, 9650000, 128) != 0 { return 14; }
+    if update(128, 9970000, 128) != 128 { return 15; }
+    // Rotation/drop/restart are not in repeat_mask and cannot autorepeat.
+    reset(0);
+    if update(8, 1, 128) != 0 || update(8, 320001, 128) != 8 { return 16; }
+    if update(8, 20000000, 128) != 0 { return 17; }
+    // Another key can debounce while the first key is chattering.
+    reset(0);
+    if update(128, 1, 128) != 0 { return 18; }
+    if update(130, 100001, 128) != 0 { return 19; }
+    if update(2, 200001, 128) != 0 { return 20; }
+    if update(2, 420001, 128) != 2 { return 21; }
+    // A press starting immediately before u32 wrap is still delayed 20 ms.
+    reset(0xFFFFFF00);
+    if update(128, 0xFFFFFF00, 128) != 0 { return 22; }
+    if update(128, 319743, 128) != 0 { return 23; }
+    if update(128, 319744, 128) != 128 { return 24; }
+    return 0;
+}
