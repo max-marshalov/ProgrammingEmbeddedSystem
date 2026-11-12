@@ -38,7 +38,7 @@ enum class CheckCode {
     EMPTY_STRUCT, DUPLICATE_FIELD, UNKNOWN_FIELD, MISSING_FIELD, RECURSIVE_STRUCT, INVALID_STRUCT_SIZE, PRIVATE_FIELD_TYPE,
     INVALID_REFERENCE_TYPE, INVALID_REFERENCE_RETURN, BORROW_STATIC, BORROW_CONFLICT, BORROW_BLOCKED,
     USE_AFTER_MOVE, DANGLING_REFERENCE, SELF_REBORROW, RANGE_OUTSIDE_BORROW,
-    NON_EXHAUSTIVE_SWITCH
+    NON_EXHAUSTIVE_SWITCH, IRQ_CONTROL_IN_CRITICAL, IRQ_ENABLE_IN_CRITICAL
 }
 
 data class CheckDiagnostic(val code: CheckCode, val span: SourceSpan, val message: String)
@@ -76,6 +76,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     private val addressOnlyNames = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Expression.Name, Boolean>())
     private var borrowOperandDepth = 0
     private var loopDepth = 0
+    private var criticalDepth = 0
 
     fun run(): CheckResult {
         for (function in program.functions) {
@@ -152,6 +153,8 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         for (function in program.functions) checkFunction(function)
         if (diagnostics.isNotEmpty()) return CheckResult.Failure(diagnostics.toList())
         val checked = CheckedProgram(program, types, constants, interrupts, resolvedTypes, structTypes, reachableSwitchArms)
+        val effects = InterruptEffects.check(checked)
+        if (effects.isNotEmpty()) return CheckResult.Failure(effects)
         val borrowing = BorrowChecker.check(checked)
         return if (borrowing.isEmpty()) CheckResult.Success(checked) else CheckResult.Failure(borrowing)
     }
@@ -412,6 +415,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         if (result != null && (referenceParameters.size != 1 || (result.mutable && !referenceParameters.single().mutable)))
             report(CheckCode.INVALID_REFERENCE_RETURN, function.nameSpan, "Reference result requires exactly one compatible reference parameter")
         loopDepth = 0
+        criticalDepth = 0
         for (parameter in function.parameters) {
             if (parameter.name in irqAliases)
                 report(CheckCode.SHADOWED_MODULE, parameter.nameSpan, "A module alias cannot be shadowed")
@@ -473,7 +477,10 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             expression(node.value, type)
             Flow(true)
         }
-        is Statement.ExpressionStatement -> { expression(node.expression, allowVoid = true); Flow(true) }
+        is Statement.ExpressionStatement -> {
+            expression(node.expression, allowVoid = true)
+            Flow(!BuiltinSignatures.terminates(node.expression))
+        }
         is Statement.If -> {
             expression(node.condition, ScalarType.BOOL)
             val thenFlow = block(node.thenBranch)
@@ -495,7 +502,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         }
         is Statement.For -> {
             scopes.add(mutableMapOf())
-            node.initializer?.let { statement(it) }
+            val initialized = node.initializer?.let { statement(it) } ?: Flow(true)
             node.condition?.let { expression(it, ScalarType.BOOL) }
             loopDepth++
             val body = block(node.body)
@@ -504,9 +511,12 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             node.step?.let { statement(it) }
             val alwaysTrue = node.condition == null || constants[node.condition] == BoolValue(true)
             scopes.removeAt(scopes.lastIndex)
-            Flow(!(alwaysTrue && !body.breaks))
+            Flow(initialized.normal && !(alwaysTrue && !body.breaks))
         }
-        is Statement.Critical -> block(node.body)
+        is Statement.Critical -> {
+            criticalDepth++
+            try { block(node.body) } finally { criticalDepth-- }
+        }
         is Statement.Return -> {
             val value = node.value
             if (currentReturnType == null) {
@@ -652,9 +662,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         is Expression.Group -> hint(node.expression)
         is Expression.Cast -> resolveType(node.destination)
         is Expression.Call -> (node.callee as? Expression.Name)?.let { functions[it.name]?.returnType?.let(::resolveType) }
-        is Expression.BuiltinCall -> if (node.name == "@len") ScalarType.U32 else BuiltinSignatures.find(node.name)?.let {
-            if (it.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_FETCH_ADD, BuiltinKind.SIZE_OF, BuiltinKind.ADDR_OF)) it.type else null
-        }
+        is Expression.BuiltinCall -> if (node.name == "@len") ScalarType.U32 else BuiltinSignatures.find(node.name)?.resultType
         is Expression.Unary -> if (node.op == UnaryOp.NOT) ScalarType.BOOL else hint(node.operand)
         is Expression.Binary -> when (node.op) {
             BinaryOp.EQ, BinaryOp.NE, BinaryOp.LT, BinaryOp.LE, BinaryOp.GT, BinaryOp.GE,
@@ -1013,34 +1021,30 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         if (signature.kind == BuiltinKind.ADDR_OF) return addressOf(node)
         if (signature.kind in setOf(BuiltinKind.ATOMIC_LOAD, BuiltinKind.ATOMIC_STORE, BuiltinKind.ATOMIC_FETCH_ADD))
             return atomicBuiltin(node, signature.kind, allowVoid)
-        val count = when (signature.kind) {
-            BuiltinKind.READ_VOLATILE -> 1
-            BuiltinKind.WRITE_VOLATILE -> 2
-            BuiltinKind.DMB -> 0
-            else -> error("Atomic builtin handled above")
-        }
+        if (criticalDepth > 0 && signature.kind in setOf(BuiltinKind.IRQ_SAVE, BuiltinKind.IRQ_RESTORE))
+            report(CheckCode.IRQ_CONTROL_IN_CRITICAL, node.span, "Manual interrupt control is forbidden inside @critical")
+        val count = signature.argumentCount
         if (node.arguments.size != count)
             report(CheckCode.WRONG_ARGUMENT_COUNT, node.span, "Builtin '${node.name}' expects $count arguments")
         node.arguments.forEachIndexed { index, argument ->
             val expected = when {
-                signature.kind == BuiltinKind.DMB -> null
-                index == 0 -> ScalarType.U32
+                index == 0 && signature.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.WRITE_VOLATILE, BuiltinKind.IRQ_RESTORE) -> ScalarType.U32
                 index == 1 && signature.kind == BuiltinKind.WRITE_VOLATILE -> signature.type
                 else -> null
             }
             val actual = expression(argument, expected)
-            if (index == 0 && actual == ScalarType.U32 && signature.type != null) {
+            if (index == 0 && actual == ScalarType.U32 && signature.kind in setOf(BuiltinKind.READ_VOLATILE, BuiltinKind.WRITE_VOLATILE)) {
                 val constantAddress = constants[argument] as? IntValue
-                val alignment = signature.type.bits / 8
+                val alignment = checkNotNull(signature.type).bits / 8
                 if (constantAddress != null && constantAddress.value % alignment != 0L)
                     report(CheckCode.UNALIGNED_ADDRESS, argument.span,
                         "Constant address must be aligned to $alignment bytes")
             }
         }
-        if (signature.kind != BuiltinKind.READ_VOLATILE && !allowVoid)
+        if (signature.resultType == null && !allowVoid)
             report(CheckCode.VOID_VALUE, node.span, "Builtin '${node.name}' has no value")
         // Чтение и запись volatile нельзя вычислять во время проверки.
-        return if (signature.kind == BuiltinKind.READ_VOLATILE) signature.type else null
+        return signature.resultType
     }
 
     /** Only the place base is not read; indices/calls still undergo ordinary checking. */

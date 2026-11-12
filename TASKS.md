@@ -3,6 +3,9 @@
 <!-- Local tasks. Status: backlog | todo | in-progress | done | dropped -->
 | ID | Title | Status | Links |
 |---|---|---|---|
+| T-40 | Программы и аудит control-builtins | done | [tasks/T-40.md](tasks/T-40.md), R-CONTROL-EXAMPLES-1 |
+| T-39 | Барьеры, IRQ и аварийные builtins | done | [tasks/T-39.md](tasks/T-39.md), R-CONTROL-BUILTINS-1 |
+| T-38 | Остаток языка и граф реализации | done | [tasks/T-38.md](tasks/T-38.md), [R-LANG-ROADMAP-1](specs/2026-11-12-language-roadmap.md) |
 | T-37 | Modules and imports | in-progress | [tasks/T-37.md](tasks/T-37.md), R-MODULE-1 |
 | T-36 | Runtime @addr_of | in-progress | [tasks/T-36.md](tasks/T-36.md), R-ADDR-1 |
 | T-35 | References, slices and borrowing | in-progress | [tasks/T-35.md](tasks/T-35.md), R-REF-1 |
@@ -92,6 +95,12 @@ compiler-emitted image, then checks every exit path, barriers and
 effect rules.
 
 ## Changelog
+
+- 2026-11-12: выполнена T-40 — восемь самостоятельных программ, QEMU, исправление гонки наблюдателя и повторный аудит; полный verify 264/0/0.
+
+- 2026-11-12: выполнена T-39 — шесть builtins, terminal-flow и межпроцедурные IRQ-эффекты; полный verify 256/0/0, включая LLVM/ARM/QEMU. Стендовая часть T-14 остаётся отдельной.
+
+- 2026-11-12: создана и выполнена T-38 — инвентаризация пробелов языка, 12 компиляционных проб и граф будущей реализации. Статусы прежних реализационных задач требуют отдельной сверки с их DoD.
 
 - 2026-10-12: created T-1 to T-4 with R-RUNTIME-1, after the contract of
   the loading service was established and the runtime decisions recorded.

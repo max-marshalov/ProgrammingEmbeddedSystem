@@ -1,5 +1,24 @@
 # Матрица тестов компилятора и STM32F427
 
+Самостоятельные control-программы (R-CONTROL-EXAMPLES-1 / T-40): восемь
+программ выполнены на QEMU 6.2, включая четыре нормальных возврата и четыре
+ожидаемых ошибки 20/21. Параметризованный `ControlExamplesTest`: 8 passed.
+Полный clean verify в WSL с LLVM 23.1.6: **264 passed, 0 failures/errors/skips**;
+два Python-теста фиксируют обработку состояний QEMU `3 → 4` и 2. Результаты —
+в [examples/control-builtins/RESULTS.md](examples/control-builtins/RESULTS.md).
+
+Шесть control-builtins (R-CONTROL-BUILTINS-1 / T-39): `ControlBuiltinTest` (6)
+и `ControlExecutionTest` (4). Полный `mvnw clean verify` 2026-11-12 в WSL с
+OpenJDK 17 / LLVM 23.1.6 / QEMU 6.2: **256 passed, 0 failures/errors/skips**,
+BUILD SUCCESS, JAR собран. Новые тесты проверяют арность/типы/void/const,
+terminal-flow в ветвях и for-init/step, borrow после терминатора, прямые,
+транзитивные, рекурсивные и импортированные IRQ-эффекты; безопасные save-state
+helpers и инвалидирование доказательства при aliases/переприсваивании.
+Host O0/O2 проверяет коды20/21 и for; ARM O0/O2 — PRIMASK, dsb/isb и сохранение
+обычных loads через compiler-барьеры. QEMU — вложенные ручные маски, отложенный
+SysTick, выход из critical, ошибки20/21 и маску непосредственно перед BKPT.
+Flash ELF/BIN собран. Физическая плата не проверялась.
+
 Поимённый QEMU-прогон всех 17 standalone-примеров, четырёх отрицательных
 примеров и пяти модулей: [examples/QEMU_RESULTS.md](examples/QEMU_RESULTS.md).
 Периферийные сценарии наблюдались, но не подтверждены как аппаратный PASS.

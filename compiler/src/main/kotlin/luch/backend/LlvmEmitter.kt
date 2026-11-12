@@ -251,6 +251,7 @@ private class Emitter(private val checked: CheckedProgram) {
     private fun emitFor(statement: Statement.For) {
         scopes.addLast(mutableMapOf())
         statement.initializer?.let(::emitStatement)
+        if (terminated) { scopes.removeLast(); return }
         val condLabel = freshLabel("for_cond")
         val bodyLabel = freshLabel("for_body")
         val stepLabel = freshLabel("for_step")
@@ -268,7 +269,7 @@ private class Emitter(private val checked: CheckedProgram) {
         if (!terminated) terminate("br label %$stepLabel")
         label(stepLabel)
         statement.step?.let(::emitStatement)
-        terminate("br label %$condLabel")
+        if (!terminated) terminate("br label %$condLabel")
         label(endLabel)
         scopes.removeLast()
     }
@@ -507,9 +508,26 @@ private class Emitter(private val checked: CheckedProgram) {
             else line("$dest = atomicrmw add ptr $pointer, i32 ${value.operand} seq_cst")
             return Value(ScalarType.U32, dest)
         }
-        if (signature.kind == BuiltinKind.DMB) {
+        if (signature.kind in setOf(BuiltinKind.DMB, BuiltinKind.DSB, BuiltinKind.ISB)) {
             // memory clobber запрещает перенос через аппаратный барьер и обычных обращений.
-            line("call void asm sideeffect \"dmb sy\", \"~{memory}\"()")
+            val instruction = signature.kind.name.lowercase()
+            line("call void asm sideeffect \"$instruction sy\", \"~{memory}\"()")
+            return null
+        }
+        if (signature.kind == BuiltinKind.IRQ_SAVE) {
+            val saved = register()
+            line("$saved = call i32 asm sideeffect \"mrs \$0, primask\\0Acpsid i\", \"=r,~{memory}\"()")
+            return Value(ScalarType.U32, saved)
+        }
+        if (signature.kind == BuiltinKind.IRQ_RESTORE) {
+            val saved = expression(expr.arguments.single())!!
+            line("call void asm sideeffect \"msr primask, \$0\", \"r,~{memory}\"(i32 ${saved.operand})")
+            return null
+        }
+        if (signature.kind.terminates) {
+            val code = if (signature.kind == BuiltinKind.TRAP) 20 else 21
+            line("call void @__luch_runtime_error(i32 $code)")
+            terminate("unreachable")
             return null
         }
         val type = checkNotNull(signature.type)

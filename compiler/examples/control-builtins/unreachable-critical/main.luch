@@ -1,0 +1,3 @@
+fn fail() { let zero: i32 = 0; let bad: i32 = 1 / zero; }
+fn mask() -> u32 { let s: u32 = @irq_save(); @irq_restore(s); return s; }
+fn main() { @critical { if mask() != 1u32 { fail(); } @unreachable(); } }

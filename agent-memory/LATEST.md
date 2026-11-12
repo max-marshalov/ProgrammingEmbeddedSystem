@@ -1,1 +1,1 @@
-[Все примеры Luch в QEMU](sessions/2026-11-12-qemu-all-examples/summary.md)
+[Программы и аудит control-builtins](sessions/2026-11-12-control-examples/summary.md)

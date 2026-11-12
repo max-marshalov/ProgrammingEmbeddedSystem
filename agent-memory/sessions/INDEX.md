@@ -1,5 +1,11 @@
 # Index
 
+[2026-11-12: Программы и аудит control-builtins](2026-11-12-control-examples/summary.md)
+
+[2026-11-12: Шесть builtins управления](2026-11-12-control-builtins/summary.md)
+
+[2026-11-12: Остаток языка и граф реализации](2026-11-12-language-roadmap/summary.md)
+
 [2026-11-12: Все примеры Luch в QEMU](2026-11-12-qemu-all-examples/summary.md)
 
 [2026-09-18: Repair skills](2026-09-18-repair-skills/summary.md)

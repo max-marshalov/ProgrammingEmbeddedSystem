@@ -1,0 +1,16 @@
+fn fail() { let zero: i32 = 0; let bad: i32 = 1 / zero; }
+fn expect(ok: bool) { if !ok { fail(); } }
+
+fn main() {
+    let first: u32 = @irq_save();
+    expect(first == 0u32);
+    let second: u32 = @irq_save();
+    expect(second == 1u32);
+    @irq_restore(second);
+    let third: u32 = @irq_save();
+    expect(third == 1u32);
+    @irq_restore(first);
+    let last: u32 = @irq_save();
+    expect(last == 0u32);
+    @irq_restore(last);
+}

@@ -1,5 +1,8 @@
 # Specs
 
+- [R-CONTROL-EXAMPLES-1: Программы проверки управления Cortex-M](2026-11-12-control-example-suite.md)
+- [R-CONTROL-BUILTINS-1: Барьеры, IRQ и аварийное завершение](2026-11-12-control-builtins.md)
+- [R-LANG-ROADMAP-1: Остаток языка и граф реализации](2026-11-12-language-roadmap.md)
 - [R-QEMU-EXAMPLES-1: Проверка всех примеров Luch в QEMU](2026-11-12-qemu-all-examples.md)
 - [R-EXAMPLES-1: Проверка примеров новых возможностей Luch](2026-11-12-luch-examples-review.md)
 - [R-SKILLS: Repair project skill installation](2026-09-18-repair-skills.md)
@@ -24,6 +27,11 @@
 - [Предложение inline-ассемблера: не принято](2026-11-10-inline-assembly-proposal.md)
 
 ## Changelog
+- 2026-11-12: updated R-CONTROL-EXAMPLES-1 — 8 программ QEMU, исправление ожидания HardFault, полный verify 264/0/0 и self-review.
+- 2026-11-12: created R-CONTROL-EXAMPLES-1 — самостоятельные программы QEMU и повторный аудит шести builtins.
+- 2026-11-12: updated R-CONTROL-BUILTINS-1 и R-LANG-ROADMAP-1 — L1–L4 реализованы, полный verify 256/0/0; физическая приёмка отдельно.
+- 2026-11-12: created R-CONTROL-BUILTINS-1 — шесть builtins, terminator-flow и эффекты разрешения IRQ из critical.
+- 2026-11-12: created R-LANG-ROADMAP-1 — пробелы строк/builtins/IRQ, вопросы контракта, граф реализации и критерии приёмки.
 - 2026-11-10: записано отдельное неутверждённое предложение inline-ассемблера; реализация в язык не добавлена.
 - 2026-11-10: создана R-HW-DMA-1 для USART6 DMA и изолированной SRAM-области.
 - 2026-11-10: создана R-UART-IRQ-1 для проверки USART6 loopback через ISR.

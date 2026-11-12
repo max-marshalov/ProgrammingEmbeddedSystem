@@ -26,10 +26,22 @@ spec.loader.exec_module(probe)
 VALUES = {"control": 8, "aggregates": 30, "modules": 12}
 ERRORS = {"borrow": "BORROW_CONFLICT", "bounds": "INDEX_OUT_OF_BOUNDS",
           "dangling": "DANGLING_REFERENCE", "moved": "USE_AFTER_MOVE"}
+CONTROL_ERRORS = {"trap": 20, "trap-critical": 20, "unreachable": 21, "unreachable-critical": 21}
 
 
 def invoke(*args):
     return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, timeout=60)
+
+
+def wait_for_terminal(connection, stream, state_addr, deadline):
+    state = 0
+    while time.monotonic() < deadline:
+        state = probe.read_word(connection, stream, state_addr)
+        # Runtime записывает 3 до BKPT, затем QEMU без отладчика входит в HardFault (4).
+        if state in (2, 4):
+            break
+        time.sleep(0.05)
+    return state
 
 
 def observe(binary, elf):
@@ -68,12 +80,7 @@ def observe(binary, elf):
             if "QMP" not in probe.read_message(stream):
                 raise RuntimeError("invalid QMP greeting")
             probe.send(connection, stream, "qmp_capabilities")
-            state = 0
-            while time.monotonic() < deadline:
-                state = probe.read_word(connection, stream, state_addr)
-                if state in (2, 3, 4):
-                    break
-                time.sleep(0.05)
+            state = wait_for_terminal(connection, stream, state_addr, deadline)
             error = probe.read_word(connection, stream, error_addr) if error_addr is not None else None
             fault = probe.read_word(connection, stream, fault_addr) if fault_addr is not None else None
             connection.sendall(b'{"execute":"quit"}\n')
@@ -91,6 +98,9 @@ def observe(binary, elf):
 
 
 def main():
+    if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] != "--controls-only"):
+        raise SystemExit("Usage: qemu_examples.py [--controls-only]")
+    controls_only = len(sys.argv) == 2
     all_files = set((ROOT / "examples").rglob("*.luch"))
     standalone = sorted(p for p in all_files if p.name == "main.luch")
     support = {p for p in all_files if p.name == "stdlib.luch"}
@@ -99,6 +109,10 @@ def main():
     unknown = all_files - set(standalone) - support - invalid
     if unknown:
         raise RuntimeError(f"unclassified Luch source files: {sorted(map(str, unknown))}")
+    if controls_only:
+        standalone = [p for p in standalone if "control-builtins" in p.parts]
+        support = {p for p in support if "control-builtins" in p.parts}
+        invalid = set()
     failures = 0
     with tempfile.TemporaryDirectory(prefix="luch-examples-") as directory:
         temp = Path(directory)
@@ -127,9 +141,12 @@ def main():
                 failures += 1
                 continue
             fault_text = f"0x{fault:08x}" if fault is not None else "n/a"
-            print(f"{'HARDWARE_UNVERIFIED' if hardware else 'PROGRAM'} {relative}: state={state} error={error} fault={fault_text}", flush=True)
-            if (hardware and state not in (1, 2)) or (not hardware and (state != 2 or error not in (0, None))):
-                failures += 1
+            expected = CONTROL_ERRORS.get(source.parent.name) if source.parent.parent.name == "control-builtins" else None
+            failed = (state != 4 or error != expected) if expected is not None else (
+                state not in (1, 2) if hardware else (state != 2 or error not in (0, None)))
+            kind = 'FAIL' if failed else ('HARDWARE_UNVERIFIED' if hardware else ('EXPECTED_ERROR' if expected is not None else 'PROGRAM'))
+            print(f"{kind} {relative}: state={state} error={error} fault={fault_text}", flush=True)
+            failures += failed
         for source in sorted(invalid):
             code = ERRORS[source.stem]
             result = invoke("java", "-jar", str(JAR), str(source), "-o", str(temp / (source.stem + ".ll")))

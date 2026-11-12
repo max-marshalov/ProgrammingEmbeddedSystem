@@ -316,7 +316,10 @@ private class LoanAnalysis(
             is S.IndexedAssign -> LoanFlow(inputs.flatMap { place(node.target, it) }.flatMap { target ->
                 value(node.value, target.state).map { eval -> access(target.copy(state = eval.state), true, node.target.span); eval.state }
             })
-            is S.ExpressionStatement -> LoanFlow(inputs.flatMap { value(node.expression, it, move = false).map(RefEval::state) })
+            is S.ExpressionStatement -> {
+                val evaluated = inputs.flatMap { value(node.expression, it, move = false).map(RefEval::state) }
+                LoanFlow(if (BuiltinSignatures.terminates(node.expression)) emptyList() else evaluated)
+            }
             is S.Return -> {
                 for (state in inputs) {
                     val values = node.value?.let { value(it, state) } ?: listOf(RefEval(state))

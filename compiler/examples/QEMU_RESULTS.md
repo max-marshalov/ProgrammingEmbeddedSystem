@@ -1,5 +1,8 @@
 # Поимённый прогон примеров Luch в QEMU
 
+Позднее добавлены восемь программ для control-builtins; их отдельные результаты
+и повторяемая команда приведены в [control-builtins/RESULTS.md](control-builtins/RESULTS.md).
+
 12 ноября 2026 года: Ubuntu 22.04 под WSL, OpenJDK 17, LLVM 23.1.6,
 QEMU 6.2 (`netduinoplus2`). Запуск из `compiler` после `mvnw verify`:
 
