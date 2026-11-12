@@ -1,5 +1,9 @@
 # Матрица тестов компилятора и STM32F427
 
+Поимённый QEMU-прогон всех 17 standalone-примеров, четырёх отрицательных
+примеров и пяти модулей: [examples/QEMU_RESULTS.md](examples/QEMU_RESULTS.md).
+Периферийные сценарии наблюдались, но не подтверждены как аппаратный PASS.
+
 Прогон 2026-11-12 в WSL Ubuntu 22.04: `mvnw clean verify` с OpenJDK 17,
 LLVM 23.1.6 и QEMU 6.2 — **246 passed, 0 failures/errors/skips**, BUILD SUCCESS.
 Новые примеры `examples/language` проверяют вычисления на хосте при O0/O2 и
