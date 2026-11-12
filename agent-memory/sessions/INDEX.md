@@ -1,5 +1,7 @@
 # Index
 
+[2026-11-12: Тетрис на SDK-1.1M](2026-11-12-sdk-tetris/summary.md)
+
 [2026-11-12: Исполняемый пакет компилятора](2026-11-12-compiler-app/summary.md)
 
 [2026-11-12: Программы и аудит control-builtins](2026-11-12-control-examples/summary.md)

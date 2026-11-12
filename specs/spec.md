@@ -1,5 +1,7 @@
 # Specs
 
+- [R-SDK-TETRIS-1: Тетрис на Луче для SDK-1.1M](2026-11-12-sdk-tetris.md)
+- 2026-11-12: R-SDK-TETRIS-1 дополнен повёрнутым полем 120×60, случайными семёрками фигур, счётом, временным антидребезгом и проверкой flash.
 - [R-COMPILER-APP-1: Исполняемый пакет компилятора для Windows и WSL](2026-11-12-compiler-app-image.md)
 - [R-CONTROL-EXAMPLES-1: Программы проверки управления Cortex-M](2026-11-12-control-example-suite.md)
 - [R-CONTROL-BUILTINS-1: Барьеры, IRQ и аварийное завершение](2026-11-12-control-builtins.md)
