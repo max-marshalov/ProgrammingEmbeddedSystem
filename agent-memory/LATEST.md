@@ -1,1 +1,1 @@
-[Программы и аудит control-builtins](sessions/2026-11-12-control-examples/summary.md)
+[Исполняемый пакет компилятора](sessions/2026-11-12-compiler-app/summary.md)

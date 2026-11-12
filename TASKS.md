@@ -3,6 +3,7 @@
 <!-- Local tasks. Status: backlog | todo | in-progress | done | dropped -->
 | ID | Title | Status | Links |
 |---|---|---|---|
+| T-41 | Исполняемый пакет компилятора | done | [tasks/T-41.md](tasks/T-41.md), R-COMPILER-APP-1 |
 | T-40 | Программы и аудит control-builtins | done | [tasks/T-40.md](tasks/T-40.md), R-CONTROL-EXAMPLES-1 |
 | T-39 | Барьеры, IRQ и аварийные builtins | done | [tasks/T-39.md](tasks/T-39.md), R-CONTROL-BUILTINS-1 |
 | T-38 | Остаток языка и граф реализации | done | [tasks/T-38.md](tasks/T-38.md), [R-LANG-ROADMAP-1](specs/2026-11-12-language-roadmap.md) |

@@ -6,6 +6,67 @@
 
 Конвейер: проверка UTF-8 → ANTLR-лексер и парсер → независимый AST с байтовыми диапазонами → разрешение имён и проверка типов и управляющих путей → LLVM IR. Операции `ScalarOperations` также проверяются независимо. Диагностика CLI выдаёт строку и столбец в кодовых точках Unicode.
 
+## Исполняемый компилятор для Windows и WSL
+
+Пакет содержит launcher, собственную Java runtime и файлы `runtime/`. Он
+создаёт LLVM IR или 32-битную ARM-прошивку; для выполнения прошивки используется
+QEMU или физическая плата. Пакет целиком переносится на другую машину той же ОС
+и архитектуры: один только `luch.exe` или `bin/luch` отделять от каталога нельзя.
+
+Для **сборки пакета** нужны JDK 17 или новее с `java`, `jlink` и `jpackage`,
+доступ к Maven Central при первом запуске и Python 3 для QEMU-тестов. Самому
+готовому пакету отдельная установленная Java не нужна. Для ARM-прошивки нужны
+`clang`, `ld.lld` и `llvm-objcopy` версии **23.1**; для QEMU —
+`qemu-system-arm` и Python 3. Установку LLVM 23 для Ubuntu описывает
+[официальный репозиторий LLVM](https://apt.llvm.org/); Windows-бинарники
+доступны в [релизах LLVM](https://github.com/llvm/llvm-project/releases).
+Для воспроизведения всех проверок перед сборкой задайте `LUCH_LLVM_BIN` и
+`LUCH_QEMU`: без них соответствующие тесты сообщат `skipped`.
+
+**Windows, PowerShell**, из каталога `compiler`:
+
+```powershell
+$env:JAVA_HOME = 'C:\path\to\jdk-17-or-newer'
+$env:LUCH_LLVM_BIN = 'C:\path\to\llvm\bin'       # для ARM-сборки и её тестов
+$env:LUCH_QEMU = 'C:\path\to\qemu-system-arm.exe' # для QEMU-тестов
+.\tools\build-app.ps1
+$luch = (Resolve-Path .\dist\windows\luch\luch.exe).Path
+& $luch .\examples\main.luch -o .\dist\windows\example.ll
+& $luch .\examples\main.luch --profile flash --llvm-bin $env:LUCH_LLVM_BIN -o .\dist\windows\firmware.bin
+```
+
+При необходимости альтернативный каталог результата задаётся параметром
+`-OutputDirectory 'C:\путь с пробелами\пакеты'`. Сценарий не перезаписывает
+уже существующий каталог `luch` в выбранном каталоге.
+
+**Ubuntu 22.04 в WSL**, из каталога `compiler`:
+
+```bash
+sudo apt update
+sudo apt install openjdk-17-jdk-headless python3 python-is-python3 qemu-system-arm
+# Установите LLVM 23.1 из официального репозитория LLVM, затем:
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export LUCH_LLVM_BIN=/usr/lib/llvm-23/bin
+export LUCH_QEMU=/usr/bin/qemu-system-arm
+export PATH="$JAVA_HOME/bin:$LUCH_LLVM_BIN:$PATH"
+sh tools/build-app.sh
+./dist/linux/luch/bin/luch examples/main.luch --profile qemu --llvm-bin "$LUCH_LLVM_BIN" -o dist/linux/example.bin
+python3 dist/linux/luch/lib/app/runtime/tests/qemu_probe.py --qemu "$LUCH_QEMU" --bin dist/linux/example.bin --elf dist/linux/example.elf --state 2
+```
+
+Linux-сценарий принимает необязательный первый аргумент — каталог результата,
+например `sh tools/build-app.sh '/tmp/luch builds'`; существующий `luch` он не
+перезаписывает. В обеих ОС сначала выполняется `mvnw verify`, затем `jpackage`.
+Для сборки образа другой ОС нужно запустить соответствующий сценарий в этой ОС.
+Профиль `qemu` моделирует процессор, но не подтверждает работу периферии платы.
+
+При запуске пакета из любого рабочего каталога его ARM runtime находится рядом с
+JAR внутри app-image. Явный `--runtime <каталог>` переопределяет этот путь.
+Для исходного JAR в `target/` по-прежнему используется `runtime` из рабочего
+каталога, если рядом с JAR нет собственного каталога runtime.
+
+## Сборка JAR и профили прошивки
+
 Для сборки нужны JDK 17 или новее и доступ к Maven Central при первом запуске. Maven Wrapper самостоятельно загрузит Maven 3.9.16 с проверкой SHA-256; Kotlin 2.4.21 и генератор/runtime ANTLR 4.13.2 зафиксированы в `pom.xml`. Из каталога `compiler`:
 
 ```powershell
@@ -21,7 +82,7 @@ $env:LUCH_LLVM_BIN = 'C:\path\to\llvm\bin'
 java -jar target/compiler-0.1.0-SNAPSHOT.jar examples/main.luch --profile flash --llvm-bin $env:LUCH_LLVM_BIN -o target/firmware.bin
 ```
 
-Рядом с BIN создаётся `target/firmware.elf` от той же сборки. Профиль `flash` рассчитан на STM32F427 с векторами во flash `0x08000000`; `--profile qemu` создаёт образ для STM32F405 (`netduinoplus2`) с адресом векторов в SRAM `0x20000000`. Для запуска на другом рабочем каталоге передайте `--runtime <путь к compiler/runtime>`. При отсутствии `--llvm-bin` инструменты ищутся в `PATH`. Режим прошивки требует файл `main.luch` с единственной `fn main()` без параметров и возвращаемого значения. Подробности и границы рантайма — в [runtime/README.md](runtime/README.md).
+Рядом с BIN создаётся `target/firmware.elf` от той же сборки. Профиль `flash` рассчитан на STM32F427 с векторами во flash `0x08000000`; `--profile qemu` создаёт образ для STM32F405 (`netduinoplus2`) с адресом векторов в SRAM `0x20000000`. При запуске обычного JAR из другого рабочего каталога передайте `--runtime <путь к compiler/runtime>`; app-image находит свой runtime автоматически. При отсутствии `--llvm-bin` инструменты ищутся в `PATH`. Режим прошивки требует файл `main.luch` с единственной `fn main()` без параметров и возвращаемого значения. Подробности и границы рантайма — в [runtime/README.md](runtime/README.md).
 
 Прежний режим выдачи LLVM IR одного модуля сохраняется:
 

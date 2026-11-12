@@ -1,5 +1,6 @@
 # Specs
 
+- [R-COMPILER-APP-1: Исполняемый пакет компилятора для Windows и WSL](2026-11-12-compiler-app-image.md)
 - [R-CONTROL-EXAMPLES-1: Программы проверки управления Cortex-M](2026-11-12-control-example-suite.md)
 - [R-CONTROL-BUILTINS-1: Барьеры, IRQ и аварийное завершение](2026-11-12-control-builtins.md)
 - [R-LANG-ROADMAP-1: Остаток языка и граф реализации](2026-11-12-language-roadmap.md)
@@ -27,6 +28,7 @@
 - [Предложение inline-ассемблера: не принято](2026-11-10-inline-assembly-proposal.md)
 
 ## Changelog
+- 2026-11-12: created R-COMPILER-APP-1 — app-image компилятора для Windows и WSL, runtime lookup и проверка запуска.
 - 2026-11-12: updated R-CONTROL-EXAMPLES-1 — 8 программ QEMU, исправление ожидания HardFault, полный verify 264/0/0 и self-review.
 - 2026-11-12: created R-CONTROL-EXAMPLES-1 — самостоятельные программы QEMU и повторный аудит шести builtins.
 - 2026-11-12: updated R-CONTROL-BUILTINS-1 и R-LANG-ROADMAP-1 — L1–L4 реализованы, полный verify 256/0/0; физическая приёмка отдельно.

@@ -16,6 +16,15 @@ import java.nio.file.Path
 class CompilerTest {
     @TempDir lateinit var temp: Path
 
+    @Test fun `firmware runtime uses packaged files and honors explicit override`() {
+        val app = temp.resolve("application with spaces")
+        val work = temp.resolve("other working directory")
+        Files.createDirectories(app.resolve("runtime")); Files.createDirectories(work)
+        assertEquals(app.resolve("runtime"), Main.runtimeDirectory(null, app, work))
+        assertEquals(Path.of("custom runtime"), Main.runtimeDirectory("custom runtime", app, work))
+        assertEquals(work.resolve("runtime"), Main.runtimeDirectory(null, temp.resolve("no-package"), work))
+    }
+
     @Test fun `compiles a checked source and preserves input file`() {
         val source = temp.resolve("main.luch")
         val output = temp.resolve("main.ll")

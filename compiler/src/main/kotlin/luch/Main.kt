@@ -74,7 +74,7 @@ object Main {
         val result = when (val compiled = Compiler.compileProgram(source.toString(), bytes)) {
             is CompileResult.Failure -> { report(compiled, bytes, source); return 1 }
             is CompileResult.Success -> FirmwareBuilder.build(
-                compiled.llvmIr, profile, Path.of(options["--runtime"] ?: "runtime"),
+                compiled.llvmIr, profile, runtimeDirectory(options["--runtime"], applicationDirectory(), Path.of("")),
                 options["--llvm-bin"]?.let(Path::of)
             )
         }
@@ -94,6 +94,18 @@ object Main {
                 0
             }
         }
+    }
+
+    /** Упакованный app-image содержит runtime рядом с JAR, обычный JAR использует cwd. */
+    private fun applicationDirectory(): Path? = runCatching {
+        val location = Path.of(Main::class.java.protectionDomain.codeSource.location.toURI())
+        if (Files.isDirectory(location)) location else location.parent
+    }.getOrNull()
+
+    internal fun runtimeDirectory(override: String?, application: Path?, working: Path): Path {
+        if (override != null) return Path.of(override)
+        val bundled = application?.resolve("runtime")
+        return if (bundled != null && Files.isDirectory(bundled)) bundled else working.resolve("runtime")
     }
 
     private fun usage(): Int {

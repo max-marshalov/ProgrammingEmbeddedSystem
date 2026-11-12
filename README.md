@@ -11,6 +11,9 @@
 
 ## Быстрый старт
 
+Сборка и запуск компилятора Luch для Windows и WSL, включая исполняемый
+пакет и проверку прошивки в QEMU: [compiler/README.md](compiler/README.md).
+
 ```bash
 git clone git@github.com:max-marshalov/ProgrammingEmbeddedSystem.git
 cd ProgrammingEmbeddedSystem
