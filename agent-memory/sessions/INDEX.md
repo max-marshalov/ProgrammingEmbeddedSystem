@@ -1,5 +1,7 @@
 # Index
 
+[2026-11-12: Все примеры Luch в QEMU](2026-11-12-qemu-all-examples/summary.md)
+
 [2026-09-18: Repair skills](2026-09-18-repair-skills/summary.md)
 [2026-09-18: Build researched skills](2026-09-18-build-researched-skills/summary.md)
 [2026-10-05: Drop UI/UX skills](2026-10-05-drop-ui-skills/summary.md)
@@ -16,3 +18,4 @@
 [2026-11-10: Минимальный доступ к периферии STM32F427](2026-11-10-stm32-peripheral/summary.md)
 [2026-11-10: Тесты компилятора и STM32F427](2026-11-10-embedded-test-suite/summary.md)
 [2026-11-11: Поставка тестов компилятора и STM32F427](2026-11-11-compiler-test-delivery/summary.md)
+- [2026-11-12: примеры Luch и PR #2](2026-11-12-luch-examples-review/summary.md)

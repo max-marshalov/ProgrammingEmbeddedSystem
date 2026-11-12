@@ -1,5 +1,7 @@
 # Specs
 
+- [R-QEMU-EXAMPLES-1: Проверка всех примеров Luch в QEMU](2026-11-12-qemu-all-examples.md)
+- [R-EXAMPLES-1: Проверка примеров новых возможностей Luch](2026-11-12-luch-examples-review.md)
 - [R-SKILLS: Repair project skill installation](2026-09-18-repair-skills.md)
 - [R-SKILLS-2: Add researched project skills](2026-09-18-researched-skills.md)
 - [R-SKILLS-3: Drop UI/UX skills](2026-10-05-drop-ui-skills.md)
@@ -52,3 +54,5 @@
 - 2026-10-30: extended R-RUNTIME-2 with the `@critical` hardware model: PRIMASK nesting/exits, EXTI latency and collapsing, SysTick tick loss, `delay_ms`/DWT behaviour, UART overrun under long masks, and BusFault/UsageFault escalation to HardFault; compiler codegen remains T-14.
 - 2026-10-30: closed the I2C1 device map: LSM9DS1 AG/mag at `0x6A`/`0x1C`, MCP79411 RTCC/EEPROM at `0x6F`/`0x57`; keypad 4×3 through PCA9538 `0x71`, RTC start/read, IMU identity/configuration, and a 20-cycle OLED+keypad bus mix with zero errors. The LSM9DS1 accelerometer reports an unphysical ~4 g constant vector; recorded as an open hardware item.
 - 2026-10-30: T-15 characterized the remaining I2C1 details: the keypad scan must drive one selected row low and leave the other rows high-Z (the all-output variant masked a third key); cross-row triples `0+4+8`, `2+6+9`, `3+7+11` read without phantom bits. RTC drift over 120 s is ~+205 ppm (~110 ppm standard error), alarm 0/SRAM/EEPROM pass, and VBAT is absent. Tilt tests show LSM9DS1 X/Y saturated at full scale while Z/gyro/mag respond; the accel needs a known-good reference or replacement (T-16).
+- 2026-11-12: created R-EXAMPLES-1 for executable Luch examples, PR verification and QMP shutdown compatibility.
+- 2026-11-12: created R-QEMU-EXAMPLES-1 for per-example QEMU execution and hardware limitations.

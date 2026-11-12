@@ -3,3 +3,7 @@
 /.claude/skills
 /.agents/skills
 # <<< managed by skill_forge.py agents <<<
+
+# Hyperresearch local data and abandoned vendor checkout.
+/.hyperresearch/
+/agents-workflow/vendor/hyperresearch/

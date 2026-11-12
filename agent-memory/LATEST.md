@@ -1,1 +1,1 @@
-[Поставка тестов компилятора и STM32F427](sessions/2026-11-11-compiler-test-delivery/summary.md)
+[Все примеры Luch в QEMU](sessions/2026-11-12-qemu-all-examples/summary.md)
