@@ -50,7 +50,7 @@ class ScalarStaticTest {
             val failure = assertInstanceOf(CompileResult.Failure::class.java, result, input)
             assertTrue(failure.diagnostics.any { it.code == code }, "$input: $failure")
         }
-        for (input in listOf("fn f() { static x: u8 = 1; }", "static x: u8;", "const x: u8 = 1;")) {
+        for (input in listOf("fn f() { static x: u8 = 1; }", "static x: u8;", "fn f() { const x: u8 = 1; }")) {
             assertInstanceOf(CompileResult.Failure::class.java, Compiler.compile("test.luch", input.toByteArray()), input)
         }
     }

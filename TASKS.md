@@ -3,6 +3,15 @@
 <!-- Local tasks. Status: backlog | todo | in-progress | done | dropped -->
 | ID | Title | Status | Links |
 |---|---|---|---|
+| T-37 | Modules and imports | in-progress | [tasks/T-37.md](tasks/T-37.md), R-MODULE-1 |
+| T-36 | Runtime @addr_of | in-progress | [tasks/T-36.md](tasks/T-36.md), R-ADDR-1 |
+| T-35 | References, slices and borrowing | in-progress | [tasks/T-35.md](tasks/T-35.md), R-REF-1 |
+| T-34 | Compile-time @size_of | in-progress | [tasks/T-34.md](tasks/T-34.md), R-SIZEOF-1 |
+| T-33 | Struct values | in-progress | [tasks/T-33.md](tasks/T-33.md), R-STRUCT-1 |
+| T-32 | Fixed-size arrays | in-progress | [tasks/T-32.md](tasks/T-32.md), R-ARRAY-1 |
+| T-31 | Switch и поддержка enum | in-progress | [tasks/T-31.md](tasks/T-31.md), R-SWITCH-1 |
+| T-30 | Глобальные скалярные const | in-progress | [tasks/T-30.md](tasks/T-30.md), R-CONST-1 |
+| T-29 | Цикл for от Parser до LLVM | done | [tasks/T-29.md](tasks/T-29.md), R-FOR-1 |
 | T-28 | Атомарные операции и тесты Cortex-M4 | in-progress | [tasks/T-28.md](tasks/T-28.md), R-TEST-1, R-ATOMIC-1 |
 | T-22 | Скалярные static и размещение в памяти | in-progress | [tasks/T-22.md](tasks/T-22.md), R-STATIC-1 |
 | T-23 | Обработчики прерываний и тесты векторов | in-progress | [tasks/T-23.md](tasks/T-23.md), R-TEST-1, T-6 |

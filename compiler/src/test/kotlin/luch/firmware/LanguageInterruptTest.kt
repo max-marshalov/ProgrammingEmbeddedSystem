@@ -56,7 +56,7 @@ class LanguageInterruptTest {
             "import stdlib; fn main() { let stdlib: u32 = 0; }" to "SHADOWED_MODULE",
             "import stdlib; fn stdlib() {} fn main() {}" to "DUPLICATE_MODULE_NAME",
             "import stdlib as hal; fn stdlib() {} fn main() {}" to "DUPLICATE_MODULE_NAME",
-            "import other; fn main() {}" to "UNSUPPORTED_IMPORT",
+            "import other; fn main() {}" to "MISSING_MODULE",
             "import stdlib; #[other(stdlib.Irq::SysTick)] fn tick() {} fn main() {}" to "UNKNOWN_ATTRIBUTE",
         )
         for ((source, code) in cases) {

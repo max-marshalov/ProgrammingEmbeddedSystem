@@ -182,6 +182,61 @@ class CriticalSectionTest {
         runQemuWithProbe(source)
     }
 
+    @Test fun `QEMU for exits restore only departed masks before step and preserve return`() {
+        val source = """
+            fn probe() -> u32 { return 0u32; }
+            fn disable() {}
+            fn fail() { let zero: i32 = 0; let x: i32 = 1 / zero; }
+            static steps: u32 = 0u32;
+            static expected: u32 = 0u32;
+            fn advance() {
+                if probe() != expected { fail(); }
+                steps = steps + 1u32;
+            }
+            fn returned() -> u32 {
+                for (;;advance()) { @critical { @critical { return probe(); } } }
+            }
+            fn main() {
+                // continue покидает две секции до исполнения step; break не исполняет step.
+                for (steps = 0u32; steps < 4u32; advance()) {
+                    @critical { @critical {
+                        if probe() != 1u32 { fail(); }
+                        if steps < 2u32 { continue; }
+                        break;
+                    } }
+                }
+                if steps != 2u32 || probe() != 0u32 { fail(); }
+                // Цикл внутри секции не восстанавливает внешнюю маску при continue/break.
+                expected = 1u32;
+                @critical {
+                    for (steps = 0u32; steps < 3u32; advance()) {
+                        @critical { if steps < 2u32 { continue; } break; }
+                    }
+                    if probe() != 1u32 || steps != 2u32 { fail(); }
+                }
+                if probe() != 0u32 { fail(); }
+                expected = 0u32;
+                steps = 0u32;
+                if returned() != 1u32 || probe() != 0u32 || steps != 0u32 { fail(); }
+                let sum: u32 = 0u32;
+                for (let i: u32 = 0u32; i < 3u32; i = i + 1u32) {
+                    for (let j: u32 = 0u32; j < 4u32; j = j + 1u32) {
+                        if j == 1u32 { continue; }
+                        if j == 3u32 { break; }
+                        sum = sum + 1u32;
+                    }
+                }
+                if sum != 6u32 { fail(); }
+                disable();
+                expected = 1u32;
+                for (steps = 0u32; steps < 2u32; advance()) { @critical { continue; } }
+                if steps != 2u32 || probe() != 1u32 { fail(); }
+            }
+        """.trimIndent()
+        compile(source)
+        runQemuWithProbe(source)
+    }
+
     private fun runQemuWithProbe(source: String) {
         val llvm = System.getenv("LUCH_LLVM_BIN")
         val qemu = System.getenv("LUCH_QEMU")

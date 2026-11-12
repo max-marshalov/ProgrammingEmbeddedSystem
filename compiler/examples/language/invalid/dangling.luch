@@ -1,0 +1,8 @@
+fn invalid() {
+    let outer: i32 = 1;
+    let reference: ref i32 = ref outer;
+    {
+        let inner: i32 = 2;
+        reference = ref inner; // The reference would outlive inner.
+    }
+}

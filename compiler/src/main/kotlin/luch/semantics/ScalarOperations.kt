@@ -20,6 +20,8 @@ object ScalarOperations {
         if (op == BinaryOp.SHL || op == BinaryOp.SHR) {
             return if (left.isInteger && right.isInteger) ok(left) else invalid()
         }
+        if (left is ScalarType.Ref || right is ScalarType.Ref || left is ScalarType.Slice || right is ScalarType.Slice) return invalid()
+        if (left is ScalarType.Array || right is ScalarType.Array || left is ScalarType.Struct || right is ScalarType.Struct) return invalid()
         if (left != right) return ScalarResult.Error(ScalarError.TYPE_MISMATCH)
         if (left == ScalarType.FLOAT) return when (op) {
             BinaryOp.ADD, BinaryOp.SUB, BinaryOp.MUL, BinaryOp.DIV -> ok(left)
@@ -52,6 +54,11 @@ object ScalarOperations {
     ): ScalarResult<ScalarValue> {
         val type = binaryType(op, left.type, right.type)
         if (type is ScalarResult.Error) return type
+        if (left is EnumValue && right is EnumValue) return when (op) {
+            BinaryOp.EQ -> ok(BoolValue(left.value == right.value))
+            BinaryOp.NE -> ok(BoolValue(left.value != right.value))
+            else -> invalid()
+        }
         if (left is FloatValue && right is FloatValue) {
             val a = left.value
             val b = right.value
@@ -117,7 +124,8 @@ object ScalarOperations {
         val n = when (value) {
             is IntValue -> value.value
             is BoolValue -> if (value.value) 1 else 0
-            is FloatValue -> return invalid()
+            is EnumValue -> value.value.toLong()
+            is FloatValue, is ArrayValue, is StructValue -> return invalid()
         }
         return ok(IntValue.wrap(destination, n))
     }

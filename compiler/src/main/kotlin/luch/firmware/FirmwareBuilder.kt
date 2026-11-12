@@ -80,9 +80,11 @@ object FirmwareBuilder {
             run(listOf(tools.getValue("ld.lld"), "-T", linker.toAbsolutePath().toString(), "--gc-sections", "--no-undefined",
                 "-o", linkedElf.toString(), programObject.toString(), startupObject.toString(), vectorsObject.toString()),
                 FirmwarePhase.LINK, log)
-            // LLD сохраняет ссылку на ARM personality из отброшенной .ARM.exidx как
-            // неиспользуемый undefined-символ. Удаляется лишь он; DWARF не стрипуется.
+            // LLD retains unused personalities from discarded .ARM.exidx. Larger array
+            // stack frames can select pr1 as well as pr0. Keep strict validation of all
+            // other undefined symbols; DWARF is not stripped.
             run(listOf(tools.getValue("llvm-objcopy"), "--strip-unneeded-symbol=__aeabi_unwind_cpp_pr0",
+                "--strip-unneeded-symbol=__aeabi_unwind_cpp_pr1",
                 linkedElf.toString(), elf.toString()), FirmwarePhase.LINK, log)
             run(listOf(tools.getValue("llvm-objcopy"), "-O", "binary", elf.toString(), binary.toString()),
                 FirmwarePhase.BINARY, log)

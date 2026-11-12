@@ -137,7 +137,11 @@ def run(qemu: Path, binary: Path, elf: Path, expected_state: int, expected_error
                 if error != expected_error:
                     raise AssertionError(f"error {error}, expected {expected_error}")
             print(f"QEMU state={state}" + (f" error={expected_error}" if expected_error is not None else ""))
-            send(sock, stream, "quit")
+            # QEMU may close QMP without replying to quit. Require successful
+            # process termination instead of treating that close as a failure.
+            sock.sendall(b'{"execute":"quit"}\n')
+            if process.wait(timeout=5) != 0:
+                raise RuntimeError("QEMU did not exit successfully after quit")
     finally:
         if process.poll() is None:
             process.terminate()

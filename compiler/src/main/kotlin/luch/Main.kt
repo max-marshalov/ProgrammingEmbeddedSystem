@@ -32,7 +32,7 @@ object Main {
         }
         val bytes = read(source) ?: return 2
         return when (val result = Compiler.compile(source.toString(), bytes)) {
-            is CompileResult.Failure -> { report(result, bytes); 1 }
+            is CompileResult.Failure -> { report(result, bytes, source); 1 }
             is CompileResult.Success -> {
                 try { ArtifactPublisher.publishIr(output, result.llvmIr) } catch (e: IOException) {
                     System.err.println("Cannot write '$output': ${e.message}")
@@ -72,7 +72,7 @@ object Main {
         }
         val bytes = read(source) ?: return 2
         val result = when (val compiled = Compiler.compileProgram(source.toString(), bytes)) {
-            is CompileResult.Failure -> { report(compiled, bytes); return 1 }
+            is CompileResult.Failure -> { report(compiled, bytes, source); return 1 }
             is CompileResult.Success -> FirmwareBuilder.build(
                 compiled.llvmIr, profile, Path.of(options["--runtime"] ?: "runtime"),
                 options["--llvm-bin"]?.let(Path::of)
@@ -111,10 +111,13 @@ object Main {
             null
         }
 
-    private fun report(result: CompileResult.Failure, bytes: ByteArray) {
+    private fun report(result: CompileResult.Failure, bytes: ByteArray, source: Path) {
         for (diagnostic in result.diagnostics) {
             val span = diagnostic.span
-            val (line, column) = position(bytes, span.start)
+            val location = Path.of(span.file)
+            val contents = if (location.toAbsolutePath().normalize() == source.toAbsolutePath().normalize()) bytes
+                else runCatching { Files.readAllBytes(location) }.getOrDefault(byteArrayOf())
+            val (line, column) = position(contents, span.start)
             System.err.println("[ERROR] ${span.file}:$line:$column: ${diagnostic.code}: ${diagnostic.message}")
         }
     }

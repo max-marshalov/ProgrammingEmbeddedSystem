@@ -1,0 +1,4 @@
+fn invalid() {
+    let values: i32[2] = [1, 2];
+    let outside: i32 = values[2]; // Constant index is out of bounds.
+}
