@@ -1,5 +1,12 @@
 # Матрица тестов компилятора и STM32F427
 
+Прогон 2026-11-12 в WSL Ubuntu 22.04: `mvnw clean verify` с OpenJDK 17,
+LLVM 23.1.6 и QEMU 6.2 — **246 passed, 0 failures/errors/skips**, BUILD SUCCESS.
+Новые примеры `examples/language` проверяют вычисления на хосте при O0/O2 и
+отрицательные диагностики; существующие ARM/QEMU-тесты выполнены. Физическая
+плата не проверялась. QMP probe допускает закрытие соединения после `quit`,
+проверяя успешное завершение QEMU.
+
 Modules/Imports (R-MODULE-1 / T-37): ModuleFrontendTest (4), ModuleCheckerTest
 (17), ModuleCliTest (2), ModuleExecutionTest (6). Initial integration **46 passed /
 0 failures/errors/skips** (28 new tests plus 18 const/enum/ISR regressions); one more

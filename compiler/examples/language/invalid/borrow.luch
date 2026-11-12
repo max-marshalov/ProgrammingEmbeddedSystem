@@ -1,0 +1,6 @@
+fn invalid() {
+    let value: i32 = 1;
+    let shared: ref i32 = ref value;
+    value = 2; // A live shared borrow forbids this write.
+    let copy: i32 = *shared;
+}

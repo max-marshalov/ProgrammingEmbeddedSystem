@@ -1,0 +1,6 @@
+fn invalid() {
+    let value: i32 = 1;
+    let first: mref i32 = mref value;
+    let second: mref i32 = first; // Mutable references move.
+    *first = 2; // first was moved.
+}

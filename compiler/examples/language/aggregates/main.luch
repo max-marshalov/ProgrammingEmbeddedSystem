@@ -1,0 +1,15 @@
+struct Pair { x: i32, y: i32 }
+
+fn increase(values: mref [Pair]) {
+    for (let i: u32 = 0; i < @len(values); i = i + 1) {
+        values[i].x = values[i].x + values[i].y;
+    }
+}
+
+fn result() -> i32 {
+    let pairs: Pair[2] = [Pair { x: 1, y: 2 }, Pair { x: 3, y: 4 }];
+    increase(mref pairs[..]);
+    let copy: Pair[2] = pairs;
+    pairs[0].x = 20;
+    return copy[0].x + copy[1].x + pairs[0].x;
+}
