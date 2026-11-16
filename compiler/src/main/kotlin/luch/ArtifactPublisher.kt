@@ -5,16 +5,22 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFilePermission
+import java.nio.file.attribute.PosixFilePermissions
 
 /** Заменяет пару артефактов только после сборки и подготовки обоих файлов. */
 internal object ArtifactPublisher {
+    private val defaultPermissions = PosixFilePermissions.fromString("rw-r--r--")
+
     fun publishIr(output: Path, ir: String) {
         val target = output.toAbsolutePath().normalize()
         if (Files.isSymbolicLink(target) || (Files.exists(target) && !Files.isRegularFile(target)))
             throw IOException("Output is not a regular file: $target")
+        val permissions = permissionsFor(target)
         val temporary = Files.createTempFile(target.parent, ".luch-output-", ".tmp")
         try {
             Files.writeString(temporary, ir)
+            applyPermissions(temporary, permissions)
             move(temporary, target)
         } finally {
             try { Files.deleteIfExists(temporary) } catch (_: IOException) { /* Не скрывать ошибку записи. */ }
@@ -34,13 +40,15 @@ internal object ArtifactPublisher {
                 if (Files.isSymbolicLink(target) || (Files.exists(target) && !Files.isRegularFile(target)))
                     throw IOException("Output is not a regular file: $target")
                 val parent = target.parent ?: throw IOException("Output has no parent directory: $target")
+                val permissions = permissionsFor(target)
                 val temporary = Files.createTempFile(parent, ".luch-output-", ".tmp")
                 staged.add(temporary)
                 Files.write(temporary, data[index])
+                applyPermissions(temporary, permissions)
                 if (Files.exists(target)) {
                     val backup = Files.createTempFile(parent, ".luch-backup-", ".tmp")
                     backups[target] = backup
-                    Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING)
+                    Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES)
                 }
             }
             for ((index, target) in targets.withIndex()) {
@@ -64,6 +72,15 @@ internal object ArtifactPublisher {
             }
         }
     }
+
+    private fun permissionsFor(target: Path) =
+        if (Files.exists(target) && supportsPosix(target)) Files.getPosixFilePermissions(target) else defaultPermissions
+
+    private fun applyPermissions(path: Path, permissions: Set<PosixFilePermission>) {
+        if (supportsPosix(path)) Files.setPosixFilePermissions(path, permissions)
+    }
+
+    private fun supportsPosix(path: Path) = path.fileSystem.supportedFileAttributeViews().contains("posix")
 
     private fun move(source: Path, destination: Path) {
         try {
