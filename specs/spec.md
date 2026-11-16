@@ -1,5 +1,14 @@
 # Specs
 
+- [R-MODULE-1: Modules and imports](2026-11-12-modules.md)
+- [R-ADDR-1: Runtime @addr_of](2026-11-12-addr-of.md)
+- [R-REF-1: References, slices and borrowing](2026-11-11-references.md)
+- [R-SIZEOF-1: Compile-time @size_of](2026-11-11-size-of.md)
+- [R-STRUCT-1: Struct values](2026-11-11-structs.md)
+- [R-ARRAY-1: Fixed-size arrays](2026-11-11-fixed-arrays.md)
+- [R-SWITCH-1: Switch и поддержка enum](2026-11-11-switch.md)
+- [R-CONST-1: Глобальные скалярные const](2026-11-11-global-const.md)
+- [R-FOR-1: Цикл for от Parser до LLVM](2026-11-11-for-loops.md)
 - [R-SDK-TETRIS-1: Тетрис на Луче для SDK-1.1M](2026-11-12-sdk-tetris.md)
 - 2026-11-12: R-SDK-TETRIS-1 дополнен повёрнутым полем 120×60, случайными семёрками фигур, счётом, временным антидребезгом и проверкой flash.
 - [R-COMPILER-APP-1: Исполняемый пакет компилятора для Windows и WSL](2026-11-12-compiler-app-image.md)
@@ -30,6 +39,7 @@
 - [Предложение inline-ассемблера: не принято](2026-11-10-inline-assembly-proposal.md)
 
 ## Changelog
+- 2026-11-16: created retrospective R-FOR-1, R-CONST-1, R-SWITCH-1, R-ARRAY-1, R-STRUCT-1, R-SIZEOF-1, R-REF-1, R-ADDR-1 and R-MODULE-1 for the contracts already implemented in PR #1.
 - 2026-11-12: created R-COMPILER-APP-1 — app-image компилятора для Windows и WSL, runtime lookup и проверка запуска.
 - 2026-11-12: updated R-CONTROL-EXAMPLES-1 — 8 программ QEMU, исправление ожидания HardFault, полный verify 264/0/0 и self-review.
 - 2026-11-12: created R-CONTROL-EXAMPLES-1 — самостоятельные программы QEMU и повторный аудит шести builtins.
