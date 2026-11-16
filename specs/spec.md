@@ -1,5 +1,6 @@
 # Specs
 
+- [R-EXTENSIONS-1: Separate language extension proposals](2026-11-16-extension-layer.md)
 - [R-MODULE-1: Modules and imports](2026-11-12-modules.md)
 - [R-ADDR-1: Runtime @addr_of](2026-11-12-addr-of.md)
 - [R-REF-1: References, slices and borrowing](2026-11-11-references.md)
@@ -39,6 +40,7 @@
 - [Предложение inline-ассемблера: не принято](2026-11-10-inline-assembly-proposal.md)
 
 ## Changelog
+- 2026-11-16: created R-EXTENSIONS-1 — a separate `specs/extensions/` proposal layer with `EXT-*` IDs, statuses `proposed | approved | rejected | migrated`, and an explicit user-review gate; the process lives in the `spec-workflow` skill, not in `AGENTS.md`.
 - 2026-11-16: created retrospective R-FOR-1, R-CONST-1, R-SWITCH-1, R-ARRAY-1, R-STRUCT-1, R-SIZEOF-1, R-REF-1, R-ADDR-1 and R-MODULE-1 for the contracts already implemented in PR #1.
 - 2026-11-12: created R-COMPILER-APP-1 — app-image компилятора для Windows и WSL, runtime lookup и проверка запуска.
 - 2026-11-12: updated R-CONTROL-EXAMPLES-1 — 8 программ QEMU, исправление ожидания HardFault, полный verify 264/0/0 и self-review.
