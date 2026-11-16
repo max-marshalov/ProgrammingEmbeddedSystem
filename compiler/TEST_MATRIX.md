@@ -1,7 +1,7 @@
 # Матрица тестов компилятора и STM32F427
 
 Текущая проверка PR #1 (2026-11-16): `mvn -ntp clean verify` с OpenJDK 17.0.21,
-LLVM 23.1.4 и QEMU 11.1.3 — **271 passed, 0 failures/errors/skips**, BUILD SUCCESS.
+LLVM 23.1.5 и QEMU 11.1.3 — **271 passed, 0 failures/errors/skips**, BUILD SUCCESS.
 В число входят четыре новых POSIX-теста `ArtifactPublisherTest` для прав
 публикуемых артефактов. Физическая плата STM32F427 по-прежнему не проверялась.
 
