@@ -1,0 +1,181 @@
+// Isolate FT2232 TX before connecting PC6 -> PC7; see README.
+import stdlib;
+
+static sent: u32 = 0;
+static received: u32 = 0;
+static failure: u32 = 0;
+
+fn byte_at(index: u32) -> u32 {
+    if index == 0 { return 0x00; }
+    if index == 1 { return 0x55; }
+    if index == 2 { return 0xAA; }
+    if index == 3 { return 0xFF; }
+    if index == 4 { return 0x4C; }
+    if index == 5 { return 0x75; }
+    if index == 6 { return 0x63; }
+    return 0x68;
+}
+
+fn stop_uart_irqs() {
+    let control: u32 = @read_volatile_u32(0x4001140C);
+    @write_volatile_u32(0x4001140C, control & 0xFFFFFF5F);
+    @dmb();
+}
+
+#[isr(stdlib.Irq::USART6)]
+fn uart6_interrupt() {
+  // The ISR and thread access the shared static state only under @critical.
+  @critical {
+    let status: u32 = @read_volatile_u32(0x40011400);
+    if (status & 0x0F) != 0 {
+        // Reading SR then DR clears PE/FE/NE/ORE on STM32F4.
+        let discard: u32 = @read_volatile_u32(0x40011404);
+        failure = 4;
+        stop_uart_irqs();
+        return;
+    }
+    if (status & 0x20) != 0 {
+        let value: u32 = @read_volatile_u32(0x40011404) & 0xFF;
+        if received >= sent || received >= 8 {
+            failure = 6;
+            stop_uart_irqs();
+            return;
+        }
+        if value != byte_at(received) {
+            failure = 5;
+            stop_uart_irqs();
+            return;
+        }
+        received = received + 1;
+        if received < 8 {
+            let control: u32 = @read_volatile_u32(0x4001140C);
+            @write_volatile_u32(0x4001140C, control | 0x80);
+        }
+    }
+    // Allow one byte in flight: TXEIE is disabled until this byte is received.
+    let control: u32 = @read_volatile_u32(0x4001140C);
+    if (status & 0x80) != 0 && (control & 0x80) != 0 {
+        if sent < 8 && sent == received {
+            @write_volatile_u32(0x40011404, byte_at(sent));
+            sent = sent + 1;
+        }
+        @write_volatile_u32(0x4001140C, control & 0xFFFFFF7F);
+    }
+  }
+}
+
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x0C);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let led_type: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, led_type & 0xFFFF1FFF);
+    let led_pull: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, led_pull & 0x03FFFFFF);
+    @dmb();
+    let led_mode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (led_mode & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+    let clock: u32 = @read_volatile_u32(0x40023808);
+    if (clock & 0x0000FCFC) != 0 { show(7); return; }
+
+    // Disable and clear USART6 IRQ71 before configuring the peripheral.
+    @write_volatile_u32(0xE000E188, 0x80);
+    @write_volatile_u32(0xE000E288, 0x80);
+    let apb: u32 = @read_volatile_u32(0x40023844);
+    @write_volatile_u32(0x40023844, apb | 0x20);
+    let apb_sync: u32 = @read_volatile_u32(0x40023844);
+    @dmb();
+    let typ: u32 = @read_volatile_u32(0x40020804);
+    @write_volatile_u32(0x40020804, typ & 0xFFFFFFBF);
+    let speed: u32 = @read_volatile_u32(0x40020808);
+    @write_volatile_u32(0x40020808, speed | 0x0000F000);
+    let pulls: u32 = @read_volatile_u32(0x4002080C);
+    @write_volatile_u32(0x4002080C, (pulls & 0xFFFF0FFF) | 0x00004000);
+    let af: u32 = @read_volatile_u32(0x40020820);
+    @write_volatile_u32(0x40020820, (af & 0x00FFFFFF) | 0x88000000);
+    @dmb();
+    let mode: u32 = @read_volatile_u32(0x40020800);
+    @write_volatile_u32(0x40020800, (mode & 0xFFFF0FFF) | 0x0000A000);
+    @dmb();
+    @write_volatile_u32(0x4001140C, 0);
+    @write_volatile_u32(0x40011410, 0);
+    @write_volatile_u32(0x40011414, 0);
+    @write_volatile_u32(0x40011408, 139);
+    @write_volatile_u32(0x4001140C, 0x200C);
+    let stale_status: u32 = @read_volatile_u32(0x40011400);
+    let stale_data: u32 = @read_volatile_u32(0x40011404);
+    @dmb();
+    @write_volatile_u32(0xE000E108, 0x80);
+    @dmb();
+    // UE + TXEIE + RXNEIE + TE + RE.
+    @write_volatile_u32(0x4001140C, 0x20AC);
+    @dmb();
+
+    let remaining: u32 = 5000000;
+    let result: u32 = 0;
+    while remaining > 0 {
+        let seen: u32 = 0;
+        let transmitted: u32 = 0;
+        let error: u32 = 0;
+        @critical {
+            seen = received;
+            transmitted = sent;
+            error = failure;
+        }
+        if error != 0 { result = error; break; }
+        if seen == 8 { result = 1; break; }
+        // 2 = waiting for TXE, 3 = byte sent but RX did not arrive.
+        if transmitted == seen { result = 2; } else { result = 3; }
+        remaining = remaining - 1;
+    }
+    @critical {
+        @write_volatile_u32(0xE000E188, 0x80);
+        stop_uart_irqs();
+        @write_volatile_u32(0xE000E288, 0x80);
+        // Recheck after masking; an ISR may have run after the last snapshot.
+        let final_status: u32 = @read_volatile_u32(0x40011400);
+        if (final_status & 0x0F) != 0 {
+            let discard_error: u32 = @read_volatile_u32(0x40011404);
+            if failure == 0 { failure = 4; }
+        } else if (final_status & 0x20) != 0 {
+            // RXNE may have arrived after the previous snapshot but before masking.
+            let final_byte: u32 = @read_volatile_u32(0x40011404) & 0xFF;
+            if failure == 0 {
+                if received >= sent || received >= 8 {
+                    failure = 6;
+                } else if final_byte != byte_at(received) {
+                    failure = 5;
+                } else {
+                    received = received + 1;
+                }
+            }
+        }
+        if failure != 0 {
+            result = failure;
+        } else if received == 8 {
+            result = 1;
+        } else if sent == received {
+            result = 2;
+        } else {
+            result = 3;
+        }
+    }
+    if result == 1 && !transmission_complete() { result = 2; }
+    show(result);
+}
+
+fn transmission_complete() -> bool {
+    let remaining: u32 = 500000;
+    while remaining > 0 {
+        if (@read_volatile_u32(0x40011400) & 0x40) != 0 { return true; }
+        remaining = remaining - 1;
+    }
+    return false;
+}
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7) << 13) | (((~code) & 7) << 29));
+    @dmb();
+}

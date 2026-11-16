@@ -39,7 +39,7 @@ protocol evidence, `software-craft` for general implementation principles, and
 |---|---|
 | Options/tradeoffs before coding | `brainstorming` |
 | Evidence from docs/web | `deep-research` |
-| Write/review/index implementation specs | `spec-workflow` |
+| Write/review/index implementation specs and language extension proposals | `spec-workflow` |
 | Architecture decision records | `adr-audit` |
 
 `deep-research` is the single research path in this bundle. It verifies a claim

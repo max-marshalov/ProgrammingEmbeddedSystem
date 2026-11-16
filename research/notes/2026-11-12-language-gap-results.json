@@ -1,0 +1,93 @@
+[
+  {
+    "case": "entry_void",
+    "exit": 0,
+    "codes": [],
+    "source": "fn main() -> void {}"
+  },
+  {
+    "case": "string_literal",
+    "exit": 1,
+    "codes": [
+      "LEXICAL_ERROR"
+    ],
+    "source": "fn main() { let s: str = \"я\"; }"
+  },
+  {
+    "case": "dsb",
+    "exit": 1,
+    "codes": [
+      "UNKNOWN_BUILTIN"
+    ],
+    "source": "fn main() { @dsb(); }"
+  },
+  {
+    "case": "isb",
+    "exit": 1,
+    "codes": [
+      "UNKNOWN_BUILTIN"
+    ],
+    "source": "fn main() { @isb(); }"
+  },
+  {
+    "case": "irq",
+    "exit": 1,
+    "codes": [
+      "UNKNOWN_BUILTIN"
+    ],
+    "source": "fn main() { let saved: u32 = @irq_save(); @irq_restore(saved); }"
+  },
+  {
+    "case": "trap",
+    "exit": 1,
+    "codes": [
+      "UNKNOWN_BUILTIN"
+    ],
+    "source": "fn main() { @trap(); }"
+  },
+  {
+    "case": "unreachable",
+    "exit": 1,
+    "codes": [
+      "MISSING_RETURN",
+      "UNKNOWN_BUILTIN"
+    ],
+    "source": "fn f() -> i32 { @unreachable(); } fn main() {}"
+  },
+  {
+    "case": "isr_const",
+    "exit": 1,
+    "codes": [
+      "SYNTAX_ERROR"
+    ],
+    "source": "import stdlib; const V: stdlib.Irq = stdlib.Irq::SysTick; #[isr(V)] fn tick() {} fn main() {}"
+  },
+  {
+    "case": "irq_nmi",
+    "exit": 1,
+    "codes": [
+      "INVALID_IRQ_ENUM"
+    ],
+    "source": "import stdlib; #[isr(stdlib.Irq::NMI)] fn tick() {} fn main() {}"
+  },
+  {
+    "case": "irq_uart7",
+    "exit": 1,
+    "codes": [
+      "INVALID_IRQ_VECTOR"
+    ],
+    "source": "import stdlib; #[isr(stdlib.Irq::UART7)] fn tick() {} fn main() {}"
+  },
+  {
+    "case": "float_extension",
+    "exit": 0,
+    "codes": [],
+    "source": "fn main() { let f: float = 1.0; }"
+  },
+  {
+    "case": "atomic_extension",
+    "exit": 0,
+    "codes": [],
+    "source": "static A: atomic_u32 = 0u32; fn main() { @atomic_store(A, 1u32); }"
+  }
+]

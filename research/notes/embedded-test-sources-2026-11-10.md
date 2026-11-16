@@ -1,0 +1,12 @@
+# Источники для тестов компилятора и STM32F427
+
+Дата проверки: 2026-11-10. Первичный языковой контракт — `docs/language_spec.md`, результаты предыдущих измерений стенда — `knowledge-base/sdk11m-f427-stand.md` и `experiments/sdk11m-probe`. Ни один веб-источник сам по себе не является результатом запуска новой прошивки.
+
+- [LLVM Language Reference: volatile](https://llvm.org/docs/LangRef.html#volatile-memory-accesses) — volatile сохраняет число и взаимный порядок volatile-обращений, но не является синхронизацией между потоками. Поэтому нужны отдельные проверки устранения повторов, ARM-ширины и критической секции.
+- [LLVM Language Reference](https://llvm.org/docs/LangRef.html) — целочисленные операции и исключительные случаи деления имеют собственную семантику LLVM; тесты языка проверяют перенос и нулевой делитель отдельно, а не полагаются на машинное деление.
+- [ST AN4044, Cortex-M FPU](https://www.st.com/resource/en/application_note/an4044-floating-point-unit-demonstration-on-stm32-microcontrollers-stmicroelectronics.pdf) и [ST STM32F427](https://www.st.com/en/microcontrollers-microprocessors/stm32f427ag.html) — Cortex-M4F семейства STM32F4 имеет аппаратную одинарную точность. Это свойство ядра, а действующий язык не определяет float/double.
+- [ARM Cortex-M4 processor datasheet](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Processor%20Datasheets/Arm%20Cortex-M4%20Processor%20Datasheet.pdf?hash=A2E52C6191D2F8DBF16DEDA88FF8E4A0CC9CA151&revision=904a9fc1-9c66-4816-80bf-ff8c76420e5a) — обработка исключений включает аппаратное сохранение и восстановление состояния; проверка ISR не должна требовать конкретного пролога, если ABI достигается иным корректным образом.
+- [ST RM0090, I²C](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-407-415-417-437-455-469-application-note-stmicroelectronics.pdf) — при приёме одного байта NACK подготавливается до сброса ADDR; чтение SR2 после SR1 влияет на флаги. Последовательность надо проверять по контроллеру, а не копировать чужой драйвер без анализа.
+- [ST ES0206, errata STM32F427/437](https://www.st.com/resource/en/errata_sheet/es0206-stm32f427437-and-stm32f429439-device-errata-stmicroelectronics.pdf) — ограничения I²C зависят от ревизии чипа и режима; частоту и применимость к конкретному REV_ID необходимо подтверждать отдельно.
+
+Контекст и исходные варианты работы — R-TEST-1. Сопоставление всех пунктов пользовательского ТЗ и результаты отдельных тестов должны вестись отдельно от этой карты источников.

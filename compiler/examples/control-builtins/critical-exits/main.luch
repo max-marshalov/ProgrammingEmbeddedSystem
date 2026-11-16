@@ -1,0 +1,23 @@
+fn fail() { let zero: i32 = 0; let bad: i32 = 1 / zero; }
+fn mask() -> u32 { let s: u32 = @irq_save(); @irq_restore(s); return s; }
+fn early() -> u32 { @critical { @critical { return mask(); } } }
+
+fn main() {
+    if early() != 1u32 { fail(); }
+    let s: u32 = @irq_save();
+    if s != 0u32 { fail(); }
+    @irq_restore(s);
+    let total: u32 = 0;
+    for (let i: u32 = 0; i < 4; i = i + 1) {
+        @critical {
+            if mask() != 1u32 { fail(); }
+            if i == 1 { continue; }
+            if i == 3 { break; }
+            total = total + i;
+        }
+    }
+    if total != 2u32 { fail(); }
+    let after: u32 = @irq_save();
+    if after != 0u32 { fail(); }
+    @irq_restore(after);
+}

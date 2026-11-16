@@ -1,0 +1,96 @@
+// External W25Q128JV-Q: PA4 /CS, PA5 SCK, PA6 MISO, PA7 MOSI.
+// LED3:LED2:LED1 = 1 pass, 2 TX timeout, 3 RX timeout,
+// 4 SPI status error, 5 ID mismatch, 6 busy timeout, 7 clocks.
+static spi_test_id: u32 = 0;
+
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x09);
+    let sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let dmode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (dmode & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x0000FCFC) != 0 { show(7); return; }
+
+    // Deassert CS before making PA4 an output. Preserve other GPIO settings.
+    @write_volatile_u32(0x40020018, 0x10);
+    let otype: u32 = @read_volatile_u32(0x40020004);
+    @write_volatile_u32(0x40020004, otype & 0xFFFFFF0F);
+    let pulls: u32 = @read_volatile_u32(0x4002000C);
+    @write_volatile_u32(0x4002000C, pulls & 0xFFFF00FF);
+    let speed: u32 = @read_volatile_u32(0x40020008);
+    @write_volatile_u32(0x40020008, (speed & 0xFFFF00FF) | 0x0000A800);
+    let af: u32 = @read_volatile_u32(0x40020020);
+    @write_volatile_u32(0x40020020, (af & 0x000FFFFF) | 0x55500000);
+    @dmb();
+    let mode: u32 = @read_volatile_u32(0x40020000);
+    @write_volatile_u32(0x40020000, (mode & 0xFFFF00FF) | 0x0000A900);
+    @dmb();
+
+    let apb: u32 = @read_volatile_u32(0x40023844);
+    @write_volatile_u32(0x40023844, apb | 0x1000);
+    let apb_sync: u32 = @read_volatile_u32(0x40023844);
+    @dmb();
+    // SPI1: master, mode 0, 8 bits, MSB first, SSM=SSI=1, prescaler /16.
+    @write_volatile_u32(0x40013000, 0x31C);
+    @write_volatile_u32(0x40013004, 0);
+    @dmb();
+    @write_volatile_u32(0x40013000, 0x35C);
+    @dmb();
+
+    @write_volatile_u32(0x40020018, 0x00100000);
+    @dmb();
+    let first: u32 = exchange(0x9Fu8);
+    let a: u32 = 0;
+    let b: u32 = 0;
+    let c: u32 = 0;
+    let result: u32 = 1;
+    if first > 255 { result = first >> 8; }
+    if result == 1 { a = exchange(0u8); if a > 255 { result = a >> 8; } }
+    if result == 1 { b = exchange(0u8); if b > 255 { result = b >> 8; } }
+    if result == 1 { c = exchange(0u8); if c > 255 { result = c >> 8; } }
+    if result == 1 {
+        spi_test_id = (a << 16) | (b << 8) | c;
+        let idle: u32 = wait_status(0x80, false);
+        if idle == 0 { result = 6; }
+        if idle == 2 { result = 4; }
+        if result == 1 && spi_test_id != 0xEF4018 { result = 5; }
+    }
+    // A timed-out bus is released too; the result remains a failure.
+    @write_volatile_u32(0x40020018, 0x10);
+    @dmb();
+    show(result);
+}
+
+// 1 = condition met, 0 = timeout, 2 = OVR/MODF/CRCERR.
+fn wait_status(mask: u32, set: bool) -> u32 {
+    let remaining: u32 = 500000;
+    while remaining > 0 {
+        let status: u32 = @read_volatile_u32(0x40013008);
+        if (status & 0x70) != 0 { return 2; }
+        if ((status & mask) != 0) == set { return 1; }
+        remaining = remaining - 1;
+    }
+    return 0;
+}
+
+// 0..255 is received data, otherwise high byte is the diagnostic code.
+fn exchange(value: u8) -> u32 {
+    let tx: u32 = wait_status(0x02, true);
+    if tx == 0 { return 0x200; }
+    if tx == 2 { return 0x400; }
+    @write_volatile_u8(0x4001300C, value);
+    let rx: u32 = wait_status(0x01, true);
+    if rx == 0 { return 0x300; }
+    if rx == 2 { return 0x400; }
+    return @read_volatile_u8(0x4001300C) as u32;
+}
+
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7) << 13) | (((~code) & 7) << 29));
+    @dmb();
+}

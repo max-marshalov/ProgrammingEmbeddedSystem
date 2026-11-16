@@ -1,1 +1,1 @@
-[Characterize the remaining I2C1 details](sessions/2026-10-30-t15/summary.md)
+[Тетрис SDK](sessions/2026-11-12-sdk-tetris/summary.md)

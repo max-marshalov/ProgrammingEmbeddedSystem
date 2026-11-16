@@ -1,0 +1,6 @@
+import math.values as v;
+
+fn result() -> i32 {
+    let data: i32[v.COUNT] = [2, 4, 6];
+    return v.sum(ref data[..]);
+}

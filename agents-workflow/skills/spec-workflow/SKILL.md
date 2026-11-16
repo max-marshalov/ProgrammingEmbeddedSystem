@@ -1,6 +1,8 @@
 ---
 name: spec-workflow
-description: Writes, reviews, and indexes implementation specs. Use when starting non-trivial coding (features, refactors, architecture, APIs, multi-file changes), when reviewing a spec or design doc for readiness, or when files under specs/ change and specs/spec.md must be updated.
+description: Use when starting non-trivial coding, reviewing an implementation
+  spec, updating specs/spec.md, or deciding whether a language extension should
+  be proposed and reviewed.
 license: Apache-2.0
 metadata:
   kind: process
@@ -56,6 +58,30 @@ with vague acceptance criteria; do not block on style before logic is sound.
 
 Cross-check for drift: `python skills/knowledge-graph/scripts/graph_build.py --emit-spec-index`
 prints a generated index block (it does not write `spec.md`; the changelog stays hand-written).
+
+## Language extensions
+
+Extensions are a significant step, not the default way to solve a task.
+Prefer the existing language and `docs/language_spec.md`.
+
+If you believe the language needs additional capabilities, tell the user
+explicitly and propose an extension. Do not add one silently.
+
+A proposal lives in `specs/extensions/EXT-<TOPIC>-<n>.md`, is marked
+`proposed`, and is listed in `specs/extensions/README.md`. Copy
+`references/language-extension-template.md`; it is the canonical header.
+
+The user reviews the proposal and must explicitly approve it before
+implementation. Silence is not approval. The agent must not self-approve.
+
+`docs/` is human-authored: never edit it. Only the user may move an approved
+extension into `docs/language_spec.md`.
+
+Do not add new language-extension proposals or normative contracts to
+`compiler/`; link to the extension or its `R-*` implementation spec. Existing
+compiler README prose is a guide, not the normative source.
+
+See `references/language-extensions.md` for the full process.
 
 ## Guardrails
 

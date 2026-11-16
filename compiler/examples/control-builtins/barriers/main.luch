@@ -1,0 +1,12 @@
+static VALUE: u32 = 0;
+fn fail() { let zero: i32 = 0; let bad: i32 = 1 / zero; }
+fn main() {
+    VALUE = 21;
+    @dsb();
+    let a: u32 = VALUE;
+    VALUE = a * 2;
+    @isb();
+    let b: u32 = VALUE;
+    @dmb();
+    if a != 21u32 || b != 42u32 { fail(); }
+}

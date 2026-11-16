@@ -1,0 +1,15 @@
+// Подмножество Irq, доступное одновременно STM32F427 и STM32F405.
+// Значения — индексы таблицы векторов, не CMSIS IRQn.
+pub enum Irq {
+    SysTick = 15,
+    EXTI0 = 22,
+    EXTI15_10 = 56,
+    TIM6_DAC = 70,
+    TIM7 = 71,
+    USART1 = 53,
+    USART2 = 54,
+    USART3 = 55,
+    USART6 = 87,
+    DMA1_Stream0 = 27,
+    DMA2_Stream0 = 72
+};

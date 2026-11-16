@@ -1,0 +1,18 @@
+// Самопроверка скалярных операций без периферии.
+fn factorial(n: i32) -> i32 {
+    let result: i32 = 1;
+    while n > 1 {
+        result = result * n;
+        n = n - 1;
+    }
+    return result;
+}
+
+fn main() {
+    let result: i32 = factorial(6);
+    if result != 720 {
+        // При ошибке результат будет виден как языковая ошибка с кодом 1.
+        let divisor: i32 = 0;
+        let failure: i32 = 1 / divisor;
+    }
+}

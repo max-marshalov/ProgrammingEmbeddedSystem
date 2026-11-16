@@ -1,0 +1,16 @@
+enum Mode { Add, Skip }
+const LIMIT: u32 = 6;
+
+fn result() -> i32 {
+    let total: i32 = 0;
+    for (let i: u32 = 0; i < LIMIT; i = i + 1) {
+        if i == 2 { continue; }
+        if i == 5 { break; }
+        let mode: Mode = Mode::Add;
+        switch mode {
+            Mode::Add => { total = total + (i as i32); }
+            Mode::Skip => { }
+        }
+    }
+    return total;
+}

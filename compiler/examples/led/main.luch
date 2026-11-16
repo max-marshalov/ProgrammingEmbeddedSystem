@@ -1,0 +1,28 @@
+// SDK-1.1M / STM32F427: включить LED1 на PD13 и сохранить состояние других пинов.
+fn main() {
+    // RCC_AHB1ENR: включить GPIOD и прочитать обратно для задержки запуска тактирования.
+    let clock: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, clock | 0x00000008);
+    let clock_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+
+    // До включения выхода погасить LED1 через GPIOD_BSRR (BR13).
+    @write_volatile_u32(0x40020C18, 0x20000000);
+    @dmb();
+
+    // PD13: push-pull, без подтяжки; остальные выводы не менять.
+    let output_type: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, output_type & 0xFFFFDFFF);
+    let pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, pulls & 0xF3FFFFFF);
+    @dmb();
+
+    // GPIOD_MODER[27:26] = 01: выход общего назначения.
+    let modes: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (modes & 0xF3FFFFFF) | 0x04000000);
+    @dmb();
+
+    // Установить PD13 через GPIOD_BSRR (BS13); LED1 активен высоким уровнем.
+    @write_volatile_u32(0x40020C18, 0x00002000);
+    @dmb();
+}

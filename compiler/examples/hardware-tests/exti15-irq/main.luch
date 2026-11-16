@@ -1,0 +1,89 @@
+// SDK-1.1M: PC15 button, active low; EXTI15_10 = IRQ40.
+import stdlib;
+
+static PHASE: u32 = 0;
+static SOFTWARE_IRQS: u32 = 0;
+static FALL_SEEN: bool = false;
+static DONE: bool = false;
+
+#[isr(stdlib.Irq::EXTI15_10)]
+fn button_edge() {
+    if (@read_volatile_u32(0x40013C14) & 0x8000u32) != 0 {
+        @write_volatile_u32(0x40013C14, 0x8000); // EXTI_PR is write-one-to-clear
+        @critical {
+            if PHASE == 0u32 {
+                SOFTWARE_IRQS = SOFTWARE_IRQS + 1u32;
+            } else if !DONE {
+                let level: u32 = @read_volatile_u32(0x40020810) & 0x8000u32;
+                if level == 0u32 {
+                    FALL_SEEN = true;
+                    show(3);
+                } else if FALL_SEEN {
+                    DONE = true;
+                    show(7);
+                }
+            }
+        }
+    }
+}
+
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x0C);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    let apb: u32 = @read_volatile_u32(0x40023844);
+    @write_volatile_u32(0x40023844, apb | 0x4000);
+    let apb_sync: u32 = @read_volatile_u32(0x40023844);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let typ: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, typ & 0xFFFF1FFF);
+    let led_pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, led_pulls & 0x03FFFFFF);
+    let led_mode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (led_mode & 0x03FFFFFF) | 0x54000000);
+    let pc_mode: u32 = @read_volatile_u32(0x40020800);
+    @write_volatile_u32(0x40020800, pc_mode & 0x3FFFFFFF);
+    let pc_pull: u32 = @read_volatile_u32(0x4002080C);
+    @write_volatile_u32(0x4002080C, (pc_pull & 0x3FFFFFFF) | 0x40000000);
+    let exticr: u32 = @read_volatile_u32(0x40013814);
+    @write_volatile_u32(0x40013814, (exticr & 0xFFFF0FFF) | 0x2000);
+    @dmb();
+    if (@read_volatile_u32(0x40020810) & 0x8000u32) == 0u32 { show(2); return; }
+
+    let imr: u32 = @read_volatile_u32(0x40013C00);
+    @write_volatile_u32(0x40013C00, imr & 0xFFFF7FFF);
+    let rising: u32 = @read_volatile_u32(0x40013C08);
+    let falling: u32 = @read_volatile_u32(0x40013C0C);
+    @write_volatile_u32(0x40013C08, rising & 0xFFFF7FFF);
+    @write_volatile_u32(0x40013C0C, falling & 0xFFFF7FFF);
+    @write_volatile_u32(0x40013C14, 0x8000);
+    @write_volatile_u32(0xE000E284, 0x100); // IRQ40 pending clear
+    @write_volatile_u32(0xE000E104, 0x100); // IRQ40 ISER1 bit 8
+    @write_volatile_u32(0x40013C00, imr | 0x8000);
+    @write_volatile_u32(0x40013C10, 0x8000); // software EXTI15
+    @dmb();
+    let attempts: u32 = 0;
+    let arrived: bool = false;
+    while attempts < 1000000u32 {
+        @critical { if SOFTWARE_IRQS == 1u32 { arrived = true; } }
+        if arrived { break; }
+        attempts = attempts + 1u32;
+    }
+    if !arrived { show(4); return; }
+    @write_volatile_u32(0x40013C00, imr & 0xFFFF7FFF);
+    @write_volatile_u32(0x40013C14, 0x8000);
+    @write_volatile_u32(0xE000E284, 0x100);
+    @critical { PHASE = 1u32; }
+    @write_volatile_u32(0x40013C08, rising | 0x8000);
+    @write_volatile_u32(0x40013C0C, falling | 0x8000);
+    show(1); // ready: software interrupt delivered
+    @write_volatile_u32(0x40013C00, imr | 0x8000);
+    while true {}
+}
+
+// LED3:LED2:LED1 as a three-bit status code.
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7u32) << 13) | (((~code) & 7u32) << 29));
+    @dmb();
+}

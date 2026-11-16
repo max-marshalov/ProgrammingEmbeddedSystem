@@ -1,0 +1,30 @@
+import bus;
+
+// PCA9538 0x71: rows P0..P3, columns P4..P6, active-low.
+pub fn init() -> bool {
+    // Put all rows in high impedance before changing the output latch.
+    if !bus.write_reg(0x71, 3, 0xFF) { return false; }
+    return bus.write_reg(0x71, 1, 0);
+}
+
+// Bit row*3+column: top row 0..2, second 3..5, etc.
+pub fn scan() -> u32 {
+    let keys: u32 = 0;
+    let row: u32 = 0;
+    while row < 4 {
+        // Selected row is low output; all other rows stay high impedance.
+        if !bus.write_reg(0x71, 3, 0xFF & ~(1u32 << row)) { return 0; }
+        let pins: u32 = bus.read_reg(0x71, 0);
+        if !bus.ok() { return 0; }
+        let col: u32 = 0;
+        while col < 3 {
+            if (pins & (1u32 << (4 + col))) == 0 {
+                keys = keys | (1u32 << (row * 3 + col));
+            }
+            col = col + 1;
+        }
+        row = row + 1;
+    }
+    if !bus.write_reg(0x71, 3, 0xFF) { return 0; }
+    return keys;
+}

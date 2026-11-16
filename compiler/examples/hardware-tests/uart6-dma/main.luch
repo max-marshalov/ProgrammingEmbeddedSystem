@@ -1,0 +1,145 @@
+// F427 only. Requires this example's linker profile; see README before wiring.
+// RX DMA2 S1 channel 5, TX DMA2 S6 channel 5, USART6 PC6 -> PC7.
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x0040000C); // DMA2, GPIOC, GPIOD
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let typ: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, typ & 0xFFFF1FFF);
+    let pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, pulls & 0x03FFFFFF);
+    let mode: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (mode & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x0000FCFC) != 0 { show(7); return; }
+    let apb: u32 = @read_volatile_u32(0x40023844);
+    @write_volatile_u32(0x40023844, apb | 0x20);
+    let apb_sync: u32 = @read_volatile_u32(0x40023844);
+    @dmb();
+
+    // PC6/7 AF8; preserve the rest of GPIOC.
+    let ctype: u32 = @read_volatile_u32(0x40020804);
+    @write_volatile_u32(0x40020804, ctype & 0xFFFFFFBF);
+    let speed: u32 = @read_volatile_u32(0x40020808);
+    @write_volatile_u32(0x40020808, speed | 0x0000F000);
+    let cpull: u32 = @read_volatile_u32(0x4002080C);
+    @write_volatile_u32(0x4002080C, (cpull & 0xFFFF0FFF) | 0x00004000);
+    let af: u32 = @read_volatile_u32(0x40020820);
+    @write_volatile_u32(0x40020820, (af & 0x00FFFFFF) | 0x88000000);
+    let cmode: u32 = @read_volatile_u32(0x40020800);
+    @write_volatile_u32(0x40020800, (cmode & 0xFFFF0FFF) | 0x0000A000);
+    @dmb();
+
+    if !stop_streams() { show(6); return; }
+    @write_volatile_u32(0x4001140C, 0); // CR1
+    @write_volatile_u32(0x40011410, 0); // CR2, 1 stop bit
+    @write_volatile_u32(0x40011414, 0); // CR3
+    @write_volatile_u32(0x40011408, 139); // nominal 115108 baud from 16 MHz
+    @write_volatile_u32(0x4001140C, 0x200C); // UE | TE | RE
+    let before: u32 = @read_volatile_u32(0x40011400);
+    if (before & 0x2F) != 0 {
+        let ignored: u32 = @read_volatile_u32(0x40011404); // SR then DR clears errors/RXNE
+        show(3); return;
+    }
+
+    // Reserved NOLOAD SRAM2 range; words encode 00 55 AA FF 4C 75 63 68.
+    @write_volatile_u32(0x2001FF00, 0xCCCCCCCC);
+    @write_volatile_u32(0x2001FF04, 0xCCCCCCCC);
+    @write_volatile_u32(0x2001FF08, 0xA1B2C3D4);
+    @write_volatile_u32(0x2001FF0C, 0x55667788);
+    @write_volatile_u32(0x2001FF10, 0xFFAA5500);
+    @write_volatile_u32(0x2001FF14, 0x6863754C);
+    @write_volatile_u32(0x2001FF18, 0x12345678);
+    @write_volatile_u32(0x2001FF1C, 0x89ABCDEF);
+    @dmb();
+
+    @write_volatile_u32(0x40026408, 0x00000F40); // S1 flags only
+    @write_volatile_u32(0x4002640C, 0x003D0000); // S6 flags only
+    @write_volatile_u32(0x40026428, 0x0A000400); // S1 channel5, MINC, P->M, bytes
+    @write_volatile_u32(0x4002642C, 8); // NDTR
+    @write_volatile_u32(0x40026430, 0x40011404); // PAR USART6_DR
+    @write_volatile_u32(0x40026434, 0x2001FF00); // M0AR RX
+    @write_volatile_u32(0x4002643C, 0); // direct mode
+    @write_volatile_u32(0x400264A0, 0x0A000440); // S6 channel5, MINC, M->P
+    @write_volatile_u32(0x400264A4, 8);
+    @write_volatile_u32(0x400264A8, 0x40011404);
+    @write_volatile_u32(0x400264AC, 0x2001FF10); // M0AR TX
+    @write_volatile_u32(0x400264B4, 0); // direct mode
+    @dmb();
+    @write_volatile_u32(0x40026428, 0x0A000401); // enable RX first
+    @dmb();
+    @write_volatile_u32(0x40011414, 0x40); // DMAR after RX stream enabled
+    @write_volatile_u32(0x400264A0, 0x0A000441); // enable TX
+    @dmb();
+    @write_volatile_u32(0x40011414, 0xC0); // DMAR | DMAT after TX stream enabled
+    @dmb();
+
+    let result: u32 = wait_transfer();
+    if !stop_streams() { show(6); return; }
+    // Catch an error arriving after the last poll but before both streams stop.
+    let final_rx: u32 = @read_volatile_u32(0x40026400);
+    let final_tx: u32 = @read_volatile_u32(0x40026404);
+    if (final_rx & 0x340u32) != 0u32 || (final_tx & 0x000D0000u32) != 0u32 {
+        if result == 1u32 { result = 2; }
+    }
+    // RXNE here means an unexpected additional byte after DMA consumed 8 bytes.
+    let final_sr: u32 = @read_volatile_u32(0x40011400);
+    if (final_sr & 0x2Fu32) != 0u32 {
+        let dr: u32 = @read_volatile_u32(0x40011404);
+        if result == 1u32 { result = 3; }
+    }
+    @write_volatile_u32(0x40026408, 0x00000F40); // clear S1 only after checking
+    @write_volatile_u32(0x4002640C, 0x003D0000); // clear S6 only after checking
+    if result == 1 {
+        if @read_volatile_u32(0x2001FF00) != 0xFFAA5500u32 ||
+           @read_volatile_u32(0x2001FF04) != 0x6863754Cu32 ||
+           @read_volatile_u32(0x2001FF08) != 0xA1B2C3D4u32 ||
+           @read_volatile_u32(0x2001FF0C) != 0x55667788u32 ||
+           @read_volatile_u32(0x2001FF18) != 0x12345678u32 ||
+           @read_volatile_u32(0x2001FF1C) != 0x89ABCDEFu32 { result = 5; }
+    }
+    show(result);
+}
+
+fn wait_transfer() -> u32 {
+    let count: u32 = 3000000;
+    while count > 0u32 {
+        let rx: u32 = @read_volatile_u32(0x40026400);
+        let tx: u32 = @read_volatile_u32(0x40026404);
+        let sr: u32 = @read_volatile_u32(0x40011400);
+        if (rx & 0x340u32) != 0u32 || (tx & 0x000D0000u32) != 0u32 { return 2; }
+        if (sr & 0x0Fu32) != 0u32 { return 3; }
+        if (rx & 0x800u32) != 0u32 && (tx & 0x00200000u32) != 0u32 && (sr & 0x40u32) != 0u32 {
+            if @read_volatile_u32(0x4002642C) == 0u32 && @read_volatile_u32(0x400264A4) == 0u32 { return 1; }
+            return 2;
+        }
+        count = count - 1u32;
+    }
+    return 4;
+}
+
+fn stop_streams() -> bool {
+    @write_volatile_u32(0x40011414, 0); // stop USART DMA requests
+    let rx: u32 = @read_volatile_u32(0x40026428);
+    let tx: u32 = @read_volatile_u32(0x400264A0);
+    @write_volatile_u32(0x40026428, rx & 0xFFFFFFFE);
+    @write_volatile_u32(0x400264A0, tx & 0xFFFFFFFE);
+    let count: u32 = 1000000;
+    while count > 0u32 {
+        if (@read_volatile_u32(0x40026428) & 1u32) == 0u32 &&
+           (@read_volatile_u32(0x400264A0) & 1u32) == 0u32 {
+            @dmb();
+            return true;
+        }
+        count = count - 1u32;
+    }
+    return false;
+}
+
+fn show(code: u32) {
+    @write_volatile_u32(0x40020C18, ((code & 7u32) << 13) | (((~code) & 7u32) << 29));
+    @dmb();
+}

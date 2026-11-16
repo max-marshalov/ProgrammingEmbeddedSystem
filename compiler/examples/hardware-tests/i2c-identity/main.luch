@@ -1,0 +1,162 @@
+// SDK-1.1M: I2C1 PB8/PB9, LSM9DS1 AG 0x6A, WHO_AM_I 0x0F = 0x68.
+// Status on LED3:LED2:LED1, binary: 1 pass, 2 NACK, 3 timeout,
+// 4 bus/arbitration/overrun, 5 unexpected identity, 6 unexpected ACK, 7 clock.
+fn main() {
+    let ahb: u32 = @read_volatile_u32(0x40023830);
+    @write_volatile_u32(0x40023830, ahb | 0x0A);
+    let ahb_sync: u32 = @read_volatile_u32(0x40023830);
+    @dmb();
+    // Three active-high LEDs PD13..15; preserve the remaining pins.
+    @write_volatile_u32(0x40020C18, 0xE0000000);
+    let otype: u32 = @read_volatile_u32(0x40020C04);
+    @write_volatile_u32(0x40020C04, otype & 0xFFFF1FFF);
+    let pulls: u32 = @read_volatile_u32(0x40020C0C);
+    @write_volatile_u32(0x40020C0C, pulls & 0x03FFFFFF);
+    @dmb();
+    let modes: u32 = @read_volatile_u32(0x40020C00);
+    @write_volatile_u32(0x40020C00, (modes & 0x03FFFFFF) | 0x54000000);
+    @dmb();
+
+    // This fixture uses reset-clock HSI = nominal 16 MHz, AHB/APB1 /1.
+    let cfgr: u32 = @read_volatile_u32(0x40023808);
+    if (cfgr & 0x00001CFC) != 0 { show(7); return; }
+
+    let apb: u32 = @read_volatile_u32(0x40023840);
+    @write_volatile_u32(0x40023840, apb | 0x00200000);
+    let apb_sync: u32 = @read_volatile_u32(0x40023840);
+    @dmb();
+
+    // PB8/9 open-drain AF4, external 10 kOhm pull-ups on SDK-1.1M.
+    let gpio_type: u32 = @read_volatile_u32(0x40020404);
+    @write_volatile_u32(0x40020404, gpio_type | 0x00000300);
+    let gpio_speed: u32 = @read_volatile_u32(0x40020408);
+    @write_volatile_u32(0x40020408, gpio_speed | 0x000F0000);
+    let gpio_pull: u32 = @read_volatile_u32(0x4002040C);
+    @write_volatile_u32(0x4002040C, gpio_pull & 0xFFF0FFFF);
+    let gpio_af: u32 = @read_volatile_u32(0x40020424);
+    @write_volatile_u32(0x40020424, (gpio_af & 0xFFFFFF00) | 0x44);
+    @dmb();
+    let gpio_mode: u32 = @read_volatile_u32(0x40020400);
+    @write_volatile_u32(0x40020400, (gpio_mode & 0xFFF0FFFF) | 0x000A0000);
+    @dmb();
+
+    // I2C1 disabled while setting PCLK1 MHz, standard-mode CCR, TRISE.
+    @write_volatile_u32(0x40005400, 0);
+    @write_volatile_u32(0x40005404, 16);
+    @write_volatile_u32(0x40005408, 0x4000);
+    // 80 kHz nominal avoids the ES0206 repeated-START issue at 88-100 kHz.
+    @write_volatile_u32(0x4000541C, 100);
+    @write_volatile_u32(0x40005420, 17);
+    @dmb();
+    @write_volatile_u32(0x40005400, 1);
+    let result: u32 = identity();
+    if result == 1 { result = absent_address(); }
+    show(result);
+}
+
+// Poll SR1 for an event or error, never indefinitely. Zero means timeout.
+fn wait_status(mask: u32) -> u32 {
+    let count: u32 = 500000;
+    while count > 0 {
+        let status: u32 = @read_volatile_u32(0x40005414);
+        if (status & (mask | 0x0F00)) != 0 { return status; }
+        count = count - 1;
+    }
+    return 0;
+}
+
+fn wait_idle() -> bool {
+    let count: u32 = 500000;
+    while count > 0 {
+        if (@read_volatile_u32(0x40005418) & 0x02) == 0 { return true; }
+        count = count - 1;
+    }
+    return false;
+}
+
+// Stop only while this controller is master; arbitration loss must not stop another master.
+fn stop() {
+    let sr2: u32 = @read_volatile_u32(0x40005418);
+    if (sr2 & 1) != 0 {
+        let cr1: u32 = @read_volatile_u32(0x40005400);
+        @write_volatile_u32(0x40005400, cr1 | 0x0200);
+    }
+}
+
+fn failure(status: u32) -> u32 {
+    stop();
+    if (status & 0x0400) != 0 {
+        let sr1: u32 = @read_volatile_u32(0x40005414);
+        @write_volatile_u32(0x40005414, sr1 & 0xFFFFFBFF);
+    }
+    if (status & 0x0B00) != 0 { return 4; }
+    if (status & 0x0400) != 0 { return 2; }
+    return 3;
+}
+
+fn start() -> u32 {
+    let cr1: u32 = @read_volatile_u32(0x40005400);
+    @write_volatile_u32(0x40005400, cr1 | 0x0100);
+    return wait_status(1);
+}
+
+fn identity() -> u32 {
+    if !wait_idle() { return 3; }
+    let s: u32 = start();
+    if (s & 0x0F01) != 1 { return failure(s); }
+    @write_volatile_u32(0x40005410, 0xD4);
+    s = wait_status(0x02);
+    if (s & 0x0F02) != 0x02 { return failure(s); }
+    let tx_addr_clear: u32 = @read_volatile_u32(0x40005418);
+    s = wait_status(0x80);
+    if (s & 0x0F80) != 0x80 { return failure(s); }
+    @write_volatile_u32(0x40005410, 0x0F);
+    s = wait_status(0x04);
+    if (s & 0x0F04) != 0x04 { return failure(s); }
+    s = start();
+    if (s & 0x0F01) != 1 { return failure(s); }
+    @write_volatile_u32(0x40005410, 0xD5);
+    s = wait_status(0x02);
+    if (s & 0x0F02) != 0x02 { return failure(s); }
+    // One-byte receive: ACK=0 BEFORE SR1->SR2 clears ADDR; STOP immediately after.
+    let cr1: u32 = @read_volatile_u32(0x40005400);
+    @write_volatile_u32(0x40005400, cr1 & 0xFFFFFBFF);
+    let rx_addr_clear: u32 = @read_volatile_u32(0x40005418);
+    @write_volatile_u32(0x40005400, (cr1 & 0xFFFFFBFF) | 0x0200);
+    s = wait_status(0x40);
+    if (s & 0x0F40) != 0x40 { return failure(s); }
+    let value: u32 = @read_volatile_u32(0x40005410) & 0xFF;
+    if !wait_idle() { return 3; }
+    if value != 0x68 { return 5; }
+    return 1;
+}
+
+// On the known unmodified board 0x55 was absent. An attached device can ACK it.
+fn absent_address() -> u32 {
+    if !wait_idle() { return 3; }
+    let s: u32 = start();
+    if (s & 0x0F01) != 1 { return failure(s); }
+    @write_volatile_u32(0x40005410, 0xAA);
+    s = wait_status(0x02);
+    if (s & 0x0B00) != 0 { return failure(s); }
+    if (s & 0x0400) != 0 {
+        stop();
+        let sr1: u32 = @read_volatile_u32(0x40005414);
+        @write_volatile_u32(0x40005414, sr1 & 0xFFFFFBFF);
+        if !wait_idle() { return 3; }
+        return 1;
+    }
+    if (s & 0x02) != 0 {
+        let clear: u32 = @read_volatile_u32(0x40005418);
+        stop();
+        if !wait_idle() { return 3; }
+        return 6;
+    }
+    return failure(s);
+}
+
+fn show(code: u32) {
+    // BSRR sets selected LEDs and resets all others in one write.
+    @write_volatile_u32(0x40020C18, ((code & 7) << 13) | (((~code) & 7) << 29));
+    @dmb();
+}

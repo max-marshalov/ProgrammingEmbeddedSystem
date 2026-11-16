@@ -1,0 +1,8 @@
+# Тесты компилятора и STM32F427
+
+- Spec: R-TEST-1, R-STATIC-1, R-CRITICAL-1, R-FLOAT-1, R-ISR-1, R-ATOMIC-1, R-SPI-TEST-1, R-HW-IRQ-1, R-UART-IRQ-1, R-HW-DMA-1; задачи T-21–T-28 и T-14. Пользователь уточнил добавить только `float`, не `double`; inline asm языка оставить предложением.
+- Реализованы scalar static, `@critical`, float binary32, ограниченные языковые ISR/импорт stdlib.Irq, атомарный static `atomic_u32` и профильные таблицы IRQ со слабыми символами. Проверены ISR с FP-контекстом и конкурентное обновление атомика в QEMU; все варианты вложенности и принудительное прерывание между LDREX/STREX не доказаны.
+- Все образы генерируются для **32-битной ARM Cortex-M4**, адреса и указатели 32-битные. QEMU F405 и flash F427 имеют раздельные карты векторов.
+- `mvnw clean verify` с LLVM 23.1.5 и QEMU 11.1.0: 80 JUnit-тестов, 0 ошибок, 0 пропусков; grammar/scalar/checker прошли. Фактический ARM ELF дополнительно исследован Capstone: инструкции `vadd.f32`, `vsub.f32`, `vmul.f32`, `vdiv.f32`; физический F427 не запускался.
+- Собраны 15 пар ELF/BIN, в том числе 11 аппаратных примеров: GPIO/EXTI, TIM6/TIM2 PWM/capture, UART polling/IRQ/DMA, SPI и I2C. DMA использует особый linker profile и фиксированный раздел SRAM; общий API DMA и строки отсутствуют. Host-MMIO модели UART IRQ и DMA прошли 9 и 16 сценариев. Для UART6 PC6/PC7 необходима безопасная изоляция выхода FT2232 до перемычки; подробности в `compiler/examples/hardware-tests/README.md`.
+- Матрица и незавершённые области: `compiler/TEST_MATRIX.md`; детектор overflow стека, SPI на максимальной частоте, физические EXTI/TIM/PWM/capture/UART/DMA/SPI/I2C и подтверждение hardware-прошивок не выдавать за пройденные. `docs/` не изменялся.

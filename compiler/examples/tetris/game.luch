@@ -1,0 +1,233 @@
+// Pure game logic: no MMIO, time source, display, or keyboard dependencies.
+// Board rows use the low 10 bits; x grows right and y grows down.
+static ROWS: u32[20] = [0; 20];
+static KIND: u32 = 0;
+static ROT: u32 = 0;
+static X: i32 = 3;
+static Y: i32 = 0;
+static BAG: u32[7] = [0, 1, 2, 3, 4, 5, 6];
+static BAG_POS: u32 = 7;
+static RANDOM: u32 = 0xA5F12347;
+static LINES: u32 = 0;
+static SCORE: u32 = 0;
+static OVER: bool = false;
+// I, O, T, J, L, S, Z. Four 4-bit rows, least significant row first.
+const SHAPES: u32[7] = [0x00F0, 0x0066, 0x0072, 0x0071, 0x0074, 0x0036, 0x0063];
+
+fn shape_cell(kind: u32, rotation: u32, x: u32, y: u32) -> bool {
+    // Transform the target coordinate back into the unrotated 4x4 mask.
+    let cx: u32 = x;
+    let cy: u32 = y;
+    let r: u32 = 0;
+    while r < rotation {
+        let old: u32 = cx;
+        cx = cy;
+        cy = 3 - old;
+        r = r + 1;
+    }
+    return (SHAPES[kind] & (1u32 << (cy * 4 + cx))) != 0;
+}
+
+fn fits(kind: u32, rotation: u32, px: i32, py: i32) -> bool {
+    let y: u32 = 0;
+    while y < 4 {
+        let x: u32 = 0;
+        while x < 4 {
+            if shape_cell(kind, rotation, x, y) {
+                let bx: i32 = px + (x as i32);
+                let by: i32 = py + (y as i32);
+                if bx < 0 || bx >= 10 || by < 0 || by >= 20 { return false; }
+                if (ROWS[by as u32] & (1u32 << (bx as u32))) != 0 { return false; }
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    return true;
+}
+
+// xorshift32 and rejection sampling, followed by Fisher-Yates shuffle.
+pub fn add_entropy(value: u32) {
+    RANDOM = RANDOM ^ value;
+    if RANDOM == 0 { RANDOM = 0xA5F12347; }
+}
+
+fn random_word() -> u32 {
+    RANDOM = RANDOM ^ (RANDOM << 13);
+    RANDOM = RANDOM ^ (RANDOM >> 17);
+    RANDOM = RANDOM ^ (RANDOM << 5);
+    return RANDOM;
+}
+
+fn shuffle() {
+    let i: u32 = 0;
+    while i < 7 { BAG[i] = i; i = i + 1; }
+    i = 6;
+    while i > 0 {
+        let j: u32 = random_word() & 7;
+        while j > i { j = random_word() & 7; }
+        let temp: u32 = BAG[i]; BAG[i] = BAG[j]; BAG[j] = temp;
+        i = i - 1;
+    }
+    BAG_POS = 0;
+}
+
+fn spawn() {
+    if BAG_POS >= 7 { shuffle(); }
+    KIND = BAG[BAG_POS];
+    BAG_POS = BAG_POS + 1;
+    ROT = 0;
+    X = 3;
+    Y = 0;
+    if !fits(KIND, ROT, X, Y) { OVER = true; }
+}
+
+pub fn reset() {
+    let i: u32 = 0;
+    while i < 20 { ROWS[i] = 0; i = i + 1; }
+    BAG_POS = 7;
+    LINES = 0;
+    SCORE = 0;
+    OVER = false;
+    spawn();
+}
+
+pub fn move(dx: i32) -> bool {
+    if OVER { return false; }
+    if fits(KIND, ROT, X + dx, Y) { X = X + dx; return true; }
+    return false;
+}
+
+pub fn rotate() -> bool {
+    if OVER { return false; }
+    let next: u32 = (ROT + 1) & 3;
+    if fits(KIND, next, X, Y) { ROT = next; return true; }
+    return false;
+}
+
+fn clear_lines() {
+    let y: i32 = 19;
+    while y >= 0 {
+        if ROWS[y as u32] == 1023u32 {
+            let dst: i32 = y;
+            while dst > 0 {
+                ROWS[dst as u32] = ROWS[(dst - 1) as u32];
+                dst = dst - 1;
+            }
+            ROWS[0] = 0;
+            LINES = LINES + 1;
+            // Display saturates at six digits rather than wrapping around.
+            if SCORE < 999900 { SCORE = SCORE + 100; }
+        } else { y = y - 1; }
+    }
+}
+
+fn lock_piece() {
+    let y: u32 = 0;
+    while y < 4 {
+        let x: u32 = 0;
+        while x < 4 {
+            if shape_cell(KIND, ROT, x, y) {
+                let bx: u32 = (X + (x as i32)) as u32;
+                let by: u32 = (Y + (y as i32)) as u32;
+                ROWS[by] = ROWS[by] | (1u32 << bx);
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    clear_lines();
+    spawn();
+}
+
+pub fn down() -> bool {
+    if OVER { return false; }
+    if fits(KIND, ROT, X, Y + 1) { Y = Y + 1; return true; }
+    lock_piece();
+    return true;
+}
+
+pub fn hard_drop() {
+    if OVER { return; }
+    while fits(KIND, ROT, X, Y + 1) { Y = Y + 1; }
+    lock_piece();
+}
+
+pub fn cell(x: u32, y: u32) -> bool {
+    if x >= 10 || y >= 20 { return false; }
+    if (ROWS[y] & (1u32 << x)) != 0 { return true; }
+    if OVER { return false; }
+    let lx: i32 = (x as i32) - X;
+    let ly: i32 = (y as i32) - Y;
+    if lx < 0 || lx >= 4 || ly < 0 || ly >= 4 { return false; }
+    return shape_cell(KIND, ROT, lx as u32, ly as u32);
+}
+
+pub fn lines() -> u32 { return LINES; }
+pub fn score() -> u32 { return SCORE; }
+pub fn over() -> bool { return OVER; }
+
+// Executed by the host/QEMU regression harness; omitted from the board image by the linker.
+pub fn self_test() -> u32 {
+    let k: u32 = 0;
+    while k < 7 {
+        let r: u32 = 0;
+        while r < 4 {
+            let n: u32 = 0;
+            let sy: u32 = 0;
+            while sy < 4 {
+                let sx: u32 = 0;
+                while sx < 4 {
+                    if shape_cell(k, r, sx, sy) { n = n + 1; }
+                    sx = sx + 1;
+                }
+                sy = sy + 1;
+            }
+            if n != 4 { return 9; }
+            r = r + 1;
+        }
+        k = k + 1;
+    }
+    RANDOM = 0xA5F12347;
+    shuffle();
+    let seen: u32 = 0;
+    let b: u32 = 0;
+    while b < 7 {
+        if BAG[b] >= 7 { return 10; }
+        let bit: u32 = 1u32 << BAG[b];
+        if (seen & bit) != 0 { return 11; }
+        seen = seen | bit;
+        b = b + 1;
+    }
+    if seen != 127 { return 12; }
+    RANDOM = 1;
+    shuffle();
+    let first: u32 = 0;
+    b = 0;
+    while b < 7 { first = first | (BAG[b] << (b * 3)); b = b + 1; }
+    RANDOM = 2;
+    shuffle();
+    let second: u32 = 0;
+    b = 0;
+    while b < 7 { second = second | (BAG[b] << (b * 3)); b = b + 1; }
+    if first == second { return 13; }
+    reset();
+    KIND = 0; ROT = 0; X = 3; Y = 0;
+    if !cell(3, 1) || !cell(6, 1) || cell(2, 1) { return 1; }
+    if !move(-1) || !move(-1) || !move(-1) || move(-1) { return 2; }
+    if !rotate() { return 3; }
+    hard_drop();
+    if ROWS[16] == 0 && ROWS[17] == 0 && ROWS[18] == 0 && ROWS[19] == 0 { return 4; }
+    if KIND >= 7 { return 5; }
+    let clear: u32 = 0;
+    while clear < 20 { ROWS[clear] = 0; clear = clear + 1; }
+    ROWS[19] = 1023; ROWS[18] = 1023; ROWS[17] = 5;
+    clear_lines();
+    if LINES != 2 || SCORE != 200 || ROWS[19] != 5 || ROWS[18] != 0 { return 6; }
+    ROWS[0] = 1023; ROWS[1] = 1023; ROWS[2] = 1023; ROWS[3] = 1023;
+    spawn();
+    if !OVER || move(1) || rotate() { return 7; }
+    reset();
+    if OVER || LINES != 0 || SCORE != 0 || ROWS[19] != 0 { return 8; }
+    return 0;
+}

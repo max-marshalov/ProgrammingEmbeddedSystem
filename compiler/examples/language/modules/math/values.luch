@@ -1,0 +1,9 @@
+pub const COUNT: u32 = 3;
+
+pub fn sum(data: ref [i32]) -> i32 {
+    let total: i32 = 0;
+    for (let i: u32 = 0; i < @len(data); i = i + 1) {
+        total = total + data[i];
+    }
+    return total;
+}
