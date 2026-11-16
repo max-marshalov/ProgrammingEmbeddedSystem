@@ -45,6 +45,7 @@
 - [EXT-ATOMIC-1: Atomic `atomic_u32` operations](extensions/EXT-ATOMIC-1.md) — proposed; implementation R-ATOMIC-1.
 
 ## Changelog
+- 2026-11-16: уточнены шаблон и двуязычные поля заголовка расширений; правило `compiler/` сужено до новых предложений и контрактов, существующий README остаётся руководством; добавлено явное «запрос не равен одобрению».
 - 2026-11-16: уточнено владение статусами расширений: решение принимает пользователь, агент только фиксирует `approved`/`rejected`/`migrated` после записанного решения; это согласовано с процессом в `spec-workflow`.
 - 2026-11-16: предложения `compiler/FLOAT.md` и `compiler/ATOMIC.md` перенесены в `specs/extensions/` как EXT-FLOAT-1 и EXT-ATOMIC-1; реализации остались в R-FLOAT-1 и R-ATOMIC-1, изменение статуса требует явного review пользователя.
 - 2026-11-16: created R-EXTENSIONS-1 — a separate `specs/extensions/` proposal layer with `EXT-*` IDs, statuses `proposed | approved | rejected | migrated`, and an explicit user-review gate; the process lives in the `spec-workflow` skill, not in `AGENTS.md`.

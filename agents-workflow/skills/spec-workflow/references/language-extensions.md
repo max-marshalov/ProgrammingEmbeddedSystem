@@ -61,7 +61,9 @@ was ever given - mark it `proposed` and ask.
   `specs/extensions/EXT-FLOAT-1.md`.
 - `TOPIC` is a short uppercase token; `n` starts at 1 and increments per topic.
 - H1: `# EXT-<TOPIC>-<n>: <title>`.
-- Required header fields:
+- Start from `language-extension-template.md`; do not hand-roll the header.
+- Required header fields (`Status`/`Decision` in English, or `Статус`/`Решение`
+  when the proposal is written in Russian):
 
 ```md
 - **Status:** proposed | approved | rejected | migrated
@@ -124,8 +126,9 @@ The same review bar as an implementation spec applies; see
   it; the review gate is not a formality.
 - **Silence-as-approval.** Treating no reply, a direct task order, or an
   existing branch as consent.
-- **Contracts in `compiler/`.** Normative language text belongs in the
-  extension or its `R-*` spec; `compiler/` notes may link, not define.
+- **New contracts in `compiler/`.** New normative language text belongs in the
+  extension or its `R-*` spec; `compiler/` notes may link, not define. Existing
+  compiler README prose is a guide, not the normative source.
 - **Editing `docs/`.** It is human-authored; propose the wording instead.
 - **Self-approval.** Changing `proposed` to `approved` without a recorded user
   decision, or inventing a status outside the table.

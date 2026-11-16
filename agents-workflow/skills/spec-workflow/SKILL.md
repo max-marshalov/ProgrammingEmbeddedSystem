@@ -67,8 +67,9 @@ Prefer the existing language and `docs/language_spec.md`.
 If you believe the language needs additional capabilities, tell the user
 explicitly and propose an extension. Do not add one silently.
 
-A proposal lives in `specs/extensions/EXT-<topic>-<n>.md`, is marked
-`proposed`, and is listed in `specs/extensions/README.md`.
+A proposal lives in `specs/extensions/EXT-<TOPIC>-<n>.md`, is marked
+`proposed`, and is listed in `specs/extensions/README.md`. Copy
+`references/language-extension-template.md`; it is the canonical header.
 
 The user reviews the proposal and must explicitly approve it before
 implementation. Silence is not approval. The agent must not self-approve.
@@ -76,8 +77,9 @@ implementation. Silence is not approval. The agent must not self-approve.
 `docs/` is human-authored: never edit it. Only the user may move an approved
 extension into `docs/language_spec.md`.
 
-`compiler/` must not contain normative language contracts; link to the
-extension or its `R-*` implementation spec.
+Do not add new language-extension proposals or normative contracts to
+`compiler/`; link to the extension or its `R-*` implementation spec. Existing
+compiler README prose is a guide, not the normative source.
 
 See `references/language-extensions.md` for the full process.
 
