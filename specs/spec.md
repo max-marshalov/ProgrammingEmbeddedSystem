@@ -39,7 +39,13 @@
 - [R-HW-DMA-1: USART6 loopback через DMA](2026-11-10-uart6-dma-loopback.md)
 - [Предложение inline-ассемблера: не принято](2026-11-10-inline-assembly-proposal.md)
 
+## Language extension proposals
+
+- [EXT-FLOAT-1: `float`](extensions/EXT-FLOAT-1.md) — proposed; implementation R-FLOAT-1.
+- [EXT-ATOMIC-1: Atomic `atomic_u32` operations](extensions/EXT-ATOMIC-1.md) — proposed; implementation R-ATOMIC-1.
+
 ## Changelog
+- 2026-11-16: предложения `compiler/FLOAT.md` и `compiler/ATOMIC.md` перенесены в `specs/extensions/` как EXT-FLOAT-1 и EXT-ATOMIC-1; реализации остались в R-FLOAT-1 и R-ATOMIC-1, изменение статуса требует явного review пользователя.
 - 2026-11-16: created R-EXTENSIONS-1 — a separate `specs/extensions/` proposal layer with `EXT-*` IDs, statuses `proposed | approved | rejected | migrated`, and an explicit user-review gate; the process lives in the `spec-workflow` skill, not in `AGENTS.md`.
 - 2026-11-16: created retrospective R-FOR-1, R-CONST-1, R-SWITCH-1, R-ARRAY-1, R-STRUCT-1, R-SIZEOF-1, R-REF-1, R-ADDR-1 and R-MODULE-1 for the contracts already implemented in PR #1.
 - 2026-11-12: created R-COMPILER-APP-1 — app-image компилятора для Windows и WSL, runtime lookup и проверка запуска.
