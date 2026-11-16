@@ -1,4 +1,4 @@
 interface:
   display_name: "Spec Workflow"
-  short_description: "Write, review, and index implementation specs"
-  default_prompt: "Use $spec-workflow to write or review a spec and keep specs/spec.md current."
+  short_description: "Write, review, and index specs and extension proposals"
+  default_prompt: "Use $spec-workflow to write or review a spec or language extension proposal and keep specs/spec.md current."
