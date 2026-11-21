@@ -72,6 +72,6 @@ mentions. Full taxonomy and extraction rules: `references/data-model.md`.
   into context.
 - Code edges are regex-derived (navigation aid), not compilation-accurate; do not treat
   `imports` as a complete dependency analysis.
-- `ROUTER.md` and `AGENTS.md` are authored sources the graph parses; the `specs/spec.md`
-  index block and `ROUTER.generated.md` are generated cross-checks, do not hand-edit those.
+- `ROUTER.md` and `AGENTS.md` are authored sources the graph parses; the generated
+  `specs/INDEX.md` and `ROUTER.generated.md` are cross-checks, do not hand-edit those.
 - The graph informs decisions; it does not execute them.

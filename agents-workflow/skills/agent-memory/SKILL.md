@@ -63,7 +63,8 @@ Use the cheapest tool that answers the question, in this order:
 Session directories accumulate; an index nobody can read is not memory.
 
 - Keep every session's `summary.md`. It is the unit other sessions retrieve.
-- After a session is finished and its outcome is recorded in `INDEX.md`, the
+- After a session is finished and its outcome is recorded in `summary.md` (and
+  reflected in the generated `INDEX.md` after running `memory_views.py`), the
   working files (`context.md`, `spec-analysis.md`, `reasoning.md`) are only worth
   keeping while their decisions are still live. Fold anything durable into
   `adrs/` (a decision that outlives the task) or into a topic section of a new

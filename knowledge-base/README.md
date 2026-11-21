@@ -11,6 +11,7 @@ someone already paid for with an experiment.
 
 ```bash
 python agents-workflow/skills/deep-research/scripts/knowledge_library.py rebuild-index
+python agents-workflow/skills/deep-research/scripts/knowledge_library.py rebuild-index --check
 ```
 
 Do not add a hand-maintained catalogue here.

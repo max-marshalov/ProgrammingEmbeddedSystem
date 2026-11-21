@@ -53,7 +53,7 @@ def render(directory: Path, label: str) -> str:
     rows = []
     if directory.is_dir():
         for path in sorted(directory.glob("*.md")):
-            if path.name in {"README.md", "INDEX.md"}:
+            if path.name in {"README.md", "INDEX.md"} or path.name.startswith("legacy-"):
                 continue
             rows.append(run_metadata(path))
     rows.sort(key=lambda row: (row["date"], row["title"]), reverse=True)
@@ -88,7 +88,7 @@ def main() -> int:
     for directory, label in SECTIONS:
         index = directory / "INDEX.md"
         content = render(directory, label)
-        rows = max(0, content.count("\n| ") - 1)
+        rows = 0 if "no runs yet" in content else max(0, content.count("\n| ") - 1)
         if args.check:
             current = index.read_text(encoding="utf-8") if index.exists() else ""
             if current != content:

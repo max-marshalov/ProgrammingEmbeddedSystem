@@ -102,7 +102,7 @@ deep_research.py probe-llms <domain>                   # check llms.txt
 knowledge_library.py local-search "query"              # KB keyword search
 knowledge_library.py list                              # list all topics
 knowledge_library.py show <slug>                       # show topic findings
-knowledge_library.py rebuild-index                     # regenerate knowledge-base/INDEX.md
+knowledge_library.py rebuild-index [--check]            # regenerate or verify knowledge-base/INDEX.md
 ```
 
 ## Knowledge library layout

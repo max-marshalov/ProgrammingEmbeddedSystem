@@ -8,6 +8,7 @@ recorded in a `## Changelog` section of the changed spec.
 - 2026-11-16: предложения `compiler/FLOAT.md` и `compiler/ATOMIC.md` перенесены в `specs/extensions/` как EXT-FLOAT-1 и EXT-ATOMIC-1; реализации остались в R-FLOAT-1 и R-ATOMIC-1, изменение статуса требует явного review пользователя.
 - 2026-11-16: created R-EXTENSIONS-1 — a separate `specs/extensions/` proposal layer with `EXT-*` IDs, statuses `proposed | approved | rejected | migrated`, and an explicit user-review gate; the process lives in the `spec-workflow` skill, not in `AGENTS.md`.
 - 2026-11-16: created retrospective R-FOR-1, R-CONST-1, R-SWITCH-1, R-ARRAY-1, R-STRUCT-1, R-SIZEOF-1, R-REF-1, R-ADDR-1 and R-MODULE-1 for the contracts already implemented in PR #1.
+- 2026-11-12: R-SDK-TETRIS-1 дополнен повёрнутым полем 120×60, случайными семёрками фигур, счётом, временным антидребезгом и проверкой flash.
 - 2026-11-12: created R-COMPILER-APP-1 — app-image компилятора для Windows и WSL, runtime lookup и проверка запуска.
 - 2026-11-12: updated R-CONTROL-EXAMPLES-1 — 8 программ QEMU, исправление ожидания HardFault, полный verify 264/0/0 и self-review.
 - 2026-11-12: created R-CONTROL-EXAMPLES-1 — самостоятельные программы QEMU и повторный аудит шести builtins.

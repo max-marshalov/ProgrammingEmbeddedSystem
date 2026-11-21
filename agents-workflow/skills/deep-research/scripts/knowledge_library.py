@@ -173,37 +173,40 @@ def _card_summary(path: Path) -> str:
     return (" ".join(body) or first_bullet)[:160]
 
 
-def _rebuild_index() -> None:
-    if not KB_ROOT.exists():
-        return
+def _index_lines() -> list[str]:
     rows = []
-    for path in sorted(KB_ROOT.glob("*.md")):
-        if path.name in {"README.md", "INDEX.md"}:
-            continue
-        title = next((line[2:].strip() for line in read(path).splitlines() if line.startswith("# ")), path.stem)
-        updated = datetime.fromtimestamp(path.stat().st_mtime, UTC).date().isoformat()
-        rows.append(f"| [{title}]({path.name}) | card | {_card_summary(path)} | {updated} |")
-    for d in sorted(KB_ROOT.iterdir()):
-        if not d.is_dir() or d.name.startswith("."):
-            continue
-        meta = load_meta(d.name)
-        title = meta.get("title", d.name)
-        updated = meta.get("updated", "")[:10]
-        fc = meta.get("finding_count", 0)
-        sc = meta.get("source_count", 0)
-        rows.append(f"| [{title}]({d.name}/findings.md) | topic | {fc} findings, {sc} sources | {updated} |")
-    lines = [
+    if KB_ROOT.exists():
+        for path in sorted(KB_ROOT.glob("*.md")):
+            if path.name in {"README.md", "INDEX.md"}:
+                continue
+            title = next((line[2:].strip() for line in read(path).splitlines() if line.startswith("# ")), path.stem)
+            updated = datetime.fromtimestamp(path.stat().st_mtime, UTC).date().isoformat()
+            rows.append(f"| [{title}]({path.name}) | card | {_card_summary(path)} | {updated} |")
+        for d in sorted(KB_ROOT.iterdir()):
+            if not d.is_dir() or d.name.startswith("."):
+                continue
+            meta = load_meta(d.name)
+            title = meta.get("title", d.name)
+            updated = meta.get("updated", "")[:10]
+            fc = meta.get("finding_count", 0)
+            sc = meta.get("source_count", 0)
+            rows.append(f"| [{title}]({d.name}/findings.md) | topic | {fc} findings, {sc} sources | {updated} |")
+    return [
         "# Knowledge Library Index",
         "",
         "| Entry | Type | Summary | Updated |",
         "|---|---|---|---|",
         *rows,
         "",
-        f"*Rebuilt {now_date()}. "
         "Query with `graph_query.py seed \"<topic>\" --type knowledge` or "
-        "`python knowledge_library.py local-search \"<terms>\"`.*",
+        "`python knowledge_library.py local-search \"<terms>\"`.",
     ]
-    KB_INDEX.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _rebuild_index() -> None:
+    if not KB_ROOT.exists():
+        return
+    KB_INDEX.write_text("\n".join(_index_lines()) + "\n", encoding="utf-8")
 
 
 # --------------------------------------------------------------------------
@@ -299,7 +302,15 @@ def cmd_show(a: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_rebuild_index(_a: argparse.Namespace) -> int:
+def cmd_rebuild_index(a: argparse.Namespace) -> int:
+    expected = "\n".join(_index_lines()) + "\n"
+    if a.check:
+        current = KB_INDEX.read_text(encoding="utf-8") if KB_INDEX.exists() else ""
+        if current != expected:
+            print(f"{KB_INDEX}: stale; run rebuild-index", file=sys.stderr)
+            return 1
+        print(f"{KB_INDEX}: ok")
+        return 0
     _rebuild_index()
     print(f"Rebuilt {KB_INDEX}")
     return 0
@@ -363,6 +374,7 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_list)
 
     p = sub.add_parser("rebuild-index", help="regenerate the local knowledge-base/INDEX.md")
+    p.add_argument("--check", action="store_true", help="verify the index is up to date")
     p.set_defaults(fn=cmd_rebuild_index)
 
     p = sub.add_parser("show", help="show findings for a topic")

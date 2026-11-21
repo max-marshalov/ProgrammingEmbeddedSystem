@@ -127,7 +127,7 @@ Handled end-to-end by `issue-workflow`; use `git-workflow` for the underlying
 branch, commit, issue, and PR operations. Local maintenance without a tracked
 issue can still use a local task/spec. Branch naming: `<type>/<area>-<issue>-<slug>`.
 Every agent-authored PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log:
-tasks/T-<n>.md` - `Why: ...` - `Model: <exact model id>` (use `Models: <id-1>,
+tasks/T-YYYYMMDD-<slug>.md` - `Why: ...` - `Model: <exact model id>` (use `Models: <id-1>,
 <id-2>` when several agents contributed). Every agent-authored issue body carries
 the same model line. If the runtime exposes no identifier, write
 `Model: unknown (<harness>)`; never guess.

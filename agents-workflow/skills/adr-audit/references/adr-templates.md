@@ -7,10 +7,10 @@
 
 ## ADR Template (Nygard + MADR hybrid)
 
-Save as `adrs/NNNN-short-imperative-title.md`:
+Save as `adrs/ADR-YYYYMMDD-<slug>.md`:
 
 ```markdown
-# NNNN. {Short title as an imperative verb phrase}
+# ADR-YYYYMMDD-<slug>: {Short title as an imperative verb phrase}
 
 **Status**: {Accepted | Proposed | Deprecated | Superseded by ADR-NNNN}
 **Date**: YYYY-MM-DD

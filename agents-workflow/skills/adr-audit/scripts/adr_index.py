@@ -36,12 +36,14 @@ def parse_adr(path: Path) -> dict[str, str]:
     title = normalize(heading.group(2)) if heading else identifier
     status = STATUS.search(text)
     date = DATE.search(text)
+    stem_date = re.match(r"ADR-(\d{4})(\d{2})(\d{2})-", path.stem)
+    fallback_date = "-".join(stem_date.groups()) if stem_date else "1970-01-01"
     return {
         "id": identifier,
         "file": path.name,
         "title": title.replace("|", r"\|"),
         "status": normalize(status.group(1)) if status else "Unknown",
-        "date": date.group(1) if date else "1970-01-01",
+        "date": date.group(1) if date else fallback_date,
     }
 
 

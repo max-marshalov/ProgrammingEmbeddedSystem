@@ -42,8 +42,8 @@ RE_WIKILINK = re.compile(r"\[\[([^\]]+)\]\]")
 RE_SPEC = re.compile(r"\bR-[A-Z0-9]+\b")
 RE_ISSUE = re.compile(r"(?:Fixes\s+)?#(\d+)\b")
 RE_TASK = re.compile(
-    r"\btasks/(T-(?:\d+|\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*))\.md\b"
-    r"|\b(T-(?:\d+|\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*))\b"
+    r"\btasks/(T-(?:\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*|\d+))\.md\b"
+    r"|\b(T-(?:\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*|\d+))\b"
 )
 RE_BACKTICK = re.compile(r"`([a-z0-9][a-z0-9-]+)`")
 RE_MD_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
