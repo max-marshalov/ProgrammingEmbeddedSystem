@@ -25,7 +25,7 @@ contributed. The `## Model` section is required for agents; humans may omit it.
 ## Actual Behavior    (errors, stack traces, screenshots - mandatory)
 ## Environment        (OS, runtime, version/commit)
 ## Model
-Model: <exact model identifier>
+Model: <exact model id>
 ```
 
 **Feature request:**
@@ -36,7 +36,7 @@ Model: <exact model identifier>
 ## Alternatives Considered
 ## Acceptance Criteria (checklist)
 ## Model
-Model: <exact model identifier>
+Model: <exact model id>
 ```
 
 ```bash

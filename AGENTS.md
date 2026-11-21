@@ -108,8 +108,10 @@ Every issue or pull request created or materially updated by an agent must state
 the model(s) used in its body. Use the exact identifier exposed by the runtime,
 including the provider prefix when present - never a generic family name.
 
-- One model: `Model: <provider>/<model-id>`
-- Several models: `Models: <provider>/<model-id>, <provider>/<model-id>`
+- One model: `Model: <exact model id>` - for example,
+  `Model: <provider>/<model-id>`
+- Several models: `Models: <id-1>, <id-2>` - for example,
+  `Models: <provider>/<model-id>, <provider>/<model-id>`
 
 Put the line at the end of the body. When another agent materially edits the
 body, append its identifier to the existing `Models:` line instead of replacing

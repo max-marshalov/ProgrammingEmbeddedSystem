@@ -77,7 +77,8 @@ ask for **Acceptance Criteria** (DoD) and which system behavior changes (**Spec*
    gh issue edit <n> --remove-label "status:todo" --add-label "status:in-progress"
    ```
 2. **Task log** `tasks/T-<n>.md` (committed in the same PR): **Why**, **Goal**,
-   **Plan** (3-7 checkboxes incl. tests), **Acceptance** (link to issue DoD).
+   **Plan** (3-7 checkboxes incl. tests), **Acceptance** (link to issue DoD),
+   **Model** (`Model: <exact model id>` or `Models: <id-1>, <id-2>`).
 3. **Spec.** If behavior changes, update the spec rules (`R-XXX`) via `spec-workflow`.
 4. **Implement test-first:** failing test -> code -> build/lint/test green.
 5. **PR.** Body must contain:

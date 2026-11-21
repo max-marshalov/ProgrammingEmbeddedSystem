@@ -30,10 +30,11 @@ Use `--draft` for early feedback; `gh pr ready` when complete.
 ## Related Issues
 Closes #42
 ## Model
-Model: <exact model identifier>
+Model: <exact model id>
 ```
 
-Use Models: <id-1>, <id-2> when several agents contributed; keep earlier entries when updating the body.
+Use `Models: <id-1>, <id-2>` when several agents contributed; keep earlier
+entries when updating the body.
 
 **Size:** reviewable in <= 30 minutes, typically under 400 changed lines.
 Split larger work into a PR sequence; keep refactoring commits separate from
