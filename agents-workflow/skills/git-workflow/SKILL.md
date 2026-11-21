@@ -27,6 +27,9 @@ reference file only when that sub-area is actually involved:
 4. Stage and commit one coherent group at a time; re-check status after each commit.
 5. Push only when requested; for new branches push with upstream tracking.
 6. Use `gh` for PRs, checks, and issues.
+7. Agent-authored issues and PRs state the model(s) used in the body:
+   `Model: <exact model id>`, or `Models: <id-1>, <id-2>` when several agents
+   contributed.
 
 ## Commits (summary)
 

@@ -101,3 +101,19 @@ as reference, cite it by path, never edit it in place.
 - **Skill discovery:** `skill_forge.py agents status` must report both skill
   surfaces `linked` and `CLAUDE.md` present. `BLOCKED (real directory)` means a
   local directory is shadowing a link, so skill routing is not trustworthy.
+
+## Pull requests and issues
+
+Every issue or pull request created or materially updated by an agent must state
+the model(s) used in its body. Use the exact identifier exposed by the runtime,
+including the provider prefix when present - never a generic family name.
+
+- One model: `Model: <provider>/<model-id>`
+- Several models: `Models: <provider>/<model-id>, <provider>/<model-id>`
+
+Put the line at the end of the body. When another agent materially edits the
+body, append its identifier to the existing `Models:` line instead of replacing
+earlier entries; do not list the same model twice. An agent that materially
+contributes but cannot edit the body (for example, a reviewer) puts the same line
+in its review or comment. If the runtime exposes no identifier, write
+`Model: unknown (<harness>)`; never guess.

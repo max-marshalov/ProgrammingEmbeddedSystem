@@ -43,9 +43,9 @@ and the same artifacts in the project's `TASKS.md` registry (`project-workflow`)
 | GitHub artifact | Local equivalent |
 |---|---|
 | Issue + `status:*` label | `TASKS.md` row with a `Status` column |
-| Issue body (Goal/Acceptance/Spec/Notes) | `tasks/T-<n>.md` header |
+| Issue body (Goal/Acceptance/Spec/Notes/Model) | `tasks/T-<n>.md` header |
 | Branch `Fixes #<n>` | branch `<type>/<area>-<n>-<slug>`, `Refs T-<n>` in the commit trailer |
-| PR body | final commit body with the same four fields |
+| PR body | final commit body with the same five fields (Fixes, Spec, Tasks Log, Why, Model) |
 
 Say explicitly in the final report that the run used the local fallback and what
 would have to be replayed against GitHub later.
@@ -61,7 +61,8 @@ ask for **Acceptance Criteria** (DoD) and which system behavior changes (**Spec*
    gh issue create --title "<title>" --body "<body>" --label "status:backlog"
    ```
    Body sections: **Goal**, **Acceptance** (DoD checklist), **Spec** (`R-XXX` if
-   applicable), **Notes**.
+   applicable), **Notes**, **Model** (`Model: <exact model id>`, or
+   `Models: <id-1>, <id-2>` when several agents contributed).
 3. Do not open a PR at this stage. If the DoD is already clear, offer to move
    the issue to `status:todo`.
 
@@ -85,7 +86,10 @@ ask for **Acceptance Criteria** (DoD) and which system behavior changes (**Spec*
    Spec: R-XXX (or "New requirement" / "n/a")
    Tasks Log: tasks/T-<n>.md
    Why: <motivation>
+   Model: <exact model id>
    ```
+   Use `Models: <id-1>, <id-2>` when several agents contributed; append new
+   identifiers instead of replacing existing ones.
    One PR per issue: log + spec + tests + code. On "Request Changes", fix code
    and task log in the same PR.
 
@@ -103,3 +107,5 @@ ask for **Acceptance Criteria** (DoD) and which system behavior changes (**Spec*
 - Never skip the FSM label transitions - they are the observable state.
 - One issue per problem; one PR per issue.
 - Every commit and PR carries `Why: ...`.
+- Every agent-authored issue and PR body carries `Model:` or `Models:`; never
+  open or update one without it.

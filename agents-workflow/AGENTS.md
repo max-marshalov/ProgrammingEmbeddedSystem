@@ -124,7 +124,9 @@ capture -> status:backlog -> (DoD ready) -> status:todo -> execute -> status:in-
 Handled end-to-end by `issue-workflow`; use `git-workflow` for the underlying
 branch, commit, issue, and PR operations. Local maintenance without a tracked
 issue can still use a local task/spec. Branch naming: `<type>/<area>-<issue>-<slug>`.
-Every PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log: tasks/T-<n>.md` - `Why: ...`.
+Every PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log: tasks/T-<n>.md` -
+`Why: ...` - `Model: <exact model id>` (use `Models: <id-1>, <id-2>` when several
+agents contributed). Every agent-authored issue body carries the same model line.
 
 ## 6. Permission Boundaries
 

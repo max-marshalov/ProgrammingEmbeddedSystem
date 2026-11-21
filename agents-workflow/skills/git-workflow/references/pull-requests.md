@@ -6,6 +6,8 @@
 - Self-review `git diff origin/main...HEAD`; remove debug code, stray TODOs,
   accidental whitespace changes.
 - Build and tests must pass locally; branch name and base must be correct.
+- Agent-authored PRs include the model(s) used in the body: `Model: <exact
+  model id>`, or `Models: <id-1>, <id-2>` when several agents contributed.
 
 ## Creating
 
@@ -27,7 +29,11 @@ Use `--draft` for early feedback; `gh pr ready` when complete.
 ## Screenshots (if UI change)
 ## Related Issues
 Closes #42
+## Model
+Model: <exact model identifier>
 ```
+
+Use Models: <id-1>, <id-2> when several agents contributed; keep earlier entries when updating the body.
 
 **Size:** reviewable in <= 30 minutes, typically under 400 changed lines.
 Split larger work into a PR sequence; keep refactoring commits separate from
