@@ -44,6 +44,15 @@ root `.gitmodules`.
   (`prompt-archive`), `tasks/` + `TASKS.md` (`project-workflow`,
   `issue-workflow`).
 
+## Generated views are local
+
+Indexes under `tasks/`, `adrs/`, `specs/`, `knowledge-base/`, `agent-memory/`,
+`prompts/`, and `compiler/` are local views generated from per-item source files.
+They are ignored by Git and MUST NOT be edited, staged, or committed. Rebuild them
+with the generator named in the section that owns the source. Authored policy pages
+(`TASKS.md`, `adrs/README.md`, `specs/spec.md`, `knowledge-base/README.md`,
+`agent-memory/README.md`, `prompts/README.md`, compiler `*/README.md`) remain tracked.
+
 `experiments/` holds runnable experiments whose point is to answer a
 question on the hardware or in the service, not to ship. Each one is
 self-contained: its own build, its own tools, and a document recording

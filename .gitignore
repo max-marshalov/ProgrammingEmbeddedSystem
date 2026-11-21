@@ -10,3 +10,13 @@
 
 # Local physical-device flash backups can contain user data and must survive Maven clean.
 /hardware-backups/
+# Generated local views. Rebuild from source; never commit.
+/tasks/INDEX.md
+/adrs/INDEX.md
+/specs/INDEX.md
+/knowledge-base/INDEX.md
+/agent-memory/LATEST.md
+/agent-memory/sessions/INDEX.md
+/prompts/ROUTER.md
+/compiler/test-runs/INDEX.md
+/compiler/examples/results/INDEX.md
