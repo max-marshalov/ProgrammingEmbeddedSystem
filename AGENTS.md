@@ -1,12 +1,32 @@
 # Project agent instructions
 
+This file is the contract for AI agents working in this repository. Humans start
+at [README.md](README.md); it is onboarding and a project map, not agent policy.
+`CLAUDE.md` is a short pointer to this file for Claude Code.
+
 Read [agents-workflow/AGENTS.md](agents-workflow/AGENTS.md) before working in this
 project. The installed skill catalog is
-[agents-workflow/skills/ROUTER.md](agents-workflow/skills/ROUTER.md).
+[agents-workflow/skills/ROUTER.md](agents-workflow/skills/ROUTER.md); how to
+author a skill is in
+[agents-workflow/skills/AUTHORING.md](agents-workflow/skills/AUTHORING.md), and
+how to vendor one is in
+[agents-workflow/skills/VENDOR.md](agents-workflow/skills/VENDOR.md).
 
 Skill paths in the bundle are relative to `agents-workflow/`; run its Python
 helpers from that directory. Project memory, specs and research belong at the
-project root. Vendor submodules are registered in the root `.gitmodules`.
+project root. The only Git submodule is `docs/vendor/SDK_cLAB`, registered in the
+root `.gitmodules`.
+
+## Documentation roles
+
+- `README.md` - human onboarding, quick start and repository map. Do not turn it
+  into an agent manual.
+- `AGENTS.md` - this file; the project-level contract for agents.
+- `CLAUDE.md` - a pointer to this file; never a second contract.
+- `agents-workflow/AGENTS.md` - the bundle contract: session start, skill
+  routing, task FSM and permission boundaries.
+- `docs/` - human-authored source material. The directory-ownership rule below
+  is non-negotiable.
 
 ## Directory ownership (non-negotiable)
 
@@ -23,8 +43,6 @@ project root. Vendor submodules are registered in the root `.gitmodules`.
   `research/` (`deep-research`), `knowledge-base/` (`deep-research`), `prompts/`
   (`prompt-archive`), `tasks/` + `TASKS.md` (`project-workflow`,
   `issue-workflow`).
-
-Developer-facing guide to the same layout: [README.md](README.md).
 
 `experiments/` holds runnable experiments whose point is to answer a
 question on the hardware or in the service, not to ship. Each one is
@@ -44,9 +62,9 @@ python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
 
 `agents link` makes the skills *discoverable*: it links `.claude/skills`
 (Claude Code, GLM coding agents, OpenCode, OpenClaw) and `.agents/skills`
-(Codex) to the bundle and creates the `CLAUDE.md` pointer. Both links are
-local-only and gitignored. Verify with `skill_forge.py agents status`; the
-per-host support matrix is
+(Codex) to the bundle and creates the `CLAUDE.md` pointer if it is missing. The
+two skill links are local-only and gitignored; `CLAUDE.md` is tracked. Verify
+with `skill_forge.py agents status`; the per-host support matrix is
 [agents-workflow/skills/AGENT-COMPAT.md](agents-workflow/skills/AGENT-COMPAT.md).
 
 ## `docs/vendor/` is Git LFS content
@@ -64,7 +82,22 @@ Nothing under `docs/` gets `git add`, an overwrite, or a "fix". A pointer that
 reaches the index carrying real bytes is the same ownership violation as any
 other edit in `docs/`.
 
-`docs/vendor/README.md` is index
+`docs/vendor/README.md` is the index of that directory.
 
 `docs/vendor/SDK_cLAB` is a submodule under GPL-3.0. Third-party source: read it
 as reference, cite it by path, never edit it in place.
+
+## Before commit
+
+- **Behavior change:** update `specs/spec.md` in the same commit.
+- **Changed skill:** from `agents-workflow/`, run
+  `python3 skills/skill-forge/scripts/skill_forge.py validate <name>`, rebuild
+  the knowledge graph with
+  `python3 skills/knowledge-graph/scripts/graph_build.py`, and re-run the
+  routing smoke tests in `skills/evals/routing-smoke.md`; record the host and
+  model.
+- **New PDF:** confirm it is an LFS object (`git lfs ls-files`, `git lfs fsck`)
+  and that the index does not carry the real bytes.
+- **Skill discovery:** `skill_forge.py agents status` must report both skill
+  surfaces `linked` and `CLAUDE.md` present. `BLOCKED (real directory)` means a
+  local directory is shadowing a link, so skill routing is not trustworthy.

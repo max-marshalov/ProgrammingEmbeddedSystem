@@ -992,10 +992,6 @@ CLAUDE_MD_POINTER = """# Project agent instructions
 
 Claude Code loads this file; every other agent loads `AGENTS.md`. Both point at
 the same contract - read [AGENTS.md](AGENTS.md).
-
-Skills are surfaced into `.claude/skills/` by
-`python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link`.
-Agent compatibility rules: `agents-workflow/skills/AGENT-COMPAT.md`.
 """
 
 

@@ -113,10 +113,6 @@ Vendoring an external skill set as a git submodule: follow
 [`skills/VENDOR.md`](skills/VENDOR.md) (`skill_forge.py vendor link` surfaces
 submodule skills into the flat `skills/<name>/` discovery).
 
-Vendoring an external skill set as a git submodule: follow
-[`skills/VENDOR.md`](skills/VENDOR.md) (`skill_forge.py vendor link` surfaces
-submodule skills into the flat `skills/<name>/` discovery).
-
 ## 5. Task FSM Lifecycle
 
 ```
