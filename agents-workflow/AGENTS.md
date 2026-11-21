@@ -21,7 +21,7 @@ agents-workflow/          <- skill bundle inside ProgrammingEmbeddedSystem
   specs/                  <- LOCAL: implementation specs (gitignored)
   .agents/                <- LOCAL: topic context files (gitignored)
 
-prompts/                  <- TRACKED: verbatim user prompt archive + router
+prompts/                  <- TRACKED: verbatim prompt archive; router is generated locally
 ```
 
 The four local dirs are created during work and must never be committed here.
@@ -32,8 +32,9 @@ from the project root to retrieve project-local memory, specs and docs.
 ## 1. Session start
 
 0. Apply `prompt-archive` to every new user message before substantive repo
-   writes. Append the exact user text to project-root `prompts/YYYY-MM-DD.md`
-   and update `prompts/ROUTER.md`; never archive non-user messages.
+   writes. Write the exact user text to
+   project-root `prompts/YYYY-MM-DD/HHMMSS-<hash>.md`; the helper rebuilds
+   `prompts/ROUTER.md`. Never archive non-user messages.
 1. Paths below are relative to `agents-workflow/` unless stated otherwise.
    Run Python helper commands from that directory. Skim `skills/ROUTER.md` and pick skills by their frontmatter descriptions.
 2. For non-trivial or resumed work, check the project-root `agent-memory/LATEST.md`
@@ -136,8 +137,8 @@ the same model line. If the runtime exposes no identifier, write
 - **Always:** update `specs/spec.md` with any spec change; record durable
   decisions in memory for non-trivial work. Create the generated layer
   yourself when the work calls for it - `specs/`, `adrs/`, `agent-memory/`,
-  `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and
-  keep each one's index current.
+  `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and regenerate their
+  local indexes instead of editing them.
 - **Never write to `docs/`:** it is human-authored source material (datasheets,
   SDK exports, language references, requirements). Read and cite it by file; a
   section or clause number may be cited only for a document marked stable -
@@ -157,7 +158,7 @@ python skills/agent-memory/scripts/repo_search.py recent --corpus all --top 8
 python skills/knowledge-graph/scripts/graph_query.py related "keywords" --hops 2
 python skills/knowledge-graph/scripts/graph_query.py route "intent"
 
-# Baseline prompt archive (input file contains exactly one user message)
+# Baseline prompt archive (one file per message; rebuilds prompts/ROUTER.md)
 python skills/prompt-archive/scripts/archive_prompt.py --input /path/to/prompt.txt
 
 # Research
