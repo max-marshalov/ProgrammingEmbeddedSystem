@@ -102,16 +102,19 @@ deep_research.py probe-llms <domain>                   # check llms.txt
 knowledge_library.py local-search "query"              # KB keyword search
 knowledge_library.py list                              # list all topics
 knowledge_library.py show <slug>                       # show topic findings
+knowledge_library.py rebuild-index                     # regenerate knowledge-base/INDEX.md
 ```
 
 ## Knowledge library layout
 ```
 knowledge-base/
+  <card>.md         – one verified subject, flat card
   <topic-slug>/
     findings.md     – bullet findings with dates and source refs
     sources.md      – source-card table (title / URL / trust / used-for)
     meta.json       – title, created, updated, tags, counts
-  INDEX.md          – auto-generated index of all topics
+  README.md         – tracked policy
+  INDEX.md          – local generated view of cards and topics
 ```
 
 ## References
