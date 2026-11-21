@@ -134,8 +134,9 @@ def render(records: list[dict[str, str]]) -> tuple[str, str]:
         "|---|---|---|---|",
     ]
     for record in records:
+        index_link = record["link"].removeprefix("sessions/")
         lines.append(
-            f"| {record['date']} | [`{record['directory']}`]({record['link']}) | "
+            f"| {record['date']} | [`{record['directory']}`]({index_link}) | "
             f"{record['status']} | {record['purpose']} |"
         )
     return latest, "\n".join(lines) + "\n"
