@@ -12,6 +12,10 @@ gh issue view <n> [--comments] [--web]
 
 ## Creating
 
+For an agent-authored issue, include the model(s) used in the body:
+`Model: <exact model id>`, or `Models: <id-1>, <id-2>` when several agents
+contributed. The `## Model` section is required for agents; humans may omit it.
+
 **Bug report** - everything needed to reproduce without back-and-forth:
 
 ```markdown
@@ -20,6 +24,8 @@ gh issue view <n> [--comments] [--web]
 ## Expected Behavior
 ## Actual Behavior    (errors, stack traces, screenshots - mandatory)
 ## Environment        (OS, runtime, version/commit)
+## Model
+Model: <exact model id>
 ```
 
 **Feature request:**
@@ -29,6 +35,8 @@ gh issue view <n> [--comments] [--web]
 ## Proposed Solution   (outcome-focused, not implementation-prescriptive)
 ## Alternatives Considered
 ## Acceptance Criteria (checklist)
+## Model
+Model: <exact model id>
 ```
 
 ```bash

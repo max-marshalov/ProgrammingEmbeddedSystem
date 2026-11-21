@@ -86,6 +86,8 @@ groups you did and did not read; never approve an unread diff.
 
 ## Ready-To-Merge Gate
 - Behavior change is covered by tests.
+- Agent-authored PR body (and linked issue body when present) states the
+  model(s) used (`Model:`/`Models:`).
 - No unresolved blockers.
 - Docs/spec updated when behavior/contracts changed.
 - Risks and rollback notes are explicit when needed.
