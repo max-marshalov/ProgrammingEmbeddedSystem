@@ -38,13 +38,14 @@ the local fallback below instead of guessing.
 ## Local fallback (no GitHub available)
 
 The FSM is the point; GitHub is only one way to store it. Keep the same states
-and the same artifacts in the project's `TASKS.md` registry (`project-workflow`):
+and the same artifacts in the project's task files and generated
+`tasks/INDEX.md` (`project-workflow`):
 
 | GitHub artifact | Local equivalent |
 |---|---|
-| Issue + `status:*` label | `TASKS.md` row with a `Status` column |
-| Issue body (Goal/Acceptance/Spec/Notes/Model) | `tasks/T-<n>.md` header |
-| Branch `Fixes #<n>` | branch `<type>/<area>-<n>-<slug>`, `Refs T-<n>` in the commit trailer |
+| Issue + `status:*` label | task-file header with a `Status` field |
+| Issue body (Goal/Acceptance/Spec/Notes/Model) | `tasks/T-YYYYMMDD-<slug>.md` header |
+| Branch `Fixes #<n>` | branch `<type>/<area>-<n>-<slug>`, `Refs T-YYYYMMDD-<slug>` in the commit trailer |
 | PR body | final commit body with the same five fields (Fixes, Spec, Tasks Log, Why, Model) |
 
 Say explicitly in the final report that the run used the local fallback and what
@@ -76,7 +77,7 @@ ask for **Acceptance Criteria** (DoD) and which system behavior changes (**Spec*
    ```bash
    gh issue edit <n> --remove-label "status:todo" --add-label "status:in-progress"
    ```
-2. **Task log** `tasks/T-<n>.md` (committed in the same PR): **Why**, **Goal**,
+2. **Task log** `tasks/T-YYYYMMDD-<slug>.md` (committed in the same PR): **Why**, **Goal**,
    **Plan** (3-7 checkboxes incl. tests), **Acceptance** (link to issue DoD),
    **Model** (`Model: <exact model id>` or `Models: <id-1>, <id-2>`).
 3. **Spec.** If behavior changes, update the spec rules (`R-XXX`) via `spec-workflow`.
@@ -85,7 +86,7 @@ ask for **Acceptance Criteria** (DoD) and which system behavior changes (**Spec*
    ```
    Fixes #<n>
    Spec: R-XXX (or "New requirement" / "n/a")
-   Tasks Log: tasks/T-<n>.md
+   Tasks Log: tasks/T-YYYYMMDD-<slug>.md
    Why: <motivation>
    Model: <exact model id>
    ```

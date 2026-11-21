@@ -58,7 +58,7 @@ Structure in the target project:
 ```
 project/
   PROJECT.md      - brief (what/why/for whom) + REGISTRY of all docs below
-  TASKS.md        - task registry: every tracked task, status, links
+  TASKS.md        - task policy and ordering; generated tasks/INDEX.md holds the table
   contracts/      - behavioral contracts (EARS), one file per area, IDs B-<AREA>-NNN
   screens/        - UI catalog: SCREENS.md index + one file per screen
   mechanisms/     - one doc per mechanism/subsystem: how the logic actually works
@@ -74,7 +74,7 @@ project/
 - **Mechanism** (`mechanisms/`): internal logic - data flow, invariants,
   algorithms, failure modes, entry points. What a new engineer must read
   before touching that subsystem.
-- **Task** (`TASKS.md` row + `tasks/T-<n>.md`): id, title, FSM status, links
+- **Task** (`tasks/T-YYYYMMDD-<slug>.md` + generated `tasks/INDEX.md`): id, title, FSM status, links
   to issue / brief / PR / affected contracts. A task delegated to another
   agent must meet the four pillars above (indexable, described, DoD,
   acceptance criteria) - see references/delegation.md.
@@ -86,7 +86,8 @@ contract**: a fresh context must pick it up and self-verify without a human
 re-explaining. Every delegated task MUST have all four pillars - reject the
 brief for the receiver and ask for the missing one first:
 
-1. **Indexable** - stable `T-<n>` ID + a `TASKS.md` row + cross-links to the
+1. **Indexable** - stable `T-YYYYMMDD-<slug>` ID + a task file listed by the generated
+   `tasks/INDEX.md` + cross-links to the
    spec (`R-XXX`) and affected contracts (`B-<AREA>-NNN`). No orphan tasks.
 2. **Description** - goal, current-state context, scope, and explicit
    non-goals; name actual files/modules, not abstractions.
@@ -95,7 +96,7 @@ brief for the receiver and ask for the missing one first:
 4. **Acceptance criteria** - testable, behavior-level pass/fail conditions,
    preferably `Given/When/Then`, each mapped to a contract ID (behavior right).
 
-The brief lives at `tasks/T-<n>.md` (the same file the `issue-workflow` FSM uses;
+The brief lives at `tasks/T-YYYYMMDD-<slug>.md` (the same file the `issue-workflow` FSM uses;
 one task, one file, do not fork it). DoD = artifact/process contract;
 acceptance = behavior contract. A task is done only when **every DoD box is
 checked AND every acceptance criterion passes**.
@@ -117,8 +118,8 @@ no registry.
 | Behavior changed or added | Contract file + registry; new behavior gets a new `B-` ID |
 | UI screen added/changed | Screen file + `SCREENS.md` index |
 | Subsystem logic changed | Its `mechanisms/` doc |
-| Task captured / status moved (FSM) | `TASKS.md` row - mirror the `issue-workflow` labels |
-| Task delegated to another agent | `tasks/T-<n>.md` brief with all four pillars + `TASKS.md` row |
+| Task captured / status moved (FSM) | task file status - mirror the `issue-workflow` labels |
+| Task delegated to another agent | `tasks/T-YYYYMMDD-<slug>.md` brief with all four pillars |
 | Large structural change | Re-run the scan (Mode 1) |
 
 ## Onboarding a project (first session)
@@ -137,7 +138,7 @@ no registry.
   the same PR.
 - One file per screen and per mechanism - no monolithic "design.md".
 - Write contracts in EARS form; reject vague ones ("should work correctly").
-- `TASKS.md` complements the GitHub FSM (`issue-workflow`), it does not replace
-  it - it is the offline-readable index.
+- Task files and the generated `tasks/INDEX.md` complement the GitHub FSM
+  (`issue-workflow`), they do not replace it - the index is offline-readable.
 - Outputs of the scan are point-in-time snapshots; keep generated `.dot` out
   of the target repo's history (gitignore or docs dir).

@@ -2,7 +2,7 @@
 
 ## Contents
 - PROJECT.md (brief + registry)
-- TASKS.md (task registry)
+- TASKS.md (task policy; generated tasks/INDEX.md is the table)
 - Task brief - delegated task: see [delegation.md](delegation.md)
 - Screen file + SCREENS.md index
 - Mechanism file
@@ -35,28 +35,33 @@
 
 ## TASKS.md
 
+`TASKS.md` is a tracked policy page, not a shared table. Task files live at
+`tasks/T-YYYYMMDD-<slug>.md`; `tasks/INDEX.md` is generated locally and never
+committed.
+
 ```markdown
 # Task registry
 
-<!-- Mirror of the issue FSM (issue-workflow) + local tasks. One row per task.
-     Status: backlog | todo | in-progress | done | dropped -->
-| ID | Title | Status | Links |
-|---|---|---|---|
-| T-42 | CSV export for reports | in-progress | [#42](../../issues/42), [tasks/T-42.md](../tasks/T-42.md), B-EXPORT-002 |
-| T-41 | Fix login timeout | done | #41, PR #89, B-AUTH-003 |
+Task files live in `tasks/`. The local index `tasks/INDEX.md` is generated;
+never edit or commit it.
+
+## IDs
+- New task: `T-YYYYMMDD-<slug>`.
+- Legacy numeric IDs are frozen.
 ```
 
-Rules: every non-trivial task gets a row when captured; status changes move
-the row's status in the same session; link affected contract IDs.
+Rules: every non-trivial task gets a task file when captured; status changes
+live in that file; link affected spec, contract, and ADR IDs. Rebuild the index
+with `task_index.py`; do not edit it.
 
-## Task brief (`tasks/T-<n>.md`) - delegated task
+## Task brief (`tasks/T-YYYYMMDD-<slug>.md`) - delegated task
 
 A task handed to another agent MUST have all four pillars: indexable,
 description, Definition of Done, and acceptance criteria. Full template,
 quality bars, and a worked example: [delegation.md](delegation.md).
 
 ```markdown
-# T-<n> - <type(area): short description>
+# T-YYYYMMDD-<slug> - <type(area): short description>
 - **Status:** todo | in-progress | done
 - **Spec:** R-XXX | Contracts: B-<AREA>-NNN | PR: #<n>
 ## Goal          <!-- one sentence: what + why -->
