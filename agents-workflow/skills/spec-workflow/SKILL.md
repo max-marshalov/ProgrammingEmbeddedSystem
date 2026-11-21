@@ -1,8 +1,8 @@
 ---
 name: spec-workflow
 description: Use when starting non-trivial coding, reviewing an implementation
-  spec, updating specs/spec.md, or deciding whether a language extension should
-  be proposed and reviewed.
+  spec, regenerating specs/INDEX.md, or deciding whether a language extension
+  should be proposed and reviewed.
 license: Apache-2.0
 metadata:
   kind: process
@@ -49,15 +49,19 @@ with vague acceptance criteria; do not block on style before logic is sound.
 
 ## Keeping the index current
 
-**Rule: if any `specs/*.md` changed, update `specs/spec.md` in the same commit.**
+**Rule: if any `specs/*.md` changed, add a dated changelog entry to that spec in
+the same commit.**
 
-1. Update one index row per changed spec file (title = spec H1, concise description).
-2. Add a dated changelog entry with a label: `created` / `updated` / `superseded` /
-   `removed`. Name specific sections/behaviors, no generic wording.
-3. Verify links resolve.
+1. Append `## Changelog` to the changed spec with a dated entry and a label:
+   `created` / `updated` / `superseded` / `removed`. Name specific
+   sections/behaviors, no generic wording.
+2. Regenerate the local catalogue:
+   `python skills/spec-workflow/scripts/spec_index.py`.
+3. Verify the generated links resolve. `specs/INDEX.md` is gitignored; never
+   hand-edit or commit it.
 
-Cross-check for drift: `python skills/knowledge-graph/scripts/graph_build.py --emit-spec-index`
-prints a generated index block (it does not write `spec.md`; the changelog stays hand-written).
+`specs/spec.md` is policy. Historical entries are frozen in
+`specs/CHANGELOG.md`; do not append to either shared page.
 
 ## Language extensions
 

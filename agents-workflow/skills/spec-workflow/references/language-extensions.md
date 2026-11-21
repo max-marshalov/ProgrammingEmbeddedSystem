@@ -111,8 +111,8 @@ The same review bar as an implementation spec applies; see
 
 - `specs/extensions/README.md` holds only a title, a status table, and a link
   to this process. Do not duplicate policy there.
-- `specs/spec.md` gets a row (or a separate "Language extension proposals"
-  section) for each proposal, kept current like any other spec.
+- `specs/INDEX.md` lists each proposal automatically; regenerate it with
+  `spec_index.py` instead of editing a shared row.
 - `specs/*.md` implementation specs add a line near the top pointing back to
   their proposal.
 - When a proposal or implementation spec moves, fix relative links in the same

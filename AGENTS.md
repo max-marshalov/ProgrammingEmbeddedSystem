@@ -98,7 +98,7 @@ as reference, cite it by path, never edit it in place.
 
 ## Before commit
 
-- **Behavior change:** update `specs/spec.md` in the same commit.
+- **Behavior change:** add the changelog entry to the changed spec in the same commit; regenerate `specs/INDEX.md` locally.
 - **Changed skill:** from `agents-workflow/`, run
   `python3 skills/skill-forge/scripts/skill_forge.py validate <name>`, rebuild
   the knowledge graph with

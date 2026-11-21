@@ -58,7 +58,7 @@ retrieval on multi-hop questions while staying within the agent's context budget
 
 ## Projections (generated, not hand-edited)
 - `skills/ROUTER.md` ← `graph_build.py --emit-router` (intent table + combination clusters).
-- `specs/spec.md` index block ← `graph_build.py --emit-spec-index`.
+- `specs/INDEX.md` ← `spec-workflow/scripts/spec_index.py`.
 
 ## Limits
 - Code extraction is regex/ctags-style: approximate symbol and import resolution, no AST, no

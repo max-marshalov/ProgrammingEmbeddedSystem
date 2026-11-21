@@ -51,7 +51,7 @@ from the project root to retrieve project-local memory, specs and docs.
 | Any tracked feature/fix (an issue exists or should exist) | `issue-workflow` owns capture, DoD, execution, PR, and report; `git-workflow` supplies Git/GitHub mechanics. |
 | Multiple plausible designs | `brainstorming` before implementation. |
 | Uncertain technical claims (hardware, protocols, library APIs) | `deep-research`; trust order: official docs -> upstream source -> maintainers -> registries -> Q&A -> web. |
-| Behavior/`specs/` changed | Update `specs/spec.md` in the same commit. |
+| Behavior/`specs/` changed | Add the changelog entry to the changed spec; regenerate `specs/INDEX.md`. |
 | High-impact change | `code-review` self-check before delivering. |
 
 Memory cadence: write at task start, on major pivots, and before the final
@@ -134,7 +134,7 @@ the same model line. If the runtime exposes no identifier, write
 
 ## 6. Permission Boundaries
 
-- **Always:** update `specs/spec.md` with any spec change; record durable
+- **Always:** record any spec change in that spec's changelog; record durable
   decisions in memory for non-trivial work. Create the generated layer
   yourself when the work calls for it - `specs/`, `adrs/`, `agent-memory/`,
   `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and regenerate their

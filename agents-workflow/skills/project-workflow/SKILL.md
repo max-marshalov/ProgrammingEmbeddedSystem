@@ -108,8 +108,8 @@ example: [references/delegation.md](references/delegation.md).
 
 **Any change to files under `project/` updates the `PROJECT.md` registry in the
 same commit** - one row per document (path, one-line purpose, last-updated
-date). Same discipline as `specs/spec.md`: a registry that lags is worse than
-no registry.
+date). Same discipline as the per-spec changelog: a registry that lags is worse
+than no registry.
 
 ## Update triggers
 
