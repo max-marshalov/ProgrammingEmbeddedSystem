@@ -24,7 +24,7 @@ On collision, append `-2`, `-3`, … to the slug and ID.
 
 ## How to add a new ADR
 
-1. Copy the template from `skills/adr-audit/SKILL.md`.
+1. Copy the template from `agents-workflow/skills/adr-audit/SKILL.md`.
 2. Name the file `ADR-YYYYMMDD-<slug>.md` and the H1
    `# ADR-YYYYMMDD-<slug>: Title`.
 3. Fill in all sections.
