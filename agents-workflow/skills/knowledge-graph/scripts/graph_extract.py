@@ -179,8 +179,11 @@ class Builder:
         for p in sorted(ADRS_ROOT.glob("*.md")):
             if p.name.lower() in ("readme.md",):
                 continue
-            m = re.match(r"(\d{3,4})", p.stem)
-            key = m.group(1) if m else _slug(p.stem)
+            if p.stem.startswith("ADR-"):
+                key = p.stem
+            else:
+                m = re.match(r"(\d{3,4})", p.stem)
+                key = m.group(1) if m else _slug(p.stem)
             text = read(p)
             self.add(f"adr:{key}", "adr", first_heading(text, p.stem), rel_path(p), text)
 

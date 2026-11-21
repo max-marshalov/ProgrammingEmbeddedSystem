@@ -53,10 +53,11 @@ changeable inside a single class without ripple effect.
    subsystem or one important non-functional quality; low = well-contained but
    worth the context. Write highest impact first.
 3. **Write each ADR** from the template. One ADR = one decision. File name
-   `adrs/NNNN-short-imperative-title.md`, numbers sequential and never reused.
+   `adrs/ADR-YYYYMMDD-<slug>.md`; legacy `ADR-NNNN` files are frozen.
 4. **Cross-link.** The consequences of one ADR are often the context of the next;
    add a `Related` section both ways.
-5. **Index.** Write or update `adrs/README.md` from the index template.
+5. **Index.** Run `python skills/adr-audit/scripts/adr_index.py`; never edit the
+   generated `adrs/INDEX.md`.
 
 ## Writing rules
 
@@ -97,7 +98,7 @@ Per ADR, before it is done:
 - [ ] Consequences include at least one negative outcome.
 - [ ] No implementation detail that belongs in a code comment.
 - [ ] Unrecoverable rationale is marked as such, not invented.
-- [ ] `adrs/README.md` index row added.
+- [ ] `adr_index.py` run; generated `adrs/INDEX.md` left uncommitted.
 
 ## Guardrails
 
