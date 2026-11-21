@@ -18,7 +18,7 @@ Use this skill on every task.
    - **Stub** only for tiny one-step tasks with no lasting design value.
 3. Full mode keeps these files current: `context.md`, `summary.md`, `spec-analysis.md`, `reasoning.md`.
 4. Stub mode uses one `notes.md` with `Task`, `Decisions`, and `Outcome`.
-5. Update `agent-memory/LATEST.md` and `agent-memory/sessions/INDEX.md` when a session starts, resumes, or finishes.
+5. After editing a session, run `python skills/agent-memory/scripts/memory_views.py`; never hand-edit the generated views.
 6. Refresh memory before the final user response.
 
 ## File Purposes

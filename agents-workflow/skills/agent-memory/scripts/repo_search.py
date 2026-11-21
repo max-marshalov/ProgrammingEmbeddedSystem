@@ -165,7 +165,11 @@ def build_memory_records() -> list[dict]:
         task = extract_section(texts["context.md"], "Task")
         status = extract_section(texts["summary.md"], "Status")
         current_state = extract_section(texts["summary.md"], "Current State")
-        purpose = purposes.get(session_dir.name, "")
+        purpose = (
+            purposes.get(session_dir.name, "")
+            or extract_intro(texts["summary.md"])
+            or extract_section(texts["context.md"], "Task")
+        )
         tag_source = " ".join([session_dir.name, purpose, task, current_state, texts["summary.md"], texts["context.md"]])
         tags = existing_tags.get(session_dir.name, derive_tags_from_text(tag_source))
         all_text = normalize_whitespace(

@@ -67,4 +67,5 @@ Use `agent-memory/templates/session-stub/notes.md` only for tiny tasks that are 
 Checklist:
 - Full mode for coding, research, specs, debugging, or multi-file work.
 - Stub mode only for tiny, obvious, low-value-to-resume tasks.
-- Always update `LATEST.md` and `sessions/INDEX.md`.
+- After editing a session, run `python skills/agent-memory/scripts/memory_views.py`;
+  never hand-edit `LATEST.md` or `sessions/INDEX.md`.

@@ -36,7 +36,8 @@ from the project root to retrieve project-local memory, specs and docs.
    and update `prompts/ROUTER.md`; never archive non-user messages.
 1. Paths below are relative to `agents-workflow/` unless stated otherwise.
    Run Python helper commands from that directory. Skim `skills/ROUTER.md` and pick skills by their frontmatter descriptions.
-2. For non-trivial or resumed work, check the project-root `agent-memory/LATEST.md`; when useful,
+2. For non-trivial or resumed work, check the project-root `agent-memory/LATEST.md`
+   (generated locally; if absent, run `memory_views.py` or `repo_search.py recent`); when useful,
    pull adjacent context: `python skills/knowledge-graph/scripts/graph_query.py related "<keywords>" --hops 2`.
 3. Check `knowledge-base/` before any web research - it accumulates prior findings.
 
