@@ -80,7 +80,7 @@ def extract_first_heading(text: str) -> str:
 
 
 def extract_intro(text: str) -> str:
-    stripped = re.sub(r"^#\s+.+$", "", text, flags=re.MULTILINE)
+    stripped = re.sub(r"^#+\s+.+$", "", text, flags=re.MULTILINE)
     paragraphs = [normalize_whitespace(part) for part in re.split(r"\n\s*\n", stripped) if normalize_whitespace(part)]
     return paragraphs[0] if paragraphs else ""
 

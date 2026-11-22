@@ -9,13 +9,13 @@ sources; cached at `agent-memory/.cache/graph.json`.
 |---|---|---|
 | `session` | session dir name | `agent-memory/sessions/<name>/` |
 | `spec` | spec id (`R-XXX`) | `specs/*.md` (`Spec ID:` line or filename) |
-| `adr` | number | `adrs/NNNN-*.md` |
+| `adr` | `NNNN` or `ADR-YYYYMMDD-<slug>` | `adrs/NNNN-*.md` / `adrs/ADR-*.md` |
 | `doc` | relpath | `docs/**/*.md` |
 | `file` | relpath | source files (Java/C/C++/Python) |
 | `symbol` | `relpath::name` | top-level class/def (Java, Python) |
 | `skill` | frontmatter `name` | `skills/*/SKILL.md` |
 | `issue` | number | `#n` / `Fixes #n` references |
-| `task` | `T-n` | `tasks/T-n.md` / `T-n` references |
+| `task` | `T-n` or `T-YYYYMMDD-<slug>` | `tasks/T-*.md` / bare references |
 
 `issue`/`task`/`spec` nodes can be created as stubs when referenced before their file exists.
 
@@ -33,7 +33,7 @@ change.
 | `references` | generic mention/link | markdown links, `[[wikilinks]]`, spec mentions, skill cross-links, file→symbol (defines) |
 | `implements` | realizes a spec | `Spec: R-XXX` in sessions/tasks/code |
 | `fixes` | addresses an issue | `Fixes #n` / `#n` |
-| `logs` | task log for work | `tasks/T-n.md` |
+| `logs` | task log for work | `tasks/T-*.md` |
 | `supersedes` | replaces | ADR supersession |
 | `imports` | code dependency | Python `import`, Java `import`, C `#include "..."` |
 | `tagged` / `co-occurs` | shared tags | `agent-memory/sessions/TAGS.md` |
@@ -58,7 +58,7 @@ retrieval on multi-hop questions while staying within the agent's context budget
 
 ## Projections (generated, not hand-edited)
 - `skills/ROUTER.md` ← `graph_build.py --emit-router` (intent table + combination clusters).
-- `specs/INDEX.md` ← `spec-workflow/scripts/spec_index.py`.
+- `specs/INDEX.md` ← `skills/spec-workflow/scripts/spec_index.py`.
 
 ## Limits
 - Code extraction is regex/ctags-style: approximate symbol and import resolution, no AST, no

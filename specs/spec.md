@@ -22,7 +22,7 @@ change appends a dated `## Changelog` entry to the changed spec itself.
 ## Language extension proposals
 
 Proposals live in `specs/extensions/EXT-<TOPIC>-<n>.md`; their status is the
-heading in the proposal file. The process is in
+`**Статус:**` field in the proposal file. The process is in
 `agents-workflow/skills/spec-workflow/references/language-extensions.md`.
 
 ## Rules

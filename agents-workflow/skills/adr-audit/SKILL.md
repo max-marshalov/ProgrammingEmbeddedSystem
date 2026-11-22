@@ -53,7 +53,7 @@ changeable inside a single class without ripple effect.
    subsystem or one important non-functional quality; low = well-contained but
    worth the context. Write highest impact first.
 3. **Write each ADR** from the template. One ADR = one decision. File name
-   `adrs/ADR-YYYYMMDD-<slug>.md`; legacy `ADR-NNNN` files are frozen.
+   `adrs/ADR-YYYYMMDD-<slug>.md`; legacy `NNNN-*.md` files (IDs `ADR-NNNN`) are frozen.
 4. **Cross-link.** The consequences of one ADR are often the context of the next;
    add a `Related` section both ways.
 5. **Index.** Run `python skills/adr-audit/scripts/adr_index.py`; never edit the

@@ -36,7 +36,7 @@ Use this skill on every task.
 
 ## Graph linkage
 - Make sessions graph-navigable: in `context.md`/`summary.md` cite `Spec: R-XXX`, `Fixes #n`,
-  and `tasks/T-n.md` explicitly, and use `[[name]]` wikilinks to related sessions/specs/skills.
+  and `tasks/T-YYYYMMDD-<slug>.md` (legacy `tasks/T-<n>.md`) explicitly, and use `[[name]]` wikilinks to related sessions/specs/skills.
   These become typed edges in the bundle graph, so a spec/session/task link stays
   navigable after the fact.
 

@@ -163,7 +163,7 @@ class Builder:
         if not SPECS_ROOT.exists():
             return
         for p in sorted(SPECS_ROOT.glob("*.md")):
-            if p.name in ("spec.md",) or "templates" in p.parts:
+            if p.name in ("spec.md", "INDEX.md", "CHANGELOG.md") or "templates" in p.parts:
                 continue
             text = read(p)
             m = RE_SPEC_ID.search(text)
@@ -177,7 +177,7 @@ class Builder:
         if not ADRS_ROOT.exists():
             return
         for p in sorted(ADRS_ROOT.glob("*.md")):
-            if p.name.lower() in ("readme.md",):
+            if p.name.lower() in ("readme.md", "index.md"):
                 continue
             if p.stem.startswith("ADR-"):
                 key = p.stem

@@ -71,7 +71,7 @@ python3 agents-workflow/skills/adr-audit/scripts/adr_index.py
 ```
 
 New files use `adrs/ADR-YYYYMMDD-<slug>.md` with H1
-`# ADR-YYYYMMDD-<slug>: Title`. Legacy `ADR-NNNN` files are frozen; on collision,
+`# ADR-YYYYMMDD-<slug>: Title`. Legacy `NNNN-*.md` files (IDs `ADR-NNNN`) are frozen; on collision,
 append `-2`, `-3` to the slug and ID. Never edit or commit `adrs/INDEX.md`.
 
 ## Quality Checklist for Each ADR

@@ -52,9 +52,9 @@ with vague acceptance criteria; do not block on style before logic is sound.
 **Rule: if any `specs/*.md` changed, add a dated changelog entry to that spec in
 the same commit.**
 
-1. Append `## Changelog` to the changed spec with a dated entry and a label:
-   `created` / `updated` / `superseded` / `removed`. Name specific
-   sections/behaviors, no generic wording.
+1. Add a dated entry under the changed spec's `## Changelog` (create the
+   section if absent) with a label: `created` / `updated` / `superseded` /
+   `removed`. Name specific sections/behaviors, no generic wording.
 2. Regenerate the local catalogue:
    `python skills/spec-workflow/scripts/spec_index.py`.
 3. Verify the generated links resolve. `specs/INDEX.md` is gitignored; never
@@ -94,7 +94,7 @@ See `references/language-extensions.md` for the full process.
 - Keep facts, assumptions, goals, and implementation details separate.
 - Make acceptance criteria testable.
 - Record rejected alternatives briefly when they influenced the plan.
-- Never split a spec change and its `spec.md` update across commits.
+- Never split a spec change and its changelog entry across commits.
 
 ## Output budget
 

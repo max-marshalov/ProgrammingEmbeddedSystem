@@ -118,7 +118,7 @@ than no registry.
 | Behavior changed or added | Contract file + registry; new behavior gets a new `B-` ID |
 | UI screen added/changed | Screen file + `SCREENS.md` index |
 | Subsystem logic changed | Its `mechanisms/` doc |
-| Task captured / status moved (FSM) | task file status - mirror the `issue-workflow` labels |
+| Task captured / status moved (FSM) | task file status - mirror the `issue-workflow` labels; regenerate `tasks/INDEX.md` |
 | Task delegated to another agent | `tasks/T-YYYYMMDD-<slug>.md` brief with all four pillars |
 | Large structural change | Re-run the scan (Mode 1) |
 

@@ -186,7 +186,7 @@ as `list[ReportRow]`. No export code exists. Mechanism doc:
 - [ ] Export button wired in `reports/table_view.py` per `screens/reports.md`.
 - [ ] Unit tests for `write_csv` (empty, populated, special chars) added and green.
 - [ ] `lint` + `typecheck` + `pytest` green.
-- [ ] Spec R-019, task file, generated `tasks/INDEX.md`, and `PROJECT.md` registry updated in this PR.
+- [ ] Spec R-019, task file, and `PROJECT.md` registry updated in this PR; generated `tasks/INDEX.md` refreshed locally and left uncommitted.
 
 ## Acceptance criteria
 - AC1 (B-EXPORT-002): **Given** a populated report, **When** the user clicks

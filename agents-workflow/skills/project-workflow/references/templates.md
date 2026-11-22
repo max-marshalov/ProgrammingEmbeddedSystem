@@ -52,7 +52,7 @@ never edit or commit it.
 
 Rules: every non-trivial task gets a task file when captured; status changes
 live in that file; link affected spec, contract, and ADR IDs. Rebuild the index
-with `task_index.py`; do not edit it.
+with `python skills/project-workflow/scripts/task_index.py` (from `agents-workflow/`); do not edit it.
 
 ## Task brief (`tasks/T-YYYYMMDD-<slug>.md`) - delegated task
 
@@ -132,5 +132,5 @@ link) plus a navigation map (list or Graphviz diagram rendered with `dot`).
 ## Related
 - Contracts: B-XXX-NNN...
 - Screens: <screens surfacing this mechanism>
-- Specs/ADRs: R-XXX, adrs/NNNN
+- Specs/ADRs: R-XXX, adrs/ADR-YYYYMMDD-<slug>
 ```
