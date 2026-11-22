@@ -7,6 +7,8 @@ directory holds the task context and outcome files described by the
 `agent-memory/LATEST.md` and `agent-memory/sessions/INDEX.md` are local generated
 views. Do not edit, stage, or commit them. Rebuild both after changing a session:
 
+Run from the repository root:
+
 ```sh
 python3 agents-workflow/skills/agent-memory/scripts/memory_views.py
 ```

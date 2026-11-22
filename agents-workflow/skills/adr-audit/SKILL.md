@@ -70,8 +70,8 @@ changeable inside a single class without ripple effect.
   is the section future developers actually need.
 - At least two options appear under Considered Options, even when one was
   trivially wrong - a decision with no alternative was not a decision.
-- A reversed decision keeps its ADR, marked `Superseded by ADR-NNNN`; the
-  replacement is a new file. Never edit history out.
+- A reversed decision keeps its ADR, marked `Superseded by ADR-YYYYMMDD-<slug>`
+  (or legacy `ADR-NNNN`); the replacement is a new file. Never edit history out.
 
 ## Evidence rule
 

@@ -8,6 +8,8 @@ catalogue.
 `specs/INDEX.md` is generated locally from `specs/*.md` and
 `specs/extensions/EXT-*.md`:
 
+Run from the repository root:
+
 ```bash
 python agents-workflow/skills/spec-workflow/scripts/spec_index.py
 ```

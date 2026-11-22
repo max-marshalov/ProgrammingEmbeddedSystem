@@ -19,6 +19,8 @@ append new runs there.
 
 `compiler/test-runs/INDEX.md` is generated locally and is not tracked:
 
+Run from the repository root:
+
 ```bash
 python3 compiler/tools/results_index.py
 ```

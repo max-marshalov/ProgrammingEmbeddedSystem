@@ -12,7 +12,7 @@ Save as `adrs/ADR-YYYYMMDD-<slug>.md`:
 ```markdown
 # ADR-YYYYMMDD-<slug>: {Short title as an imperative verb phrase}
 
-**Status**: {Accepted | Proposed | Deprecated | Superseded by ADR-NNNN}
+**Status**: {Accepted | Proposed | Deprecated | Superseded by ADR-YYYYMMDD-<slug> or ADR-NNNN}
 **Date**: YYYY-MM-DD
 
 ## Context
@@ -58,7 +58,7 @@ hardware realities, timeline pressure, existing infrastructure. Value-neutral �
 
 * Supersedes: —
 * Superseded by: —
-* Related ADRs: ADR-NNNN ({reason for link})
+* Related ADRs: ADR-YYYYMMDD-<slug> or legacy ADR-NNNN ({reason for link})
 ```
 
 ## ADR Index

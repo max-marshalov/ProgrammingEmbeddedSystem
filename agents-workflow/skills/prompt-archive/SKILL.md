@@ -68,13 +68,16 @@ un-leak the value. What changes is handling:
 
 If archival fails, report the concrete path or encoding error and continue only
 with read-only diagnosis until the archive can be written. Do not invent or
-reconstruct missing text from memory. A repeated identical prompt is still a new
-message and must be archived again.
+reconstruct missing text from memory. Every message is archived, including
+repeats; a byte-identical repeat in the same second collapses into the existing
+file (the helper prints that path).
 
 ## Review Checklist
 
 - The date directory and filename use the receipt date and time in local time.
 - The raw body matches the user message exactly; no metadata was added.
-- Exactly one new message file was created; no daily file was appended.
+- The message is present under `prompts/<date>/` - a new file, or the existing
+  file when a same-second byte-identical repeat collapsed into it; no daily
+  file was appended.
 - `prompts/ROUTER.md` links the date directory and counts the message.
 - No non-user message or secret from the execution environment was copied.

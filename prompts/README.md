@@ -17,6 +17,8 @@ Agents write it through `prompt-archive`; humans read it.
 - Do not summarize, translate, normalize, redact, or repair the message.
 - Use the helper, not shell interpolation:
 
+  Run from the repository root:
+
   ```bash
   python agents-workflow/skills/prompt-archive/scripts/archive_prompt.py --input <utf8-file>
   ```

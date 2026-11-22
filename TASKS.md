@@ -10,6 +10,8 @@ commit it.
 - Legacy `T-1` … `T-42` are frozen: do not rename or renumber them.
 - On collision, append `-2`, `-3`, … to both the slug and the ID.
 
+Run from the repository root:
+
 ```sh
 python3 agents-workflow/skills/project-workflow/scripts/task_index.py
 ```
