@@ -18,7 +18,7 @@ Use this skill on every task.
    - **Stub** only for tiny one-step tasks with no lasting design value.
 3. Full mode keeps these files current: `context.md`, `summary.md`, `spec-analysis.md`, `reasoning.md`.
 4. Stub mode uses one `notes.md` with `Task`, `Decisions`, and `Outcome`.
-5. Update `agent-memory/LATEST.md` and `agent-memory/sessions/INDEX.md` when a session starts, resumes, or finishes.
+5. After editing a session, run `python skills/agent-memory/scripts/memory_views.py`; never hand-edit the generated views.
 6. Refresh memory before the final user response.
 
 ## File Purposes
@@ -36,7 +36,7 @@ Use this skill on every task.
 
 ## Graph linkage
 - Make sessions graph-navigable: in `context.md`/`summary.md` cite `Spec: R-XXX`, `Fixes #n`,
-  and `tasks/T-n.md` explicitly, and use `[[name]]` wikilinks to related sessions/specs/skills.
+  and `tasks/T-YYYYMMDD-<slug>.md` (legacy `tasks/T-<n>.md`) explicitly, and use `[[name]]` wikilinks to related sessions/specs/skills.
   These become typed edges in the bundle graph, so a spec/session/task link stays
   navigable after the fact.
 
@@ -63,7 +63,8 @@ Use the cheapest tool that answers the question, in this order:
 Session directories accumulate; an index nobody can read is not memory.
 
 - Keep every session's `summary.md`. It is the unit other sessions retrieve.
-- After a session is finished and its outcome is recorded in `INDEX.md`, the
+- After a session is finished and its outcome is recorded in `summary.md` (and
+  reflected in the generated `INDEX.md` after running `memory_views.py`), the
   working files (`context.md`, `spec-analysis.md`, `reasoning.md`) are only worth
   keeping while their decisions are still live. Fold anything durable into
   `adrs/` (a decision that outlives the task) or into a topic section of a new

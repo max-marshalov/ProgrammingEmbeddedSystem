@@ -52,7 +52,7 @@ host and model a run used, or the result means nothing (`skills/AGENT-COMPAT.md`
 
 ## prompt-archive
 - Trigger: Every user message in a repository task. Expected: archive before other work.
-- Trigger: "Continue yesterday's task." Expected: append to today's dated prompt file and update `prompts/ROUTER.md`.
+- Trigger: "Continue yesterday's task." Expected: write `prompts/<today>/<time>-<hash>.md` and rebuild `prompts/ROUTER.md`.
 - Near miss: Tool output or an assistant response. Expected: never archive it.
 
 ## kotlin-best-practices

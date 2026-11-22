@@ -1,6 +1,6 @@
 ---
 name: prompt-archive
-description: Archives every user message verbatim in project-root daily Markdown files and maintains prompts/ROUTER.md. Use when any user message arrives in a repository turn, before any substantive repository write; never archive system, developer, assistant, or tool messages.
+description: Archives every user message verbatim as one Markdown file per message and maintains the generated prompts/ROUTER.md. Use when any user message arrives in a repository turn, before any substantive repository write; never archive system, developer, assistant, or tool messages.
 compatibility: Requires Python 3.11+ (standard library only)
 license: Apache-2.0
 metadata:
@@ -19,33 +19,37 @@ repository work so later sessions can reconstruct the original request.
    summarize, normalize, redact, or repair it.
 2. Archive only the user-role message. Never store system/developer instructions,
    assistant text, tool calls, tool results, hidden metadata, or chain-of-thought.
-3. Append it once to project-root `prompts/YYYY-MM-DD.md`, using the local date
-   at receipt time. A new local day creates a new file.
-4. Update project-root `prompts/ROUTER.md` in the same change. It must link every
-   dated file and show its prompt count and latest timestamp.
+3. Write one file per message at project-root
+   `prompts/YYYY-MM-DD/HHMMSS-<sha256[:12]>.md`, using the local receipt date and
+   time. Do not append to a shared daily file.
+4. Run the helper, which also rebuilds the generated `prompts/ROUTER.md`. Never
+   edit the router by hand.
 5. Do this as the first repository write after any platform-required progress
    message. Then continue the user's task without pausing for confirmation.
 
 ## Deterministic Helper
 
-Run `scripts/archive_prompt.py --input <utf8-file>` to append an exact byte copy
+Run `scripts/archive_prompt.py --input <utf8-file>` to write an exact byte copy
 and rebuild the router. Use `--project-root <path>` when Git root discovery is
 not the intended project. `--stdin` is available only when the caller can pass
-the message without shell interpolation.
+the message without shell interpolation. `--date` and `--timestamp` exist for
+deterministic tests.
 
-The helper adds metadata comments around the raw body; those comments are not
-part of the prompt. Never put prompt text directly in a shell command, because
-quotes, substitutions, and escapes can alter or execute it.
+The helper writes no headings or metadata comments. It appends one newline only
+when the message has no terminal newline, and adds `-2`, `-3`, … to the basename
+if the same second and hash already exist with different bytes. Never put prompt
+text directly in a shell command, because quotes, substitutions, and escapes can
+alter or execute it.
 
-## Daily File Contract
+## Message File Contract
 
-- Filename: ISO local date, `YYYY-MM-DD.md`.
-- Multiple messages on one day append in arrival order.
-- Each raw body is bounded by metadata comments containing timestamp, byte count,
-  and SHA-256. The bytes between the opening comment's newline and the closing
-  marker are the copied message, with only a separator newline added afterward
-  when the message itself has no terminal newline.
-- `ROUTER.md` is generated metadata. Never place prompt content in it.
+- Filename: `prompts/YYYY-MM-DD/HHMMSS-<sha256[:12]>.md`.
+- One file contains exactly one user message, byte-for-byte, plus a terminal
+  newline when needed.
+- `prompts/ROUTER.md` is generated metadata. It links every date directory and
+  frozen legacy daily file, with prompt count and latest timestamp.
+- Legacy `prompts/YYYY-MM-DD.md` files are frozen; do not append to them or
+  rewrite them.
 
 ## Secrets Inside The User's Own Message
 
@@ -64,13 +68,16 @@ un-leak the value. What changes is handling:
 
 If archival fails, report the concrete path or encoding error and continue only
 with read-only diagnosis until the archive can be written. Do not invent or
-reconstruct missing text from memory. A repeated identical prompt is still a new
-message and must be appended again.
+reconstruct missing text from memory. Every message is archived, including
+repeats; a byte-identical repeat in the same second collapses into the existing
+file (the helper prints that path).
 
 ## Review Checklist
 
-- The dated filename uses the receipt date in local time.
-- The raw body matches the user message exactly.
-- The daily file contains one new entry for this turn.
-- `prompts/ROUTER.md` links the file and has the correct count.
+- The date directory and filename use the receipt date and time in local time.
+- The raw body matches the user message exactly; no metadata was added.
+- The message is present under `prompts/<date>/` - a new file, or the existing
+  file when a same-second byte-identical repeat collapsed into it; no daily
+  file was appended.
+- `prompts/ROUTER.md` links the date directory and counts the message.
 - No non-user message or secret from the execution environment was copied.

@@ -8,7 +8,6 @@ Usage:
   python graph_build.py --stats              # show node/edge type counts
   python graph_build.py --dot [--out g.dot]  # export the whole graph to DOT
   python graph_build.py --emit-router        # regenerate skills/ROUTER.md from the graph
-  python graph_build.py --emit-spec-index    # regenerate the specs/spec.md index table
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ ROUTER_ROOTS = {
     "memory": [SESSIONS_ROOT], "context": [CONTEXT_ROOT], "specs": [SPECS_ROOT],
     "adr": [ADRS_ROOT], "docs": [DOCS_ROOT], "skills": [SKILLS_ROOT],
     "knowledge": [KB_ROOT],
-    "code": [REPO_ROOT / "skills", REPO_ROOT / "src"],
+    "code": [REPO_ROOT],
 }
 
 
@@ -125,29 +124,6 @@ def _combination_clusters(g: Graph) -> list[list[str]]:
     return [sorted(s) for s in out][:8]
 
 
-def emit_spec_index(g: Graph) -> str:
-    rows = []
-    for nid in sorted(n for n in g.nodes if n.startswith("spec:")):
-        node = g.nodes[nid]
-        spec_id = nid.split(":", 1)[1]
-        link = Path(node.path).name if node.path else ""
-        rows.append(f"| {spec_id} | [{node.label}]({link}) | {_spec_blurb(node.text)} |")
-    lines = [
-        "<!-- GENERATED index block: graph_build.py --emit-spec-index -->",
-        "| ID | Spec | Description |",
-        "|---|---|---|",
-        *rows,
-    ]
-    return "\n".join(lines)
-
-
-def _spec_blurb(text: str) -> str:
-    """Clean one-line description: prefer the Problem Statement opening sentence."""
-    after = text.split("Problem Statement", 1)
-    body = after[1] if len(after) == 2 else text
-    return body.strip(" .#")[:120].strip()
-
-
 def cmd_stats(g: Graph) -> None:
     ntypes = Counter(n.type for n in g.nodes.values())
     etypes = Counter(e.type for e in g.edges)
@@ -165,7 +141,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dot", action="store_true")
     ap.add_argument("--out", default="graph")
     ap.add_argument("--emit-router", action="store_true")
-    ap.add_argument("--emit-spec-index", action="store_true")
     ap.add_argument("--force", action="store_true",
                     help="with --emit-router, overwrite ROUTER.md instead of the sidecar")
     args = ap.parse_args(argv)
@@ -186,9 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         target.write_text(emit_router(g) + "\n", encoding="utf-8")
         note = "" if args.force else "  (sidecar projection; use --force to replace ROUTER.md)"
         print(f"Wrote {rel_path(target)}{note}")
-    if args.emit_spec_index:
-        print(emit_spec_index(g))
-    if not any([args.stats, args.dot, args.emit_router, args.emit_spec_index]):
+    if not any([args.stats, args.dot, args.emit_router]):
         cmd_stats(g)
         print(f"Cache: {rel_path(GRAPH_CACHE)}")
     return 0

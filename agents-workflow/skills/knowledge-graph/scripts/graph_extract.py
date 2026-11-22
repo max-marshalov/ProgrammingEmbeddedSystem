@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from graph_core import (
-    REPO_ROOT, Graph, Node, content_terms, normalize_ws, rel_path, shorten,
+    BUNDLE_ROOT, REPO_ROOT, Graph, Node, content_terms, normalize_ws, rel_path, shorten,
 )
 
 MEMORY_ROOT = REPO_ROOT / "agent-memory"
@@ -21,11 +21,11 @@ CONTEXT_ROOT = REPO_ROOT / ".agents" / "context"
 SPECS_ROOT = REPO_ROOT / "specs"
 ADRS_ROOT = REPO_ROOT / "adrs"
 DOCS_ROOT = REPO_ROOT / "docs"
-SKILLS_ROOT = REPO_ROOT / "skills"
+SKILLS_ROOT = BUNDLE_ROOT / "skills"
 TASKS_ROOT = REPO_ROOT / "tasks"
 KB_ROOT = REPO_ROOT / "knowledge-base"
 ROUTER_PATH = SKILLS_ROOT / "ROUTER.md"
-AGENTS_PATH = REPO_ROOT / "AGENTS.md"
+AGENTS_PATH = BUNDLE_ROOT / "AGENTS.md"
 
 SESSION_FILES = ("context.md", "summary.md", "spec-analysis.md", "reasoning.md", "notes.md")
 CORPORA = ("memory", "context", "specs", "adr", "docs", "skills", "code", "knowledge")
@@ -33,7 +33,7 @@ CORPORA = ("memory", "context", "specs", "adr", "docs", "skills", "code", "knowl
 CODE_EXT = {".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cc", ".cxx", ".hh"}
 KB_EXCLUDE = {"INDEX.md"}
 CODE_EXCLUDE_DIRS = {".git", ".cache", "node_modules", ".claude", ".vscode",
-                     "exports", "__pycache__", ".idea"}
+                     "exports", "__pycache__", ".idea", "vendor"}
 MAX_CODE_BYTES = 400_000
 TEXT_CAP = 2000  # searchable blob cap per node
 
@@ -41,7 +41,10 @@ TEXT_CAP = 2000  # searchable blob cap per node
 RE_WIKILINK = re.compile(r"\[\[([^\]]+)\]\]")
 RE_SPEC = re.compile(r"\bR-[A-Z0-9]+\b")
 RE_ISSUE = re.compile(r"(?:Fixes\s+)?#(\d+)\b")
-RE_TASK = re.compile(r"\btasks/(T-\d+)\.md\b|\b(T-\d+)\b")
+RE_TASK = re.compile(
+    r"\btasks/(T-(?:\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*|\d+))\.md\b"
+    r"|\b(T-(?:\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*|\d+))\b"
+)
 RE_BACKTICK = re.compile(r"`([a-z0-9][a-z0-9-]+)`")
 RE_MD_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 RE_H1 = re.compile(r"^#\s+(.+)$", re.MULTILINE)
@@ -160,7 +163,7 @@ class Builder:
         if not SPECS_ROOT.exists():
             return
         for p in sorted(SPECS_ROOT.glob("*.md")):
-            if p.name in ("spec.md",) or "templates" in p.parts:
+            if p.name in ("spec.md", "INDEX.md", "CHANGELOG.md") or "templates" in p.parts:
                 continue
             text = read(p)
             m = RE_SPEC_ID.search(text)
@@ -174,10 +177,13 @@ class Builder:
         if not ADRS_ROOT.exists():
             return
         for p in sorted(ADRS_ROOT.glob("*.md")):
-            if p.name.lower() in ("readme.md",):
+            if p.name.lower() in ("readme.md", "index.md"):
                 continue
-            m = re.match(r"(\d{3,4})", p.stem)
-            key = m.group(1) if m else _slug(p.stem)
+            if p.stem.startswith("ADR-"):
+                key = p.stem
+            else:
+                m = re.match(r"(\d{3,4})", p.stem)
+                key = m.group(1) if m else _slug(p.stem)
             text = read(p)
             self.add(f"adr:{key}", "adr", first_heading(text, p.stem), rel_path(p), text)
 
@@ -199,6 +205,11 @@ class Builder:
         """
         if not KB_ROOT.exists():
             return
+        for p in sorted(KB_ROOT.glob("*.md")):
+            if p.name in {"README.md", "INDEX.md"}:
+                continue
+            text = read(p)
+            self.add(f"knowledge:{p.stem}", "knowledge", first_heading(text, p.stem), rel_path(p), text)
         for d in sorted(KB_ROOT.iterdir()):
             if not d.is_dir() or d.name.startswith("."):
                 continue
@@ -546,7 +557,7 @@ def _vendor_partof_edges() -> list[tuple[str, str]]:
         parent = cells[3]
         skills_root = cells[4] if len(cells) > 4 and cells[4] else "skills"
         layout = cells[5] if len(cells) > 5 and cells[5] in ("dir", "flat") else "dir"
-        sdir = REPO_ROOT / cells[0] / skills_root
+        sdir = BUNDLE_ROOT / cells[0] / skills_root
         if not sdir.is_dir():
             continue
         if layout == "flat":

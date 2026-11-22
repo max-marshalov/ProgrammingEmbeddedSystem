@@ -13,7 +13,7 @@ non-negotiable rule; this is the detail.
 ## Contents
 - Why written delegation
 - The four mandatory pillars
-- The task brief (`tasks/T-<n>.md`)
+- The task brief (`tasks/T-YYYYMMDD-<slug>.md`)
 - Definition of Done - quality bar
 - Acceptance criteria - format
 - Indexability - how a task is found
@@ -40,9 +40,10 @@ Every task delegated to another agent MUST have all four. Reject the brief
 for the receiving agent if any is missing - ask for it first (act as a
 systems analyst, not a stenographer).
 
-1. **Indexable** - a stable `T-<n>` ID, a row in `TASKS.md`, and cross-links
-   to the spec (`R-XXX`) and affected contracts (`B-<AREA>-NNN`). A task
-   with no ID and no registry row is unfindable by the knowledge-graph,
+1. **Indexable** - a stable `T-YYYYMMDD-<slug>` ID, a task file listed by the
+   generated `tasks/INDEX.md`, and cross-links to the spec (`R-XXX`) and
+   affected contracts (`B-<AREA>-NNN`). A task
+   with no ID and no task file is unfindable by the knowledge-graph,
    unrecoverable across sessions, and cannot be referenced from a PR.
    See "Indexability" below.
 2. **Description** - goal, current-state context, scope, and explicit
@@ -55,14 +56,14 @@ systems analyst, not a stenographer).
    the executor can self-check, preferably `Given/When/Then`, each mapped
    to a contract ID. See format below.
 
-## The task brief (`tasks/T-<n>.md`)
+## The task brief (`tasks/T-YYYYMMDD-<slug>.md`)
 
-Lives at `tasks/T-<n>.md` in the target project (same file the
+Lives at `tasks/T-YYYYMMDD-<slug>.md` in the target project (same file the
 project uses as the task log). One task per file. When you
 delegate, fill every section before handing off:
 
 ```markdown
-# T-<n> - <type(area): short description>
+# T-YYYYMMDD-<slug> - <type(area): short description>
 
 - **Status:** backlog | todo | in-progress | done
 - **Spec:** R-XXX (or "new requirement" / "n/a")
@@ -85,7 +86,7 @@ delegate, fill every section before handing off:
 - [ ] <artifact produced: e.g. "exports/csv.py implements write_csv()">
 - [ ] <quality gate: e.g. "lint + typecheck + unit tests green">
 - [ ] <process gate: e.g. "spec R-XXX updated in the same PR">
-- [ ] <process gate: e.g. "TASKS.md row + PROJECT.md registry updated">
+- [ ] <process gate: e.g. "task file + generated index refreshed; PROJECT.md registry updated">
 - [ ] <gate: e.g. "no behavior change outside the listed contracts">
 
 ## Acceptance criteria  <!-- pillar 4: behavior-level, testable -->
@@ -140,14 +141,14 @@ contract, link it rather than restating ("AC1: B-EXPORT-002 holds").
 A delegated task must be discoverable by a fresh agent, by the
 knowledge-graph, and from a PR. Three things make it so:
 
-1. **Stable ID** `T-<n>` - assigned once, never reused. Referenced from the
-   PR body (`Tasks Log: tasks/T-<n>.md`), the spec, and contracts.
-2. **`TASKS.md` row** - id, title, status, links (issue, brief file, PR,
-   contracts). This is the offline-readable index; status moves here mirror
-   the project issue labels.
+1. **Stable ID** `T-YYYYMMDD-<slug>` - assigned once, never reused. Referenced from the
+   PR body (`Tasks Log: tasks/T-YYYYMMDD-<slug>.md`), the spec, and contracts.
+2. **Task file + index entry** - the task file carries id, title, status,
+   links (issue, brief file, PR, contracts); `tasks/INDEX.md` is the local
+   offline-readable view. Status moves in the file mirror the issue labels.
 3. **Cross-links** - the brief links to its spec (`R-XXX`) and the contracts
    it changes (`B-<AREA>-NNN`); those link back. This is what the
-   knowledge-graph walks: `graph_query.py neighbors task:T-42 --hops 2`.
+   knowledge-graph walks: `graph_query.py neighbors task:T-20261122-csv-export --hops 2`.
 
 If any of the three is missing, the task is an orphan: no agent can prove
 it exists, and a PR cannot tie back to it.
@@ -157,7 +158,7 @@ it exists, and a PR cannot tie back to it.
 Delegating "CSV export for the reports screen" to an executor agent:
 
 ```markdown
-# T-42 - feat(export): CSV export for reports
+# T-20261122-csv-export - feat(export): CSV export for reports
 
 - **Status:** todo
 - **Spec:** R-019
@@ -185,7 +186,7 @@ as `list[ReportRow]`. No export code exists. Mechanism doc:
 - [ ] Export button wired in `reports/table_view.py` per `screens/reports.md`.
 - [ ] Unit tests for `write_csv` (empty, populated, special chars) added and green.
 - [ ] `lint` + `typecheck` + `pytest` green.
-- [ ] Spec R-019, `TASKS.md` row, and `PROJECT.md` registry updated in this PR.
+- [ ] Spec R-019, task file, and `PROJECT.md` registry updated in this PR; generated `tasks/INDEX.md` refreshed locally and left uncommitted.
 
 ## Acceptance criteria
 - AC1 (B-EXPORT-002): **Given** a populated report, **When** the user clicks

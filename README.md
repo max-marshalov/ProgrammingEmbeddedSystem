@@ -58,7 +58,7 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
 - PDF в `docs/vendor/` хранятся в Git LFS. Новый PDF должен попасть в
   `git lfs ls-files`; целостность проверяется командой `git lfs fsck`.
 - Изменение поведения компилятора или среды выполнения сопровождается
-  обновлением `specs/spec.md` в том же коммите.
+  записью в changelog изменённой спецификации в том же коммите.
 - Перед правкой навыка прочитайте
   [agents-workflow/skills/AUTHORING.md](agents-workflow/skills/AUTHORING.md) и
   [agents-workflow/skills/VENDOR.md](agents-workflow/skills/VENDOR.md); проверки
@@ -71,8 +71,9 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
   [stdlib_spec.md](docs/stdlib_spec.md), [hardware.md](docs/hardware.md),
   [toolchain.md](docs/toolchain.md).
 - [compiler/README.md](compiler/README.md) — сборка, запуск и прошивка.
-- Индексы: [specs/spec.md](specs/spec.md), [adrs/README.md](adrs/README.md),
+- Каталоги: [specs/spec.md](specs/spec.md), [adrs/README.md](adrs/README.md),
   [TASKS.md](TASKS.md), [docs/vendor/README.md](docs/vendor/README.md).
+  `INDEX.md` генерируются локально и не коммитятся.
 - [agents-workflow/skills/ROUTER.md](agents-workflow/skills/ROUTER.md) — каталог
   навыков.
 
@@ -80,6 +81,6 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
 
 Агент читает [AGENTS.md](AGENTS.md) (Claude Code — через `CLAUDE.md`) и сам
 выбирает навыки по их описаниям. Каждый запрос сохраняется в
-`prompts/<дата>.md`; для нетривиальной задачи агент создаёт сессию в
+`prompts/<дата>/<время>-<hash>.md`; для нетривиальной задачи агент создаёт сессию в
 `agent-memory/` и спецификацию в `specs/`. Если агент пытается изменить файл в
 `docs/`, остановите его и укажите на это правило.

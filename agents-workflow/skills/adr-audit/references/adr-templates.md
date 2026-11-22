@@ -7,12 +7,12 @@
 
 ## ADR Template (Nygard + MADR hybrid)
 
-Save as `adrs/NNNN-short-imperative-title.md`:
+Save as `adrs/ADR-YYYYMMDD-<slug>.md`:
 
 ```markdown
-# NNNN. {Short title as an imperative verb phrase}
+# ADR-YYYYMMDD-<slug>: {Short title as an imperative verb phrase}
 
-**Status**: {Accepted | Proposed | Deprecated | Superseded by ADR-NNNN}
+**Status**: {Accepted | Proposed | Deprecated | Superseded by ADR-YYYYMMDD-<slug> or ADR-NNNN}
 **Date**: YYYY-MM-DD
 
 ## Context
@@ -58,34 +58,21 @@ hardware realities, timeline pressure, existing infrastructure. Value-neutral �
 
 * Supersedes: —
 * Superseded by: —
-* Related ADRs: ADR-NNNN ({reason for link})
+* Related ADRs: ADR-YYYYMMDD-<slug> or legacy ADR-NNNN ({reason for link})
 ```
 
-## ADR Index Template
+## ADR Index
 
-Save as `adrs/README.md`:
+`adrs/README.md` is a tracked policy page. The table lives in the generated,
+uncommitted `adrs/INDEX.md`:
 
-```markdown
-# Architecture Decision Records
-
-This directory contains the architectural decision log for the project.
-Each ADR documents one significant architectural decision, its context, and its consequences.
-
-## Index
-
-| ID | Title | Status | Date |
-|---|---|---|---|
-| [ADR-0001](0001-*.md) | {title} | Accepted | YYYY-MM-DD |
-| [ADR-0002](0002-*.md) | {title} | Accepted | YYYY-MM-DD |
-
-## How to add a new ADR
-
-1. Copy the template from `skills/adr-audit/SKILL.md`.
-2. Name the file `NNNN-short-imperative-title.md` using the next sequential number.
-3. Fill in all sections.
-4. Add the entry to the index table above.
-5. Commit with message: `docs(adr): add ADR-NNNN <title>`
+```sh
+python3 agents-workflow/skills/adr-audit/scripts/adr_index.py
 ```
+
+New files use `adrs/ADR-YYYYMMDD-<slug>.md` with H1
+`# ADR-YYYYMMDD-<slug>: Title`. Legacy `NNNN-*.md` files (IDs `ADR-NNNN`) are frozen; on collision,
+append `-2`, `-3` to the slug and ID. Never edit or commit `adrs/INDEX.md`.
 
 ## Quality Checklist for Each ADR
 

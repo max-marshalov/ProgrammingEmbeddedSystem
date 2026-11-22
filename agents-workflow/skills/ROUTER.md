@@ -74,7 +74,7 @@ power `skill-forge register`.
 - Tiny obvious task (single typo/comment): `agent-memory` stub only - no
   brainstorming, no deep-research, no spec.
 - Task affects multiple modules or behavior: include `spec-workflow`.
-- Any `specs/` change: update `specs/spec.md` in the same commit (`spec-workflow`).
+- Any `specs/` change: add the changelog entry to the changed spec in the same commit and regenerate `specs/INDEX.md` locally (`spec-workflow`).
 - High-impact change: `code-review` self-check before delivering.
 
 ## Recommended Combinations

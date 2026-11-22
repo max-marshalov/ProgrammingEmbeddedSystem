@@ -21,22 +21,24 @@ agents-workflow/          <- skill bundle inside ProgrammingEmbeddedSystem
   specs/                  <- LOCAL: implementation specs (gitignored)
   .agents/                <- LOCAL: topic context files (gitignored)
 
-prompts/                  <- TRACKED: verbatim user prompt archive + router
+prompts/                  <- TRACKED: verbatim prompt archive; router is generated locally
 ```
 
 The four local dirs are created during work and must never be committed here.
 Project memory, specs and research live at the ProgrammingEmbeddedSystem root.
-The bundled search/graph helpers currently index the bundle directory; use `rg`
-from the project root to retrieve project-local memory, specs and docs.
+The search/graph helpers index the project root; only the skills corpus stays
+bundle-local under `agents-workflow/skills/`.
 
 ## 1. Session start
 
 0. Apply `prompt-archive` to every new user message before substantive repo
-   writes. Append the exact user text to project-root `prompts/YYYY-MM-DD.md`
-   and update `prompts/ROUTER.md`; never archive non-user messages.
+   writes. Write the exact user text to
+   project-root `prompts/YYYY-MM-DD/HHMMSS-<hash>.md`; the helper rebuilds
+   `prompts/ROUTER.md`. Never archive non-user messages.
 1. Paths below are relative to `agents-workflow/` unless stated otherwise.
    Run Python helper commands from that directory. Skim `skills/ROUTER.md` and pick skills by their frontmatter descriptions.
-2. For non-trivial or resumed work, check the project-root `agent-memory/LATEST.md`; when useful,
+2. For non-trivial or resumed work, check the project-root `agent-memory/LATEST.md`
+   (generated locally; if absent, run `memory_views.py` or `repo_search.py recent`); when useful,
    pull adjacent context: `python skills/knowledge-graph/scripts/graph_query.py related "<keywords>" --hops 2`.
 3. Check `knowledge-base/` before any web research - it accumulates prior findings.
 
@@ -49,7 +51,7 @@ from the project root to retrieve project-local memory, specs and docs.
 | Any tracked feature/fix (an issue exists or should exist) | `issue-workflow` owns capture, DoD, execution, PR, and report; `git-workflow` supplies Git/GitHub mechanics. |
 | Multiple plausible designs | `brainstorming` before implementation. |
 | Uncertain technical claims (hardware, protocols, library APIs) | `deep-research`; trust order: official docs -> upstream source -> maintainers -> registries -> Q&A -> web. |
-| Behavior/`specs/` changed | Update `specs/spec.md` in the same commit. |
+| Behavior/`specs/` changed | Add the changelog entry to the changed spec; regenerate `specs/INDEX.md`. |
 | High-impact change | `code-review` self-check before delivering. |
 
 Memory cadence: write at task start, on major pivots, and before the final
@@ -125,18 +127,18 @@ Handled end-to-end by `issue-workflow`; use `git-workflow` for the underlying
 branch, commit, issue, and PR operations. Local maintenance without a tracked
 issue can still use a local task/spec. Branch naming: `<type>/<area>-<issue>-<slug>`.
 Every agent-authored PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log:
-tasks/T-<n>.md` - `Why: ...` - `Model: <exact model id>` (use `Models: <id-1>,
+tasks/T-YYYYMMDD-<slug>.md` - `Why: ...` - `Model: <exact model id>` (use `Models: <id-1>,
 <id-2>` when several agents contributed). Every agent-authored issue body carries
 the same model line. If the runtime exposes no identifier, write
 `Model: unknown (<harness>)`; never guess.
 
 ## 6. Permission Boundaries
 
-- **Always:** update `specs/spec.md` with any spec change; record durable
+- **Always:** record any spec change in that spec's changelog; record durable
   decisions in memory for non-trivial work. Create the generated layer
   yourself when the work calls for it - `specs/`, `adrs/`, `agent-memory/`,
-  `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and
-  keep each one's index current.
+  `research/`, `knowledge-base/`, `prompts/`, `tasks/` - and regenerate their
+  local indexes instead of editing them.
 - **Never write to `docs/`:** it is human-authored source material (datasheets,
   SDK exports, language references, requirements). Read and cite it by file; a
   section or clause number may be cited only for a document marked stable -
@@ -156,7 +158,7 @@ python skills/agent-memory/scripts/repo_search.py recent --corpus all --top 8
 python skills/knowledge-graph/scripts/graph_query.py related "keywords" --hops 2
 python skills/knowledge-graph/scripts/graph_query.py route "intent"
 
-# Baseline prompt archive (input file contains exactly one user message)
+# Baseline prompt archive (one file per message; rebuilds prompts/ROUTER.md)
 python skills/prompt-archive/scripts/archive_prompt.py --input /path/to/prompt.txt
 
 # Research

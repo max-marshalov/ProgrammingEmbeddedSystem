@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Iterable
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 MEMORY_ROOT = REPO_ROOT / "agent-memory"
 SESSIONS_ROOT = MEMORY_ROOT / "sessions"
 DOCS_ROOT = REPO_ROOT / "docs"
@@ -80,7 +80,7 @@ def extract_first_heading(text: str) -> str:
 
 
 def extract_intro(text: str) -> str:
-    stripped = re.sub(r"^#\s+.+$", "", text, flags=re.MULTILINE)
+    stripped = re.sub(r"^#+\s+.+$", "", text, flags=re.MULTILINE)
     paragraphs = [normalize_whitespace(part) for part in re.split(r"\n\s*\n", stripped) if normalize_whitespace(part)]
     return paragraphs[0] if paragraphs else ""
 
@@ -89,12 +89,12 @@ def parse_memory_index_purposes() -> dict[str, str]:
     purposes: dict[str, str] = {}
     text = read_text(MEMORY_INDEX_PATH)
     for line in text.splitlines():
-        parts = [part.strip() for part in line.split("|")]
-        if len(parts) < 5:
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line)]
+        if len(cells) < 5:
             continue
-        session_match = re.search(r"`([^`]+)`", parts[2])
+        session_match = re.search(r"`([^`]+)`", cells[2])
         if session_match:
-            purposes[session_match.group(1)] = parts[4]
+            purposes[session_match.group(1)] = cells[4]
     return purposes
 
 
@@ -165,7 +165,11 @@ def build_memory_records() -> list[dict]:
         task = extract_section(texts["context.md"], "Task")
         status = extract_section(texts["summary.md"], "Status")
         current_state = extract_section(texts["summary.md"], "Current State")
-        purpose = purposes.get(session_dir.name, "")
+        purpose = (
+            purposes.get(session_dir.name, "")
+            or extract_intro(texts["summary.md"])
+            or extract_section(texts["context.md"], "Task")
+        )
         tag_source = " ".join([session_dir.name, purpose, task, current_state, texts["summary.md"], texts["context.md"]])
         tags = existing_tags.get(session_dir.name, derive_tags_from_text(tag_source))
         all_text = normalize_whitespace(

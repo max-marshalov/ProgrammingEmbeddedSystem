@@ -27,7 +27,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 KB_ROOT = REPO_ROOT / "knowledge-base"
 KB_INDEX = KB_ROOT / "INDEX.md"
 
@@ -150,31 +150,65 @@ def append_source(slug: str, title: str, url: str, trust: str,
     save_meta(slug, meta)
 
 
-def _rebuild_index() -> None:
-    if not KB_ROOT.exists():
-        return
-    rows = []
-    for d in sorted(KB_ROOT.iterdir()):
-        if not d.is_dir() or d.name.startswith("."):
+def _card_summary(path: Path) -> str:
+    lines = read(path).splitlines()
+    body: list[str] = []
+    first_bullet = ""
+    started = False
+    for line in lines:
+        stripped = line.strip()
+        if not started:
+            started = stripped.startswith("# ")
             continue
-        meta = load_meta(d.name)
-        title = meta.get("title", d.name)
-        updated = meta.get("updated", "")[:10]
-        fc = meta.get("finding_count", 0)
-        sc = meta.get("source_count", 0)
-        rows.append(f"| [{title}]({d.name}/findings.md) | {d.name} | {fc}f/{sc}s | {updated} |")
-    lines = [
+        if not stripped:
+            continue
+        if stripped.startswith(("-", "*")) and not first_bullet:
+            first_bullet = stripped.lstrip("-* ").strip()
+            continue
+        if stripped.startswith(("|", ">", "**", "```")):
+            continue
+        body.append(stripped)
+        if len(" ".join(body)) >= 80:
+            break
+    return (" ".join(body) or first_bullet)[:160]
+
+
+def _index_lines() -> list[str]:
+    rows = []
+    if KB_ROOT.exists():
+        for path in sorted(KB_ROOT.glob("*.md")):
+            if path.name in {"README.md", "INDEX.md"}:
+                continue
+            title = next((line[2:].strip() for line in read(path).splitlines() if line.startswith("# ")), path.stem)
+            title = title.replace("|", "\\|")
+            updated = datetime.fromtimestamp(path.stat().st_mtime, UTC).date().isoformat()
+            summary = _card_summary(path).replace("|", "\\|")
+            rows.append(f"| [{title}]({path.name}) | card | {summary} | {updated} |")
+        for d in sorted(KB_ROOT.iterdir()):
+            if not d.is_dir() or d.name.startswith("."):
+                continue
+            meta = load_meta(d.name)
+            title = meta.get("title", d.name).replace("|", "\\|")
+            updated = meta.get("updated", "")[:10]
+            fc = meta.get("finding_count", 0)
+            sc = meta.get("source_count", 0)
+            rows.append(f"| [{title}]({d.name}/findings.md) | topic | {fc} findings, {sc} sources | {updated} |")
+    return [
         "# Knowledge Library Index",
         "",
-        "| Topic | Slug | Entries | Updated |",
+        "| Entry | Type | Summary | Updated |",
         "|---|---|---|---|",
         *rows,
         "",
-        f"*Rebuilt {now_date()}. "
         "Query with `graph_query.py seed \"<topic>\" --type knowledge` or "
-        "`python knowledge_library.py local-search \"<terms>\"`.*",
+        "`python knowledge_library.py local-search \"<terms>\"`.",
     ]
-    KB_INDEX.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _rebuild_index() -> None:
+    if not KB_ROOT.exists():
+        return
+    KB_INDEX.write_text("\n".join(_index_lines()) + "\n", encoding="utf-8")
 
 
 # --------------------------------------------------------------------------
@@ -270,6 +304,20 @@ def cmd_show(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rebuild_index(a: argparse.Namespace) -> int:
+    expected = "\n".join(_index_lines()) + "\n"
+    if a.check:
+        current = KB_INDEX.read_text(encoding="utf-8") if KB_INDEX.exists() else ""
+        if current != expected:
+            print(f"{KB_INDEX}: stale; run rebuild-index", file=sys.stderr)
+            return 1
+        print(f"{KB_INDEX}: ok")
+        return 0
+    _rebuild_index()
+    print(f"Rebuilt {KB_INDEX}")
+    return 0
+
+
 def cmd_export_cards(a: argparse.Namespace) -> int:
     d = topic_dir(a.slug)
     if not d.exists():
@@ -326,6 +374,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("list", help="list all knowledge topics")
     p.set_defaults(fn=cmd_list)
+
+    p = sub.add_parser("rebuild-index", help="regenerate the local knowledge-base/INDEX.md")
+    p.add_argument("--check", action="store_true", help="verify the index is up to date")
+    p.set_defaults(fn=cmd_rebuild_index)
 
     p = sub.add_parser("show", help="show findings for a topic")
     p.add_argument("slug")
