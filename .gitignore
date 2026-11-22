@@ -20,3 +20,7 @@
 /prompts/ROUTER.md
 /compiler/test-runs/INDEX.md
 /compiler/examples/results/INDEX.md
+
+# Local caches and exports of the search/graph helpers.
+/agent-memory/.cache/
+/agent-memory/exports/

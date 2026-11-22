@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Iterable
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 MEMORY_ROOT = REPO_ROOT / "agent-memory"
 SESSIONS_ROOT = MEMORY_ROOT / "sessions"
 DOCS_ROOT = REPO_ROOT / "docs"
@@ -89,12 +89,12 @@ def parse_memory_index_purposes() -> dict[str, str]:
     purposes: dict[str, str] = {}
     text = read_text(MEMORY_INDEX_PATH)
     for line in text.splitlines():
-        parts = [part.strip() for part in line.split("|")]
-        if len(parts) < 5:
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line)]
+        if len(cells) < 5:
             continue
-        session_match = re.search(r"`([^`]+)`", parts[2])
+        session_match = re.search(r"`([^`]+)`", cells[2])
         if session_match:
-            purposes[session_match.group(1)] = parts[4]
+            purposes[session_match.group(1)] = cells[4]
     return purposes
 
 

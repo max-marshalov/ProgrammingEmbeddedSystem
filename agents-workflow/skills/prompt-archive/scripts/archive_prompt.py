@@ -100,12 +100,15 @@ def rebuild_router(prompts_dir: Path) -> Path:
             elif path.is_file() and DATE_RE.fullmatch(path.name):
                 content = path.read_bytes()
                 stamps = [match.group(1).decode("utf-8") for match in STAMP_RE.finditer(content)]
+                last = stamps[-1] if stamps else ""
+                stamp_match = re.search(r"T(\d{2}:\d{2}:\d{2})", last)
+                last = stamp_match.group(1) if stamp_match else last
                 rows.append(
                     (
                         path.stem,
                         f"[{path.name}]({path.name})",
                         len(ENTRY_RE.findall(content)),
-                        stamps[-1] if stamps else "",
+                        last,
                     )
                 )
 
@@ -136,7 +139,10 @@ def main(argv: list[str] | None = None) -> int:
 
     now = datetime.now().astimezone()
     timestamp = args.timestamp or now.isoformat(timespec="seconds")
-    day = args.date or parse_timestamp(timestamp).date().isoformat()
+    try:
+        day = args.date or parse_timestamp(timestamp).date().isoformat()
+    except ValueError:
+        parser.error(f"--timestamp must be ISO 8601: {timestamp}")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
         parser.error("--date must use YYYY-MM-DD")
 

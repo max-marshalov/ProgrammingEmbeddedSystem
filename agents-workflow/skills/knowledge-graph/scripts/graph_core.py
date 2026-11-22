@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
+BUNDLE_ROOT = Path(__file__).resolve().parents[3]
 CACHE_ROOT = REPO_ROOT / "agent-memory" / ".cache"
 GRAPH_CACHE = CACHE_ROOT / "graph.json"
 EXPORT_ROOT = REPO_ROOT / "agent-memory" / "exports" / "graph"

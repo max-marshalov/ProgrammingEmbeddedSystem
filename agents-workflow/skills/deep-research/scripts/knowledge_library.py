@@ -180,13 +180,15 @@ def _index_lines() -> list[str]:
             if path.name in {"README.md", "INDEX.md"}:
                 continue
             title = next((line[2:].strip() for line in read(path).splitlines() if line.startswith("# ")), path.stem)
+            title = title.replace("|", "\\|")
             updated = datetime.fromtimestamp(path.stat().st_mtime, UTC).date().isoformat()
-            rows.append(f"| [{title}]({path.name}) | card | {_card_summary(path)} | {updated} |")
+            summary = _card_summary(path).replace("|", "\\|")
+            rows.append(f"| [{title}]({path.name}) | card | {summary} | {updated} |")
         for d in sorted(KB_ROOT.iterdir()):
             if not d.is_dir() or d.name.startswith("."):
                 continue
             meta = load_meta(d.name)
-            title = meta.get("title", d.name)
+            title = meta.get("title", d.name).replace("|", "\\|")
             updated = meta.get("updated", "")[:10]
             fc = meta.get("finding_count", 0)
             sc = meta.get("source_count", 0)

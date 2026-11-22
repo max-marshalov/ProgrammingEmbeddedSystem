@@ -14,12 +14,27 @@ ADRS_ROOT = REPO_ROOT / "adrs"
 INDEX_PATH = ADRS_ROOT / "INDEX.md"
 ADR_FILE = re.compile(r"^(?:\d{4}-.*|ADR-.+)\.md$")
 H1 = re.compile(r"^#\s+(ADR-\S+?|ADR-\d+):\s*(.+)$", re.MULTILINE)
-STATUS = re.compile(r"\*\*Status\*\*\s*:\s*(.+)")
 DATE = re.compile(r"\*\*Date\*\*\s*:\s*(\d{4}-\d{2}-\d{2})")
 
 
 def normalize(value: str) -> str:
     return re.sub(r"\s+", " ", value.strip())
+
+
+def extract_status(text: str) -> str:
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"\*\*Status\*\*\s*:\s*(.+?)\s*$", line)
+        if not m:
+            continue
+        parts = [m.group(1)]
+        for nxt in lines[i + 1:]:
+            s = nxt.strip()
+            if not s or s.startswith("**"):
+                break
+            parts.append(s)
+        return normalize(" ".join(parts)).replace("|", r"\|")
+    return "Unknown"
 
 
 def adr_id(path: Path) -> str:
@@ -34,7 +49,6 @@ def parse_adr(path: Path) -> dict[str, str]:
     identifier = adr_id(path)
     heading = H1.search(text)
     title = normalize(heading.group(2)) if heading else identifier
-    status = STATUS.search(text)
     date = DATE.search(text)
     stem_date = re.match(r"ADR-(\d{4})(\d{2})(\d{2})-", path.stem)
     fallback_date = "-".join(stem_date.groups()) if stem_date else "1970-01-01"
@@ -42,7 +56,7 @@ def parse_adr(path: Path) -> dict[str, str]:
         "id": identifier,
         "file": path.name,
         "title": title.replace("|", r"\|"),
-        "status": normalize(status.group(1)) if status else "Unknown",
+        "status": extract_status(text),
         "date": date.group(1) if date else fallback_date,
     }
 

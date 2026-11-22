@@ -30,12 +30,12 @@ def title_and_id(path: Path) -> tuple[str, str]:
     return path.stem, heading
 
 
-def status(path: Path, text: str) -> str:
+def status(path: Path, text: str, spec_id: str) -> str:
     for line in text.splitlines():
-        match = re.match(r"^\s*[-*]?\s*(?:\*\*)?(?:Статус|Status)(?:\*\*)?\s*:\s*(?:\*\*)?\s*([A-Za-z_-]+)", line)
+        match = re.match(r"^\s*[-*]?\s*(?:\*\*)?(?:Статус|Status)(?:\*\*)?\s*:\s*(?:\*\*)?\s*([A-Za-zА-Яа-яЁё_-]+)", line)
         if match:
             return match.group(1)
-    return "active" if path.parent.name == "specs" else "unknown"
+    return "active" if spec_id.startswith(("R-", "EXT-")) else "unknown"
 
 
 def records(root: Path) -> list[tuple[str, str, str, str, str, str]]:
@@ -50,11 +50,12 @@ def records(root: Path) -> list[tuple[str, str, str, str, str, str]]:
     for path in paths:
         text = path.read_text(encoding="utf-8")
         spec_id, title = title_and_id(path)
+        title = title.replace("|", r"\|")
         date_match = DATE_RE.match(path.name)
         date = date_match.group(1) if date_match else ""
         kind = "extension" if path.parent.name == "extensions" else "spec"
         rel = path.relative_to(specs_dir).as_posix()
-        rows.append((spec_id, title, kind, status(path, text), date, f"[{rel}]({rel})"))
+        rows.append((spec_id, title, kind, status(path, text, spec_id), date, f"[{rel}]({rel})"))
     rows.sort(key=lambda row: (row[4], row[0]), reverse=True)
     return rows
 

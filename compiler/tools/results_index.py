@@ -36,6 +36,9 @@ def run_metadata(path: Path) -> dict[str, str]:
     title = title_match.group(1).strip() if title_match else path.stem
     date = meta.get("date", "")
     if not date:
+        stem_match = re.match(r"(20\d{2}-\d{2}-\d{2})-", path.name)
+        date = stem_match.group(1) if stem_match else ""
+    if not date:
         date_match = DATE_RE.search(text)
         date = date_match.group(1) if date_match else ""
     if not date:

@@ -26,7 +26,7 @@ ROUTER_ROOTS = {
     "memory": [SESSIONS_ROOT], "context": [CONTEXT_ROOT], "specs": [SPECS_ROOT],
     "adr": [ADRS_ROOT], "docs": [DOCS_ROOT], "skills": [SKILLS_ROOT],
     "knowledge": [KB_ROOT],
-    "code": [REPO_ROOT / "skills", REPO_ROOT / "src"],
+    "code": [REPO_ROOT],
 }
 
 

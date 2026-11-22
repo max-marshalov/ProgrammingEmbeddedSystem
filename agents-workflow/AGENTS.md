@@ -26,8 +26,8 @@ prompts/                  <- TRACKED: verbatim prompt archive; router is generat
 
 The four local dirs are created during work and must never be committed here.
 Project memory, specs and research live at the ProgrammingEmbeddedSystem root.
-The bundled search/graph helpers currently index the bundle directory; use `rg`
-from the project root to retrieve project-local memory, specs and docs.
+The search/graph helpers index the project root; only the skills corpus stays
+bundle-local under `agents-workflow/skills/`.
 
 ## 1. Session start
 
