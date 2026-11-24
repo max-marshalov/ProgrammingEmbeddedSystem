@@ -4,12 +4,12 @@ import keypad;
 // 0 forward, 1 back, 2 turn left, 3 turn right, 4 strafe left, 5 strafe right,
 // 6 fire, 7 use, 8 run, 9 weapon 1, 10 weapon 2, 11 weapon 3.
 pub const DEMO_INPUT: bool = true;
-pub const TICKS: u32 = 240;
+pub const TICKS: u32 = 300;
 
-// Walk the pickup line, kill zombie A with the pistol, turn toward zombie B,
-// switch to the shotgun and kill it, then switch to the chaingun and fire six
-// rounds once the shotgun cooldown ends, turn back, hold use, run into the wall.
-static SCRIPT: u32[240] = [
+// Same opening as E2 (pickups, pistol on A, shotgun on B, chaingun bursts, turn
+// back), then run at the corridor door, press use within reach, continue through
+// the door into the imp's range and across the exit line.
+static SCRIPT: u32[300] = [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -25,7 +25,12 @@ static SCRIPT: u32[240] = [
     64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
     64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
     64, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 0,
-    128, 128, 128, 0, 0, 257, 257, 257, 257, 257, 257, 257,
+    0, 0, 0, 0, 0, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 385, 385, 385, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 321, 257, 257, 257,
     257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
     257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
     257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,

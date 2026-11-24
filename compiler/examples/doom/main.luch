@@ -40,6 +40,25 @@ static doom_muzzle: u32 = 0;
 static doom_flash_seen: u32 = 0;
 static doom_pickups_taken: u32 = 0;
 
+// E3: corridor door on line 44 (x 968..1216 at y=-2880), a chasing imp behind
+// it, and an exit line just past the door.
+const DOOR_LINE: u32 = 44;
+const DOOR_X_MIN: i32 = 968;
+const DOOR_X_MAX: i32 = 1216;
+const DOOR_Y: i32 = -2880;
+const EXIT_Y: i32 = -2760;
+const IMP_RANGE2: i32 = 32400;
+static doom_door_open: u32 = 0;
+static doom_exit: u32 = 0;
+static doom_imp_x: i32 = 1056;
+static doom_imp_y: i32 = -2650;
+static doom_imp_hp: u32 = 40;
+static doom_imp_dead: u32 = 0;
+static doom_imp_state: u32 = 0;
+static doom_imp_timer: u32 = 0;
+static doom_imp_hits: u32 = 0;
+static doom_imp_telegraph_seen: u32 = 0;
+
 // Pickup kinds: 0 medkit, 1 clip, 2 shotgun, 3 chaingun.
 const NPICK: u32 = 4;
 static pick_x: i32[4] = [1056, 1056, 1056, 1056];
@@ -108,6 +127,7 @@ fn draw_background() {
 }
 
 fn solid(index: u32) -> bool {
+    if index == DOOR_LINE && doom_door_open != 0 { return false; }
     let l: e1m1.Line = e1m1.LINES[index];
     if l.front < 0 { return true; }
     if l.back < 0 { return true; }
@@ -214,6 +234,16 @@ fn damage_b(d: u32) {
     }
 }
 
+fn damage_imp(d: u32) {
+    if doom_imp_dead != 0 { return; }
+    if doom_imp_hp > d {
+        doom_imp_hp = doom_imp_hp - d;
+    } else {
+        doom_imp_hp = 0;
+        doom_imp_dead = 1;
+    }
+}
+
 // One hitscan pellet from the current angle, rotated by a BAM offset.
 fn fire_at(zx: i32, zy: i32, dmg: u32, off: i32, which: u32) {
     if !visible(doom_px, doom_py, zx, zy) { return; }
@@ -228,7 +258,13 @@ fn fire_at(zx: i32, zy: i32, dmg: u32, off: i32, which: u32) {
     if fwd <= NEAR { return; }
     // Doom auto-aims at a target near the crosshair; hit radius is 16 units.
     if lat < -16 || lat > 16 { return; }
-    if which == 0 { damage_a(dmg); } else { damage_b(dmg); }
+    if which == 0 {
+        damage_a(dmg);
+    } else if which == 1 {
+        damage_b(dmg);
+    } else {
+        damage_imp(dmg);
+    }
 }
 
 // Per-weapon ammo, cadence, pellet count and spread. The pistol keeps the
@@ -246,6 +282,7 @@ fn fire() {
         doom_flash_seen = 1;
         fire_at(ZAX, ZAY, 10, 0, 0);
         fire_at(ZBX, ZBY, 10, 0, 1);
+        fire_at(doom_imp_x, doom_imp_y, 10, 0, 2);
     } else if doom_weapon == 1 {
         if doom_shells == 0 { return; }
         doom_shells = doom_shells - 1;
@@ -255,10 +292,13 @@ fn fire() {
         doom_flash_seen = 1;
         fire_at(ZAX, ZAY, 5, -256, 0);
         fire_at(ZBX, ZBY, 5, -256, 1);
+        fire_at(doom_imp_x, doom_imp_y, 5, -256, 2);
         fire_at(ZAX, ZAY, 5, 0, 0);
         fire_at(ZBX, ZBY, 5, 0, 1);
+        fire_at(doom_imp_x, doom_imp_y, 5, 0, 2);
         fire_at(ZAX, ZAY, 5, 256, 0);
         fire_at(ZBX, ZBY, 5, 256, 1);
+        fire_at(doom_imp_x, doom_imp_y, 5, 256, 2);
     } else {
         if doom_ammo == 0 { return; }
         doom_ammo = doom_ammo - 1;
@@ -270,6 +310,7 @@ fn fire() {
         if (doom_shots & 1) == 0 { off = -64; }
         fire_at(ZAX, ZAY, 8, off, 0);
         fire_at(ZBX, ZBY, 8, off, 1);
+        fire_at(doom_imp_x, doom_imp_y, 8, off, 2);
     }
 }
 
@@ -284,6 +325,51 @@ fn shooter_tick() {
         doom_player_hp = doom_player_hp - 10;
     } else {
         doom_player_hp = 0;
+    }
+}
+
+// Imp: stays behind the door until it opens, then chases the player, telegraphs
+// for two ticks, hits for 12 and cools down for 30 ticks.
+fn imp_tick() {
+    if doom_imp_dead != 0 { return; }
+    if doom_door_open == 0 { return; }
+    let dx: i32 = doom_px - doom_imp_x;
+    let dy: i32 = doom_py - doom_imp_y;
+    let d2: i32 = dx * dx + dy * dy;
+
+    if doom_imp_state == 0 {
+        if d2 <= IMP_RANGE2 && doom_player_hp > 0 {
+            doom_imp_state = 1;
+            doom_imp_timer = 2;
+            doom_imp_telegraph_seen = doom_imp_telegraph_seen + 1;
+        }
+    } else if doom_imp_state == 1 {
+        if doom_imp_timer > 0 { doom_imp_timer = doom_imp_timer - 1; }
+        if doom_imp_timer == 0 {
+            if doom_player_hp > 12 {
+                doom_player_hp = doom_player_hp - 12;
+            } else {
+                doom_player_hp = 0;
+            }
+            doom_imp_hits = doom_imp_hits + 1;
+            doom_imp_state = 2;
+            doom_imp_timer = 30;
+        }
+    } else {
+        if doom_imp_timer > 0 { doom_imp_timer = doom_imp_timer - 1; }
+        if doom_imp_timer == 0 { doom_imp_state = 0; }
+    }
+
+    if d2 > 400 {
+        let d: i32 = isqrt(d2);
+        if d > 0 {
+            let nx: i32 = doom_imp_x + (dx * 2) / d;
+            let ny: i32 = doom_imp_y + (dy * 2) / d;
+            if !blocked(nx, ny) {
+                doom_imp_x = nx;
+                doom_imp_y = ny;
+            }
+        }
     }
 }
 
@@ -338,6 +424,11 @@ fn controller_tick(b: u32) {
     let pressed: u32 = b & (doom_btn_prev ^ 4294967295u32);
     if (pressed & BTN_USE) != 0 {
         doom_use_requests = doom_use_requests + 1;
+        if doom_door_open == 0 && doom_px > DOOR_X_MIN && doom_px < DOOR_X_MAX {
+            let dy: i32 = doom_py - DOOR_Y;
+            if dy < 0 { dy = -dy; }
+            if dy < 64 { doom_door_open = 1; }
+        }
     }
     if (pressed & BTN_W1) != 0 && (doom_owned & 1) != 0 && doom_weapon != 0 {
         doom_pending = 0;
@@ -432,6 +523,38 @@ fn draw_pickup(px: i32, py: i32, ang: u16, ix: i32, iy: i32) {
         let y: i32 = sy - 1;
         while y <= sy + 1 { clear_px(x, y); y = y + 1; }
         x = x + 1;
+    }
+}
+
+fn draw_imp(px: i32, py: i32, ang: u16) {
+    let dx: i32 = doom_imp_x - px;
+    let dy: i32 = doom_imp_y - py;
+    let ai: u32 = (ang >> 6) as u32 & 1023;
+    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
+    let s: i32 = e1m1.SIN[ai] as i32;
+    let fwd: i32 = (dx * c + dy * s) / 16384;
+    let lat: i32 = (-dx * s + dy * c) / 16384;
+    if fwd < NEAR { return; }
+    let sx: i32 = 64 + (lat * FOCAL) / fwd;
+    if sx < -16 || sx >= SCREEN_W + 16 { return; }
+    if doom_zbuf[sx as u32] <= fwd { return; }
+    let size: i32 = (28 * FOCAL) / fwd;
+    if size < 4 { size = 4; }
+    if size > 32 { size = 32; }
+    let half: i32 = size / 4;
+    if half < 1 { half = 1; }
+    let bottom: i32 = 32 + (EYE * FOCAL) / fwd;
+    let top: i32 = bottom - size;
+    let x: i32 = sx - half;
+    while x <= sx + half {
+        let y: i32 = top;
+        while y <= bottom { clear_px(x, y); y = y + 1; }
+        x = x + 1;
+    }
+    // Telegraph: two lit eyes for two ticks before the hit lands.
+    if doom_imp_state == 1 {
+        put(sx - half, top + 2);
+        if half > 1 { put(sx + half, top + 2); }
     }
 }
 
@@ -556,6 +679,7 @@ fn render(px: i32, py: i32, ang: u16) {
         let floor1: i32 = 0;
         let ceil1: i32 = 0;
         let solid: bool = true;
+        if i == DOOR_LINE && doom_door_open != 0 { solid = false; }
         if l.front >= 0 {
             let fs: u32 = e1m1.SIDES[l.front as u32].sector as u32;
             floor1 = e1m1.SECTORS[fs].floor as i32;
@@ -623,6 +747,7 @@ fn render(px: i32, py: i32, ang: u16) {
     }
     if doom_zombie_dead == 0 { draw_zombie(px, py, ang, ZAX, ZAY); }
     if doom_zombie_b_dead == 0 { draw_zombie(px, py, ang, ZBX, ZBY); }
+    if doom_imp_dead == 0 { draw_imp(px, py, ang); }
     draw_gun();
     draw_hud();
 }
@@ -644,11 +769,13 @@ fn main() {
         }
         shooter_tick();
         pickups_tick();
+        imp_tick();
+        if doom_door_open != 0 && doom_py > EXIT_Y { doom_exit = 1; }
         render(doom_px, doom_py, doom_ang);
         if doom_muzzle > 0 { doom_muzzle = doom_muzzle - 1; }
         doom_tick = doom_tick + 1;
     }
-    if doom_tick == demo_input.TICKS && doom_blocked == 1 && doom_use_requests > 0 {
+    if doom_tick == demo_input.TICKS && doom_exit == 1 && doom_imp_hits > 0 {
         doom_demo_status = 2;
     }
 }
