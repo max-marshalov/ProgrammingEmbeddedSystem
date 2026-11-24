@@ -4,6 +4,7 @@ import java.io.IOException
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.TimeUnit
@@ -26,7 +27,7 @@ sealed interface FirmwareResult {
  * llvmBin — каталог clang, ld.lld и llvm-objcopy; null означает поиск в PATH.
  */
 object FirmwareBuilder {
-    fun build(llvmIr: String, profile: FirmwareProfile, runtimeDir: Path, llvmBin: Path? = null): FirmwareResult {
+    fun build(llvmIr: String, profile: FirmwareProfile, runtimeDir: Path, llvmBin: Path? = null, map: Path? = null): FirmwareResult {
         val startup = runtimeDir.resolve("startup.c")
         val vectors = runtimeDir.resolve("vectors.S")
         val linker = runtimeDir.resolve("${profile.fileName}.ld")
@@ -65,6 +66,7 @@ object FirmwareBuilder {
             val linkedElf = work.resolve("linked.elf")
             val elf = work.resolve("firmware.elf")
             val binary = work.resolve("firmware.bin")
+            val linkerMap = work.resolve("firmware.map")
             Files.writeString(ir, llvmIr)
 
             val clang = tools.getValue("clang")
@@ -78,7 +80,8 @@ object FirmwareBuilder {
             run(common + listOf(vectorTarget, "-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().toString(),
                 "-o", vectorsObject.toString()), FirmwarePhase.RUNTIME, log)
             run(listOf(tools.getValue("ld.lld"), "-T", linker.toAbsolutePath().toString(), "--gc-sections", "--no-undefined",
-                "-o", linkedElf.toString(), programObject.toString(), startupObject.toString(), vectorsObject.toString()),
+                "-Map=${linkerMap.toAbsolutePath()}", "-o", linkedElf.toString(),
+                programObject.toString(), startupObject.toString(), vectorsObject.toString()),
                 FirmwarePhase.LINK, log)
             // LLD retains unused personalities from discarded .ARM.exidx. Larger array
             // stack frames can select pr1 as well as pr0. Keep strict validation of all
@@ -97,6 +100,10 @@ object FirmwareBuilder {
             val binaryBytes = Files.readAllBytes(binary)
             val error = validateImage(profile, elfBytes, binaryBytes)
             if (error != null) return FirmwareResult.Failure(FirmwarePhase.OUTPUT, FirmwareError.INVALID_IMAGE, error)
+            if (map != null) {
+                map.toAbsolutePath().parent?.let(Files::createDirectories)
+                Files.copy(linkerMap, map, StandardCopyOption.REPLACE_EXISTING)
+            }
             return FirmwareResult.Success(elfBytes, binaryBytes)
         } catch (failure: BuildFailure) {
             return failure.failure

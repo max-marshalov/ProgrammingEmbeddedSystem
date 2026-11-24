@@ -66,8 +66,9 @@ object Main {
         val source = Path.of(args[0])
         val binary = Path.of(outputName)
         val elf = binary.resolveSibling(binary.fileName.toString().removeSuffix(".bin") + ".elf")
-        if (sameFile(source, binary) || sameFile(source, elf) || sameFile(binary, elf)) {
-            System.err.println("Source, ELF and BIN must be different files")
+        val map = binary.resolveSibling(binary.fileName.toString().removeSuffix(".bin") + ".map")
+        if (sameFile(source, binary) || sameFile(source, elf) || sameFile(source, map) || sameFile(binary, elf)) {
+            System.err.println("Source, ELF, MAP and BIN must be different files")
             return 2
         }
         val bytes = read(source) ?: return 2
@@ -75,7 +76,7 @@ object Main {
             is CompileResult.Failure -> { report(compiled, bytes, source); return 1 }
             is CompileResult.Success -> FirmwareBuilder.build(
                 compiled.llvmIr, profile, runtimeDirectory(options["--runtime"], applicationDirectory(), Path.of("")),
-                options["--llvm-bin"]?.let(Path::of)
+                options["--llvm-bin"]?.let(Path::of), map
             )
         }
         return when (result) {
@@ -90,7 +91,7 @@ object Main {
                     for (suppressed in e.suppressed) System.err.println("Rollback failed: ${suppressed.message}")
                     return 2
                 }
-                println("32-bit ARM Cortex-M4 firmware: $binary, $elf")
+                println("32-bit ARM Cortex-M4 firmware: $binary, $elf, $map")
                 0
             }
         }

@@ -14,7 +14,7 @@
 | M2: рендер E1M1 в 128x64 1-bit, PBM/PNG + hash | **принят**, gate-reviewer PASS (2026-11-24) |
 | M3: ввод, движение, коллизии, demo-ticks | **принят**, gate-reviewer PASS (2026-11-24) |
 | M4: пистолет, зомби, урон → смерть, demo-assertion | **принят**, gate-reviewer PASS (2026-11-24) |
-| M5: сборка F427, карта памяти, числовой бюджет | не начата |
+| M5: сборка F427, карта памяти, числовой бюджет | работы выполнены 2026-11-24, ожидает gate-reviewer |
 | M6: приёмка на железе | отложена, M1–M5 не блокирует |
 
 Игровой код в M0 не пишется. Формат кадра, WAD-структуры и внутренние интерфейсы,
@@ -57,6 +57,11 @@
   168 МГц требуют явной настройки PLL (проверено в
   `specs/2026-10-29-standalone-f427.md`, ADR-0004); это работа M6, не M1–M5.
 - Профиль только собирает: ELF/BIN/map, без запуска и без проверки периферии.
+- Замер M5 (2026-11-24): `.isr_vector` 428 @ `0x08000000`, `.text` 7792,
+  `.data` 12 980 (LMA во flash, VMA `0x20000000`), `.bss` 1568;
+  `__image_end = 0x080052D4` → flash-образ 21 204 B; `_ebss = 0x200038E0`
+  → SRAM 14 560 B + стек 182 048 B до `0x20030000`; CCM 0 B. Map:
+  `doom-flash.map` (генерируется `ld.lld -Map`).
 
 ### 2.3 Что считается QEMU runtime, а что — только build
 
@@ -147,6 +152,10 @@ qemu-system-arm -M netduinoplus2 -display none -serial none -monitor none \
 
 M2+: `demo_check` сам поднимает QEMU, читает символы через QMP, снимает кадр,
 сравнивает hash и печатает PASS/FAIL (CLI зафиксирован в 3.6).
+
+С M5 компилятор всегда пишет `ld.lld -Map` рядом с ELF/BIN:
+`<output>.elf`, `<output>.bin`, `<output>.map` (для обоих профилей;
+map — диагностический артефакт, на образ не влияет).
 
 ### 3.4 Проверки размера (QEMU)
 
@@ -261,6 +270,7 @@ M1–M2, скрипта пока нет; `qemu_probe.py` уже существу
 | `examples/doom/main.luch` (M2) | qemu | 392 | 3100 | 12736 | 1552 | 16240 B | `.data` = VERTEXES 1868 + LINES 6650 + SIDES 1296 + SECTORS 850 + SIN 2048 + padding; SRAM high-water 17 792 B, стек 113 280 B; SEGS/SSECTORS/NODES/THINGS не используются и срезаны `--gc-sections` |
 | `examples/doom/main.luch` (M3) | qemu | 392 | 4944 | 12948 | 1564 | 18292 B | `+ SCRIPT 210 B`; движение/коллизии +1.8 KiB кода; SRAM high-water 19 868 B, стек 111 204 B |
 | `examples/doom/main.luch` (M4) | qemu | 392 | 7792 | 12980 | 1568 | 21172 B | `+ HP/ammo/dead/next_shot (20 B) + padding`; LOS, hit-scan, спрайты, пистолет; SRAM high-water 22 752 B, стек 108 320 B |
+| `examples/doom/main.luch` (M5) | flash | 428 | 7792 | 12980 | 1568 | 21204 B | LMA `.data` во flash; SRAM 14 560 B + стек 182 048 B; CCM 0; `doom-flash.map` 18 382 B |
 
 Вывод для планирования: реалистичная игровая база — tetris (~8 KiB кода),
 значит бюджет движка при 128 KiB SRAM ≈ 100+ KiB с запасом; 30 KiB
@@ -425,10 +435,10 @@ gate-reviewer; PASS предыдущей вехи записан в этом ф�
 
 ### M5 — F427 build
 
-- [ ] Сборка 3.5 проходит; `doom-flash.elf/.bin/.map` существуют.
-- [ ] Flash-образ ≤2 MiB, SRAM ≤192 KiB (с 2 KiB стека), CCM 0 < 64 KiB.
-- [ ] Карта памяти и цифры записаны в этом файле; QEMU-гейт M4 всё ещё проходит.
-- [ ] Явно записано, что запуск на железе не выполнялся.
+- [x] Сборка 3.5 проходит; `doom-flash.elf/.bin/.map` существуют.
+- [x] Flash-образ ≤2 MiB, SRAM ≤192 KiB (с 2 KiB стека), CCM 0 < 64 KiB.
+- [x] Карта памяти и цифры записаны в этом файле; QEMU-гейт M4 всё ещё проходит.
+- [x] Явно записано, что запуск на железе не выполнялся.
 - [ ] gate-reviewer PASS.
 
 ### M6 — железо
@@ -656,6 +666,11 @@ BLOCKED: <что именно нельзя продолжить>
   sha256 кадра, §3.4/3.5, независимая LOS-симуляция (false на 20/40,
   true с 54, 7×15 → HP 0 на 180), suite 272/0/0/0. Замечание о дублях
   чекбоксов M2/M4 исправлено.
+- 2026-11-24: M5 — компилятор пишет `-Map` рядом с ELF/BIN (опциональный
+  путь `FirmwareBuilder.build(..., map)`; CLI выводит `<output>.map`).
+  Flash-сборка: 21 204 B flash, SRAM 14 560 B, стек 182 048 B, CCM 0;
+  map 18 382 B. QEMU-прогон M4 после изменения: тот же кадр
+  `7fdf470a…1d38`, все 8 `--expect` проходят. На железе не запускалось.
 - 2026-11-24: M4 — пистолет/hit-scan (`visible()` — строгое пересечение
   отрезков с solid linedef; конус |lat| ≤ 16), два зомби (цель A HP 20,
   стрелок B с каденцией 20 тиков и уроном 15), HP игрока 100, ammo 50,
@@ -675,3 +690,72 @@ BLOCKED: <что именно нельзя продолжить>
   кадр `e1m1-moved.pbm` sha256 `50ff9a2f…09fc2`, lit 4800. Flash-профиль
   (досрочно): 18 324 B, SRAM 14 524 B. Запись —
   `compiler/test-runs/2026-11-24-doom-m3.md`.
+
+## 11. Итоговый отчёт M5
+
+### Что работает
+
+- E1M1 загружается только из сгенерированных таблиц (`generated/e1m1.luch`),
+  полный WAD в репозиторий и в образ не попадает.
+- Кадр 128x64 1-bit: линейный обход 475 linedefs, z-buffer, near-clip,
+  дизеринг пола/потолка; PBM/PNG + sha256 снимаются из QEMU.
+- Ввод: scripted-таблица на 210 тиков (forward + fire) и компилируемая
+  аппаратная ветка клавиатуры под `DEMO_INPUT = false`.
+- Движение 4 units/tick с коллизией окружности 16 против solid linedefs.
+- Пистолет (hit-scan, LOS, ammo), два зомби (HP 20 и стрелок), урон,
+  смерть игрока; сценарий заканчивается `doom_demo_status = 2`.
+- F427 build-профиль собирает ELF/BIN/map в пределах лимитов.
+
+### Команды и проверки
+
+```bash
+cd compiler
+sh ./mvnw -ntp clean verify                       # 272/0/0/0
+java -Xmx2g -jar target/compiler-0.1.0-SNAPSHOT.jar examples/doom/main.luch \
+  --profile qemu --llvm-bin /usr/bin -o target/doom/doom-qemu.bin
+python3 examples/doom/tools/demo_check.py --qemu /usr/bin/qemu-system-arm \
+  --bin target/doom/doom-qemu.bin --elf target/doom/doom-qemu.elf \
+  --pbm /tmp/e1m1.pbm --png /tmp/e1m1.png --expect-state 2 --expect-tick 210 \
+  --expect doom_player_hp=0 --expect doom_zombie_hp=0 \
+  --expect doom_zombie_dead=1 --expect doom_demo_status=2 \
+  --expect doom_blocked=1 --expect doom_ammo=48 \
+  --expect doom_px=1056 --expect doom_py=-2896
+java -Xmx2g -jar target/compiler-0.1.0-SNAPSHOT.jar examples/doom/main.luch \
+  --profile flash --llvm-bin /usr/bin -o target/doom/doom-flash.bin
+# §3.5 size snippets: flash 21 204 B, SRAM 14 560 B, стек 182 048 B, CCM 0
+```
+
+Все гейты M0–M4 приняты `gate-reviewer` (PASS); вердикты и остаточные риски —
+в §8. Гейт M5 — ниже, после прогона.
+
+### Бюджет
+
+| Область | Занято | Лимит | Запас |
+|---|---|---|---|
+| Flash, load image | 21 204 B | 2 097 152 B | 2 075 948 B |
+| SRAM (`.data`+`.bss`+стек 2 KiB) | 16 608 B | 196 608 B | 180 000 B |
+| CCM | 0 B | 65 536 B | 65 536 B |
+| QEMU-образ | 21 172 B | 131 072 B | 109 900 B |
+
+### Расширения
+
+Новых EXT-PORT-файлов нет. Единственное изменение компилятора — свёртка
+`if` с константным `bool` в `LlvmEmitter` (оптимизация генерации, не новый
+конструкт и не изменение семантики; тест
+`constant conditions select one branch at compile time`).
+
+### Отклонения от HANDOFF
+
+- BSP/SEGS/SSECTORS/NODES не используются рендером (линейный обход);
+  `NODES` генерируются полностью (28 B) для будущего BSP, но код их не читает.
+- Урон фиксирован (10 пистолет, 15 зомби) вместо броска 5..15 / 3..15;
+  каденция стрелка 20 тиков; два зомби вместо AI-состояний.
+- Нет HUD, меню, automap, звука, сейвов, PWAD — non-goals HANDOFF.
+- Движение без 16.16 thrust/sliding; fixed-point сведён к Q14-умножению.
+
+### Не проверено на железе
+
+F427-сборка не запускалась: OLED по I2C, клавиатура через PCA9538, PLL
+168 МГц, DWT-задержки, реальные тайминги кадра — статус **NOT VERIFIED**,
+это M6. QEMU `netduinoplus2` — F405, поэтому его прогоны ничего не
+доказывают про периферию F427.
