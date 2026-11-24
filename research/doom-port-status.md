@@ -19,7 +19,7 @@
 | E1: единый контроллер (движение, поворот, стрейф, бег, use, переключение) | **принят**, gate-reviewer PASS (2026-11-24) |
 | E2: HUD, pickups, дробовик и пулемёт | **принят**, gate-reviewer PASS (2026-11-24) |
 | E3: chase-враг, дверь/лифт, exit | **принят**, gate-reviewer PASS (2026-11-24) |
-| E4: armor, damage flash, keycard, charger, intermission | на проверке gate-reviewer |
+| E4: armor, damage flash, keycard, charger, intermission | **принят**, gate-reviewer PASS (2026-11-24) |
 
 Игровой код в M0 не пишется. Формат кадра, WAD-структуры и внутренние интерфейсы,
 зафиксированные здесь, меняются только с явной записью в разделе «Журнал».
@@ -1003,3 +1003,16 @@ keycard только синяя, без сообщений и иконки; char
 на следующий уровень.
 
 Проверка: `compiler/test-runs/2026-11-24-doom-e4.md`.
+
+Gate E4 (`E4Gate`, deepseek, HEAD `9c090ccbec`): **PASS**, `FAILURES: none`.
+Evidence: suite 272/0/0/0; `state=2 tick=300`, все 19 `--expect`; кадр
+`sha256=e11e5d13…79fdd7`, PBM/PNG/`.sha256` байт-в-байт; keyless-вариант —
+`status=1`, `door_open=0`, `exit=0`, `intermission=0`; HUD-вариант `TICKS=220`
+— `hud=148`, `armor=38`, расшифровка `HP079 A38 B102 W3`; арифметика armor
+(26 поглощено, 24 осталось, 49 HP) сходится; QEMU 31 824/33 540/97 532,
+F427 31 856/15 812/180 796, CCM 0; MMIO/keypad/WAD/TODO нет; `docs/` пуст,
+push нет, все прошлые артефакты совпадают с хешами.
+Residual risks: armor HUD показывает только две цифры (100 недостижим на
+уровне); damage flash подтверждён кодом, но не отдельным кадром; E1–E3
+артефакты больше не воспроизводятся из HEAD (общий сценарий стал E4), их
+хеши целы; M6/F427-периферия не проверены.
