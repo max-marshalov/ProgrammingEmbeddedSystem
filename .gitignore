@@ -27,3 +27,5 @@
 
 # harness files
 .omp/
+# Python bytecode from repository tools
+__pycache__/

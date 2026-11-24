@@ -1,22 +1,144 @@
-// Doom-like demo for the Luch runtime. QEMU entry: scripted scenario only.
-// M1: boot, main, exit; the frame buffer and counters are the QMP observables.
+import generated.e1m1;
 
-// 1024 B SSD1306 frame, page layout: FRAME[(y >> 3) * 128 + x], bit y & 7.
+// One BAM unit is 1/65536 turn; SIN index is BAM >> 6 (1024 entries, Q14).
+// Frame: SSD1306 page layout, byte index (y >> 3) * 128 + x, bit y & 7.
+// View: player at eye height 41 above the start sector floor (0), focal 64,
+// near plane 16 map units, 90-degree horizontal field of view.
+
+const SCREEN_W: i32 = 128;
+const SCREEN_H: i32 = 64;
+const FOCAL: i32 = 64;
+const NEAR: i32 = 16;
+const EYE: i32 = 41;
+
 static doom_frame: u8[1024] = [0; 1024];
-// Logical ticks executed by the demo loop.
+static doom_zbuf: i32[128] = [0; 128];
 static doom_tick: u32 = 0;
-// 2 = scenario passed; 1 = running; 0 = not started.
-static doom_demo_status: u32 = 0;
+static doom_demo_status: u32 = 1;
+
+fn put(x: i32, y: i32) {
+    if x < 0 || x >= SCREEN_W || y < 0 || y >= SCREEN_H { return; }
+    let index: u32 = ((y >> 3) * SCREEN_W + x) as u32;
+    doom_frame[index] = doom_frame[index] | ((1u32 << ((y & 7) as u32)) as u8);
+}
 
 fn clear_frame() {
     let i: u32 = 0;
-    while i < 1024 {
-        doom_frame[i] = 0;
+    while i < 1024 { doom_frame[i] = 0; i = i + 1; }
+}
+
+// Ceiling 25% and floor 12.5% dither; walls overwrite their columns.
+fn draw_background() {
+    let y: i32 = 0;
+    while y < SCREEN_H {
+        let x: i32 = 0;
+        while x < SCREEN_W {
+            if y < 32 {
+                if ((x + y) & 3) == 0 { put(x, y); }
+            } else {
+                if ((x + y) & 7) == 0 { put(x, y); }
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+}
+
+fn render(px: i32, py: i32, ang: u16) {
+    let ai: u32 = (ang >> 6) as u32 & 1023;
+    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
+    let s: i32 = e1m1.SIN[ai] as i32;
+
+    let col: u32 = 0;
+    while col < 128 { doom_zbuf[col] = 32767; col = col + 1; }
+
+    draw_background();
+
+    let i: u32 = 0;
+    while i < 475 {
+        let l: e1m1.Line = e1m1.LINES[i];
+        let v1: u32 = l.v1 as u32;
+        let v2: u32 = l.v2 as u32;
+        let ax: i32 = e1m1.VERTEXES[v1].x as i32;
+        let ay: i32 = e1m1.VERTEXES[v1].y as i32;
+        let bx: i32 = e1m1.VERTEXES[v2].x as i32;
+        let by: i32 = e1m1.VERTEXES[v2].y as i32;
+
+        let d1x: i32 = ax - px;
+        let d1y: i32 = ay - py;
+        let d2x: i32 = bx - px;
+        let d2y: i32 = by - py;
+        let f1: i32 = (d1x * c + d1y * s) / 16384;
+        let f2: i32 = (d2x * c + d2y * s) / 16384;
+        let l1: i32 = (-d1x * s + d1y * c) / 16384;
+        let l2: i32 = (-d2x * s + d2y * c) / 16384;
+
+        let floor1: i32 = 0;
+        let ceil1: i32 = 0;
+        let solid: bool = true;
+        if l.front >= 0 {
+            let fs: u32 = e1m1.SIDES[l.front as u32].sector as u32;
+            floor1 = e1m1.SECTORS[fs].floor as i32;
+            ceil1 = e1m1.SECTORS[fs].ceil as i32;
+            if l.back >= 0 {
+                let bs: u32 = e1m1.SIDES[l.back as u32].sector as u32;
+                let bf: i32 = e1m1.SECTORS[bs].floor as i32;
+                let bc: i32 = e1m1.SECTORS[bs].ceil as i32;
+                if bf > floor1 { floor1 = bf; }
+                if bc < ceil1 { ceil1 = bc; }
+                if ceil1 - floor1 > 0 { solid = false; }
+            }
+        }
+        if !solid { i = i + 1; continue; }
+
+        if f1 < NEAR && f2 < NEAR { i = i + 1; continue; }
+        if f1 < NEAR {
+            let t: i32 = ((NEAR - f1) * 1024) / (f2 - f1);
+            f1 = NEAR;
+            l1 = l1 + ((l2 - l1) * t) / 1024;
+        } else if f2 < NEAR {
+            let t: i32 = ((NEAR - f2) * 1024) / (f1 - f2);
+            f2 = NEAR;
+            l2 = l2 + ((l1 - l2) * t) / 1024;
+        }
+
+        let x1: i32 = 64 + (l1 * FOCAL) / f1;
+        let x2: i32 = 64 + (l2 * FOCAL) / f2;
+        if x1 == x2 { i = i + 1; continue; }
+        if x1 > x2 {
+            let tf: i32 = f1; f1 = f2; f2 = tf;
+            let tl: i32 = l1; l1 = l2; l2 = tl;
+        }
+        let xa: i32 = x1;
+        let xb: i32 = x2;
+        if xb < 0 || xa >= SCREEN_W { i = i + 1; continue; }
+
+        let x: i32 = xa;
+        if x < 0 { x = 0; }
+        let xend: i32 = xb;
+        if xend > SCREEN_W - 1 { xend = SCREEN_W - 1; }
+        while x <= xend {
+            let f: i32 = f1 + ((f2 - f1) * (x - x1)) / (x2 - x1);
+            if f >= NEAR && f < doom_zbuf[x as u32] {
+                doom_zbuf[x as u32] = f;
+                let top: i32 = 32 - ((ceil1 - EYE) * FOCAL) / f;
+                let bot: i32 = 32 + ((EYE - floor1) * FOCAL) / f;
+                let y: i32 = top;
+                if y < 0 { y = 0; }
+                let yend: i32 = bot;
+                if yend > SCREEN_H - 1 { yend = SCREEN_H - 1; }
+                while y <= yend { put(x, y); y = y + 1; }
+            }
+            x = x + 1;
+        }
         i = i + 1;
     }
 }
 
 fn main() {
     clear_frame();
-    doom_tick = 1;
+    while doom_tick < 210 {
+        render(e1m1.START_X as i32, e1m1.START_Y as i32, e1m1.START_ANGLE);
+        doom_tick = doom_tick + 1;
+    }
 }
