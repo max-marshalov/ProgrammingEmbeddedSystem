@@ -338,7 +338,7 @@ fn imp_tick() {
     let d2: i32 = dx * dx + dy * dy;
 
     if doom_imp_state == 0 {
-        if d2 <= IMP_RANGE2 && doom_player_hp > 0 {
+        if d2 <= IMP_RANGE2 && doom_player_hp > 0 && visible(doom_px, doom_py, doom_imp_x, doom_imp_y) {
             doom_imp_state = 1;
             doom_imp_timer = 2;
             doom_imp_telegraph_seen = doom_imp_telegraph_seen + 1;
@@ -346,12 +346,14 @@ fn imp_tick() {
     } else if doom_imp_state == 1 {
         if doom_imp_timer > 0 { doom_imp_timer = doom_imp_timer - 1; }
         if doom_imp_timer == 0 {
-            if doom_player_hp > 12 {
-                doom_player_hp = doom_player_hp - 12;
-            } else {
-                doom_player_hp = 0;
+            if d2 <= IMP_RANGE2 && visible(doom_px, doom_py, doom_imp_x, doom_imp_y) {
+                if doom_player_hp > 12 {
+                    doom_player_hp = doom_player_hp - 12;
+                } else {
+                    doom_player_hp = 0;
+                }
+                doom_imp_hits = doom_imp_hits + 1;
             }
-            doom_imp_hits = doom_imp_hits + 1;
             doom_imp_state = 2;
             doom_imp_timer = 30;
         }
@@ -536,7 +538,7 @@ fn draw_imp(px: i32, py: i32, ang: u16) {
     let lat: i32 = (-dx * s + dy * c) / 16384;
     if fwd < NEAR { return; }
     let sx: i32 = 64 + (lat * FOCAL) / fwd;
-    if sx < -16 || sx >= SCREEN_W + 16 { return; }
+    if sx < 0 || sx >= SCREEN_W { return; }
     if doom_zbuf[sx as u32] <= fwd { return; }
     let size: i32 = (28 * FOCAL) / fwd;
     if size < 4 { size = 4; }
