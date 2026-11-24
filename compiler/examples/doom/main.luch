@@ -1,0 +1,22 @@
+// Doom-like demo for the Luch runtime. QEMU entry: scripted scenario only.
+// M1: boot, main, exit; the frame buffer and counters are the QMP observables.
+
+// 1024 B SSD1306 frame, page layout: FRAME[(y >> 3) * 128 + x], bit y & 7.
+static doom_frame: u8[1024] = [0; 1024];
+// Logical ticks executed by the demo loop.
+static doom_tick: u32 = 0;
+// 2 = scenario passed; 1 = running; 0 = not started.
+static doom_demo_status: u32 = 0;
+
+fn clear_frame() {
+    let i: u32 = 0;
+    while i < 1024 {
+        doom_frame[i] = 0;
+        i = i + 1;
+    }
+}
+
+fn main() {
+    clear_frame();
+    doom_tick = 1;
+}
