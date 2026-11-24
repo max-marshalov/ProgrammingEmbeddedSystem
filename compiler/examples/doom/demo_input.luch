@@ -1,46 +1,49 @@
+import bus;
 import keypad;
 
-// QEMU demo path: one byte per tick, bit 0 = forward. A hardware build flips
-// DEMO_INPUT to false and reads the PCA9538 keypad instead; the constant
-// condition is folded at compile time, so I2C/GPIO code never reaches QEMU.
+// Button bit layout shared by the scripted replay and the hardware keypad:
+// 0 forward, 1 back, 2 turn left, 3 turn right, 4 strafe left, 5 strafe right,
+// 6 fire, 7 use, 8 run, 9 weapon 1, 10 weapon 2, 11 weapon 3.
 pub const DEMO_INPUT: bool = true;
-const TICKS: u32 = 210;
+pub const TICKS: u32 = 240;
 
-static SCRIPT: u8[210] = [
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-3, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-3, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+// Walk, turn, strafe, walk back, run into the corridor wall, then keep
+// turning while blocked. Use is held for four ticks and weapon 2 is
+// requested although only the pistol is owned.
+static SCRIPT: u32[240] = [
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8,
+    8, 8, 8, 8, 8, 8, 8, 8, 16, 16, 16, 16,
+    16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
+    32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32,
+    1056, 32, 32, 32, 2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
+    257, 257, 257, 257, 257, 257, 257, 257, 385, 385, 385, 385,
+    257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 4,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    4, 4, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0
 ];
 
-fn hardware() -> u8 {
-    // Keypad bit 0 is forward; the full mapping is an M6 hardware check.
-    if (keypad.scan() & 1) != 0 { return 1; }
-    return 0;
+pub fn init_hardware() {
+    keypad.init();
 }
 
-pub fn next(tick: u32) -> u8 {
-    if tick >= TICKS { return 0; }
+fn hardware() -> u32 {
+    return keypad.scan();
+}
+
+pub fn next(tick: u32) -> u32 {
     if DEMO_INPUT {
         return SCRIPT[tick];
-    } else {
-        return hardware();
     }
+    return hardware();
 }

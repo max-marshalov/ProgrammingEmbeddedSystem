@@ -24,6 +24,28 @@ static doom_zombie_hp: u32 = 20;
 static doom_zombie_dead: u32 = 0;
 static doom_ammo: u32 = 50;
 static doom_next_shot: u32 = 20;
+static doom_ang: u16 = 16384;
+static doom_btn_prev: u32 = 0;
+static doom_use_requests: u32 = 0;
+static doom_weapon: u32 = 0;
+static doom_owned: u32 = 1;
+static doom_next_player_shot: u32 = 0;
+
+// Shared with demo_input: hardware scan and replay both return this bitmask.
+const BTN_FWD: u32 = 1;
+const BTN_BACK: u32 = 2;
+const BTN_LEFT: u32 = 4;
+const BTN_RIGHT: u32 = 8;
+const BTN_STRAFE_L: u32 = 16;
+const BTN_STRAFE_R: u32 = 32;
+const BTN_FIRE: u32 = 64;
+const BTN_USE: u32 = 128;
+const BTN_RUN: u32 = 256;
+const BTN_W1: u32 = 512;
+const BTN_W2: u32 = 1024;
+const BTN_W3: u32 = 2048;
+// Doom's walk turn is 640 BAM per tic; walking is 4 map units per tic.
+const TURN: u16 = 640;
 
 // Zombieman A stands on the corridor axis and is killed by the scripted
 // pistol; B watches the corridor from the north and shoots the player.
@@ -158,11 +180,13 @@ fn visible(ax: i32, ay: i32, bx: i32, by: i32) -> bool {
 
 fn fire() {
     if doom_ammo == 0 { return; }
+    if doom_tick < doom_next_player_shot { return; }
+    doom_next_player_shot = doom_tick + 12;
     doom_ammo = doom_ammo - 1;
     if !visible(doom_px, doom_py, ZAX, ZAY) { return; }
     let dx: i32 = ZAX - doom_px;
     let dy: i32 = ZAY - doom_py;
-    let ai: u32 = (e1m1.START_ANGLE >> 6) as u32 & 1023;
+    let ai: u32 = (doom_ang >> 6) as u32 & 1023;
     let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
     let s: i32 = e1m1.SIN[ai] as i32;
     let fwd: i32 = (dx * c + dy * s) / 16384;
@@ -189,6 +213,59 @@ fn shooter_tick() {
     } else {
         doom_player_hp = 0;
     }
+}
+
+fn try_move(nx: i32, ny: i32) {
+    if blocked(nx, ny) {
+        doom_blocked = 1;
+    } else {
+        doom_px = nx;
+        doom_py = ny;
+    }
+}
+
+// One fixed-step controller tick: edge-triggered use and weapon selection,
+// held movement/turning/fire, simultaneous keys from one bitmask.
+fn controller_tick(b: u32) {
+    let pressed: u32 = b & (doom_btn_prev ^ 4294967295u32);
+    if (pressed & BTN_USE) != 0 {
+        doom_use_requests = doom_use_requests + 1;
+    }
+    if (pressed & BTN_W1) != 0 && (doom_owned & 1) != 0 {
+        doom_weapon = 0;
+    }
+    if (pressed & BTN_W2) != 0 && (doom_owned & 2) != 0 {
+        doom_weapon = 1;
+    }
+    if (pressed & BTN_W3) != 0 && (doom_owned & 4) != 0 {
+        doom_weapon = 2;
+    }
+
+    if (b & BTN_LEFT) != 0 {
+        doom_ang = ((doom_ang as u32 + 65536 - (TURN as u32)) & 65535) as u16;
+    }
+    if (b & BTN_RIGHT) != 0 {
+        doom_ang = ((doom_ang as u32 + (TURN as u32)) & 65535) as u16;
+    }
+
+    let ai: u32 = (doom_ang >> 6) as u32 & 1023;
+    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
+    let s: i32 = e1m1.SIN[ai] as i32;
+    let speed: i32 = 4;
+    if (b & BTN_RUN) != 0 { speed = 8; }
+
+    let sx: i32 = (s * 4) / 16384;
+    let sy: i32 = (c * 4) / 16384;
+    let mx: i32 = (c * speed) / 16384;
+    let my: i32 = (s * speed) / 16384;
+
+    if (b & BTN_FWD) != 0 { try_move(doom_px + mx, doom_py + my); }
+    if (b & BTN_BACK) != 0 { try_move(doom_px - mx, doom_py - my); }
+    if (b & BTN_STRAFE_L) != 0 { try_move(doom_px - sx, doom_py + sy); }
+    if (b & BTN_STRAFE_R) != 0 { try_move(doom_px + sx, doom_py - sy); }
+
+    if (b & BTN_FIRE) != 0 { fire(); }
+    doom_btn_prev = b;
 }
 
 fn draw_zombie(px: i32, py: i32, ang: u16, zx: i32, zy: i32) {
@@ -331,29 +408,22 @@ fn main() {
     clear_frame();
     doom_px = e1m1.START_X as i32;
     doom_py = e1m1.START_Y as i32;
-    let ai: u32 = (e1m1.START_ANGLE >> 6) as u32 & 1023;
-    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
-    let s: i32 = e1m1.SIN[ai] as i32;
-    while doom_tick < 210 {
-        let b: u8 = demo_input.next(doom_tick);
+    doom_ang = e1m1.START_ANGLE;
+    if !demo_input.DEMO_INPUT {
+        demo_input.init_hardware();
+    }
+    while doom_tick < demo_input.TICKS {
+        let b: u32 = demo_input.next(doom_tick);
         if doom_player_hp > 0 {
-            if (b & 1) != 0 {
-                let nx: i32 = doom_px + (c * 4) / 16384;
-                let ny: i32 = doom_py + (s * 4) / 16384;
-                if blocked(nx, ny) {
-                    doom_blocked = 1;
-                } else {
-                    doom_px = nx;
-                    doom_py = ny;
-                }
-            }
-            if (b & 2) != 0 { fire(); }
+            controller_tick(b);
+        } else {
+            doom_btn_prev = b;
         }
         shooter_tick();
-        render(doom_px, doom_py, e1m1.START_ANGLE);
+        render(doom_px, doom_py, doom_ang);
         doom_tick = doom_tick + 1;
     }
-    if doom_zombie_dead == 1 && doom_player_hp == 0 {
+    if doom_tick == demo_input.TICKS && doom_blocked == 1 && doom_use_requests > 0 {
         doom_demo_status = 2;
     }
 }
