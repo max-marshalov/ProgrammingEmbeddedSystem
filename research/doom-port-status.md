@@ -9,7 +9,7 @@
 
 | Веха | Состояние |
 |---|---|
-| M0: контракт платформы, формат кадра, E1M1, WAD-план, бюджет, матрица референсов | в работе, этот документ |
+| M0: контракт платформы, формат кадра, E1M1, WAD-план, бюджет, матрица референсов | **принят**, gate-reviewer PASS (2026-11-24) |
 | M1: QEMU boot → `main` → выход, образ ≤128 KiB | не начата |
 | M2: рендер E1M1 в 128x64 1-bit, PBM/PNG + hash | не начата |
 | M3: ввод, движение, коллизии, demo-ticks | не начата |
@@ -359,21 +359,20 @@ gate-reviewer; PASS предыдущей вехи записан в этом ф�
 
 ### M0 — этот документ
 
-Состояние на 2026-11-24: все пункты ниже, кроме последнего, выполнены
-(команды 3.1/3.3–3.5 прогнаны, артефакты закоммичены); вердикт
-gate-reviewer заблокирован — см. раздел 8.
+Состояние на 2026-11-24: **принят**, gate-reviewer PASS (раздел 8).
+Все пункты ниже подтверждены ревьюером; M1 не начата по указанию владельца.
 
-- [ ] Все разделы 2–8 заполнены; числа совпадают с `specs/2026-10-29-standalone-f427.md`
+- [x] Все разделы 2–8 заполнены; числа совпадают с `specs/2026-10-29-standalone-f427.md`
       и `compiler/runtime/*.ld` (RAM 128K/192K, `_estack`, ASSERT 2 KiB, CCM 64 KiB).
-- [ ] Команды 3.1 воспроизводятся: 271 test, 0 failures/errors/skips, BUILD SUCCESS.
-- [ ] QEMU smoke воспроизводится: `qemu_probe --state 2` → PASS.
-- [ ] Бюджет использует реальные символы; формулы 4.1–4.2 сходятся с замерами 4.3.
-- [ ] WAD-план: только E1M1/8 lumps, без полного WAD в цели, без указателей.
-- [ ] Матрица референсов: у каждой строки есть источник, проверка и упрощение.
-- [ ] gate-reviewer: модель `muse-spark-1.3-contributor:max`, tools
+- [x] Команды 3.1 воспроизводятся: 271 test, 0 failures/errors/skips, BUILD SUCCESS.
+- [x] QEMU smoke воспроизводится: `qemu_probe --state 2` → PASS.
+- [x] Бюджет использует реальные символы; формулы 4.1–4.2 сходятся с замерами 4.3.
+- [x] WAD-план: только E1M1/8 lumps, без полного WAD в цели, без указателей.
+- [x] Матрица референсов: у каждой строки есть источник, проверка и упрощение.
+- [x] gate-reviewer: модель `muse-spark-1.3-contributor:max`, tools
       `read/grep/glob/lsp/bash`, нет `write`/`edit`, формат PASS/FAIL/BLOCKED.
-- [ ] Нет игрового кода (`examples/doom/main.luch` и модулей нет); нет изменений в `docs/`.
-- [ ] Артефакты M0 закоммичены; вердикт gate-reviewer — PASS.
+- [x] Нет игрового кода (`examples/doom/main.luch` и модулей нет); нет изменений в `docs/`.
+- [x] Артефакты M0 закоммичены; вердикт gate-reviewer — PASS.
 
 ### M1 — QEMU boot / main / exit
 
@@ -441,30 +440,27 @@ handoff, этот статус и чеклист; проверяет ветку,
 артефакты, бюджет, отсутствие заглушек и PASS предыдущих вех. PASS — только
 если все критерии выполнены, иначе FAIL; BLOCKED — если проверить нельзя.
 
-Результат прогона 2026-11-24: **BLOCKED** — агент запускается, но модель
-недоступна провайдеру:
+Прогоны 2026-11-24:
 
-```
-[opencode-go/muse-spark-1.3-contributor] 403 This model is not available in your country (type=RegionError)
-```
+1. 04:23, `M0Gate` — **BLOCKED**: провайдер ответил
+   `[opencode-go/muse-spark-1.3-contributor] 403 This model is not available in your country (type=RegionError)`.
+   Вердикт не получен; это отказ провайдера, не дефект конфига.
+2. 04:28, `M0GateRetry-2` (1m52s) — **PASS**. Ревьюер сам прогнал:
+   `sh ./mvnw -ntp clean verify` (271 test, 0 failures/errors/skips,
+   BUILD SUCCESS), собрал `examples/main.luch` в `/tmp/m0gate`,
+   `qemu_probe.py --state 2` → `QEMU state=2`, сниппеты 3.4/3.5
+   (qemu: image 744 B, SRAM 756 B, стек 130 316 B; flash: image 780 B,
+   SRAM 12 B, стек 196 596 B; CCM 0 B), cross-check tetris
+   `__image_end - __image_start = 8372 B`, `docs/` без изменений,
+   `git branch -r --contains HEAD` пуст, игрового кода нет, конфиг
+   совпадает с таблицей выше. `FAILURES: none`.
 
-Статическая проверка конфигурации пройдена: файл есть, `model:
-opencode-go/muse-spark-1.3-contributor:max`, `tools: read, grep, glob, lsp,
-bash`, `write`/`edit` отсутствуют, `spawns: []`, формат вердикта требует
-`VERDICT: PASS | FAIL | BLOCKED`. Сам вердикт по M0 получить нельзя, пока
-модель не станет доступна или владелец не разрешит другую модель для
-gate-reviewer. Подменять модель без решения владельца нельзя: это меняет
-определение гейта.
+Остаточные риски из вердикта: проба `static S[6000]` не перезапускалась
+(не критерий гейта); `.omp/` в `.gitignore`, поэтому конфиг ревьюера
+читается только локально; QEMU (F405) ничего не доказывает про периферию
+F427 — это M6.
 
-Блокер по формату раздела 9:
-
-```
-BLOCKED: приёмка M0 — gate-reviewer не возвращает вердикт
-Причина: 403 RegionError для opencode-go/muse-spark-1.3-contributor:max
-Пробовал: task gate-reviewer (M0Gate, 900 ms, exit 1); конфиг проверен статически
-Нужно от пользователя: доступ к модели или разрешение сменить модель gate-reviewer
-Можно продолжать: только работы, не требующие PASS гейта; M1 не начинать
-```
+Вердикт M0: **PASS**, гейт принят.
 
 
 ## 9. Полномочия, остановки, блокеры
@@ -529,10 +525,15 @@ BLOCKED: <что именно нельзя продолжить>
 - 2026-11-24: команды 3.3–3.5 прогнаны дословно на `examples/main.luch`:
   qemu `image=744 B`, SRAM high-water 756 B, стек 130 316 B;
   flash `image=780 B`, SRAM 12 B, стек 196 596 B; CCM 0 B; assert'ы проходят.
-- 2026-11-24: gate-reviewer (M0Gate) вернул BLOCKED: провайдер
-  `opencode-go/muse-spark-1.3-contributor:max` отвечает
+- 2026-11-24: gate-reviewer, попытка 1 (M0Gate) — BLOCKED: провайдер
+  `opencode-go/muse-spark-1.3-contributor:max` ответил
   `403 This model is not available in your country (type=RegionError)`.
-  Конфиг агента статически соответствует требованию; вердикт по M0 не получен.
+  Конфиг агента статически соответствует требованию.
+- 2026-11-24: gate-reviewer, попытка 2 (M0GateRetry-2, 1m52s) — **PASS**.
+  Ревьюер независимо прогнал `clean verify` (271/0/0/0), QEMU smoke
+  (`state=2`), сниппеты 3.4/3.5, cross-check tetris 8372 B, проверил
+  `docs/`, отсутствие push и игрового кода. `FAILURES: none`.
+  Гейт M0 принят; M1 не начата по указанию владельца.
 - 2026-11-24: проба таблиц — `static S[6000]` (36 000 B) собирается за 1.4 s,
   `.data` ровно 36 000 B; `const`-массивы компилятор материализует на стеке,
   поэтому геометрия — только `static`.
