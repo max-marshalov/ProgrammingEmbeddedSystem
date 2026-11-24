@@ -1126,3 +1126,16 @@ Gate T3 (`T3Gate`, muse-spark, HEAD `99908c43c7`): **PASS**, `FAILURES: none`.
 8 файлов, `compiler/src` не тронут; `docs/` пуст; WAD-байт в диффе нет;
 маркеров TODO/stub нет; `timing_check` → `QEMU state=2`; PR #15 не содержит
 timing-коммитов (`feature/doom-port..HEAD` = 3 коммита), push нет.
+
+### Визуализация (2026-11-24)
+
+`compiler/examples/doom/tools/demo_video.py` собирает анимацию принятого демо:
+QEMU-сборка из /tmp-патча (без коммита) копирует каждый 4-й кадр (тики
+4..300) в `static CAPTURE: u8[76800]`, скрипт выгружает буфер через QMP
+`memsave` (путь в кавычках — парсер HMP иначе читает его как выражение),
+проверяет, что кадр тика 300 байт-в-байт равен `artifacts/e1m1-full.pbm`
+(sha256 `e11e5d13…79fdd7`), и пишет GIF в `compiler/target/doom/anim/doom.gif`
+(512x256, кадр 28 мс, lit = белый). Артефакты лежат в `target/` и не
+коммитятся; сам скрипт закоммичен. Побочный эффект: .bss /tmp-сборки
+78 520 B (SRAM ~110 KiB < 128 KiB) — только для захвата, канонические образы
+не меняются.
