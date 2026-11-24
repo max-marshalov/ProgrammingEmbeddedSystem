@@ -1,4 +1,3 @@
-import bus;
 import keypad;
 
 // Button bit layout shared by the scripted replay and the hardware keypad:
@@ -7,21 +6,22 @@ import keypad;
 pub const DEMO_INPUT: bool = true;
 pub const TICKS: u32 = 240;
 
-// Walk, turn, strafe, walk back, run into the corridor wall, then keep
-// turning while blocked. Use is held for four ticks and weapon 2 is
-// requested although only the pistol is owned.
+// Strafe left/right in the enclosed start room, walk north, turn both ways,
+// walk back, run into the corridor wall, then keep turning while blocked.
+// Use is held for four ticks and weapon 2 is requested although only the
+// pistol is owned.
 static SCRIPT: u32[240] = [
+    16, 16, 16, 16, 32, 32, 32, 32, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-    4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 16, 16, 16, 16,
-    16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
-    32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32,
-    1056, 32, 32, 32, 2, 2, 2, 2, 2, 2, 2, 2,
+    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
+    8, 8, 8, 8, 2, 2, 2, 2, 2, 2, 2, 2,
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,
     257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257, 257,

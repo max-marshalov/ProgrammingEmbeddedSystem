@@ -261,8 +261,8 @@ fn controller_tick(b: u32) {
 
     if (b & BTN_FWD) != 0 { try_move(doom_px + mx, doom_py + my); }
     if (b & BTN_BACK) != 0 { try_move(doom_px - mx, doom_py - my); }
-    if (b & BTN_STRAFE_L) != 0 { try_move(doom_px - sx, doom_py + sy); }
-    if (b & BTN_STRAFE_R) != 0 { try_move(doom_px + sx, doom_py - sy); }
+    if (b & BTN_STRAFE_L) != 0 { try_move(doom_px + sx, doom_py - sy); }
+    if (b & BTN_STRAFE_R) != 0 { try_move(doom_px - sx, doom_py + sy); }
 
     if (b & BTN_FIRE) != 0 { fire(); }
     doom_btn_prev = b;
