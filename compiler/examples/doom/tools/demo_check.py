@@ -91,6 +91,8 @@ def main():
     parser.add_argument("--expect-tick", type=int)
     parser.add_argument("--expect-status", type=int)
     parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--expect", action="append", default=[],
+                        metavar="NAME=VALUE", help="32-bit word of luch.static.NAME")
     args = parser.parse_args()
 
     validate_image(args.bin, args.elf)
@@ -141,6 +143,12 @@ def main():
                 status = read_words(sock, stream, status_address, 1)[0]
                 if status != args.expect_status:
                     raise AssertionError(f"status {status}, expected {args.expect_status}")
+            for item in args.expect:
+                name, text = item.split("=", 1)
+                address = elf_symbol(args.elf, "luch.static." + name)
+                value = read_words(sock, stream, address, 1)[0]
+                if value != int(text, 0) & 0xFFFFFFFF:
+                    raise AssertionError(f"{name} {value:#x}, expected {text}")
             sock.sendall(b'{"execute":"quit"}\n')
             if process.wait(timeout=5) != 0:
                 raise RuntimeError("QEMU did not exit successfully after quit")

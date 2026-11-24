@@ -1,4 +1,5 @@
 import generated.e1m1;
+import demo_input;
 
 // One BAM unit is 1/65536 turn; SIN index is BAM >> 6 (1024 entries, Q14).
 // Frame: SSD1306 page layout, byte index (y >> 3) * 128 + x, bit y & 7.
@@ -15,6 +16,9 @@ static doom_frame: u8[1024] = [0; 1024];
 static doom_zbuf: i32[128] = [0; 128];
 static doom_tick: u32 = 0;
 static doom_demo_status: u32 = 1;
+static doom_px: i32 = 0;
+static doom_py: i32 = 0;
+static doom_blocked: u32 = 0;
 
 fn put(x: i32, y: i32) {
     if x < 0 || x >= SCREEN_W || y < 0 || y >= SCREEN_H { return; }
@@ -42,6 +46,65 @@ fn draw_background() {
         }
         y = y + 1;
     }
+}
+
+fn solid(index: u32) -> bool {
+    let l: e1m1.Line = e1m1.LINES[index];
+    if l.front < 0 { return true; }
+    if l.back < 0 { return true; }
+    let fs: u32 = e1m1.SIDES[l.front as u32].sector as u32;
+    let bs: u32 = e1m1.SIDES[l.back as u32].sector as u32;
+    let floor1: i32 = e1m1.SECTORS[fs].floor as i32;
+    let ceil1: i32 = e1m1.SECTORS[fs].ceil as i32;
+    let floor2: i32 = e1m1.SECTORS[bs].floor as i32;
+    let ceil2: i32 = e1m1.SECTORS[bs].ceil as i32;
+    let low: i32 = floor1; if floor2 > low { low = floor2; }
+    let high: i32 = ceil1; if ceil2 < high { high = ceil2; }
+    return high - low <= 0;
+}
+
+fn isqrt(n: i32) -> i32 {
+    if n <= 0 { return 0; }
+    let x: i32 = n;
+    let y: i32 = (x + 1) / 2;
+    while y < x {
+        x = y;
+        y = (x + n / x) / 2;
+    }
+    return x;
+}
+
+// Circle of radius 16 against every solid linedef, in WAD order.
+fn blocked(px: i32, py: i32) -> bool {
+    let i: u32 = 0;
+    while i < 475 {
+        if solid(i) {
+            let l: e1m1.Line = e1m1.LINES[i];
+            let v1: u32 = l.v1 as u32;
+            let v2: u32 = l.v2 as u32;
+            let ax: i32 = e1m1.VERTEXES[v1].x as i32;
+            let ay: i32 = e1m1.VERTEXES[v1].y as i32;
+            let bx: i32 = e1m1.VERTEXES[v2].x as i32;
+            let by: i32 = e1m1.VERTEXES[v2].y as i32;
+            let dx: i32 = bx - ax;
+            let dy: i32 = by - ay;
+            let t: i32 = (px - ax) * dx + (py - ay) * dy;
+            let len2: i32 = dx * dx + dy * dy;
+            if len2 == 0 { i = i + 1; continue; }
+            if t > 0 && t < len2 {
+                let cross: i32 = (px - ax) * dy - (py - ay) * dx;
+                if cross < 0 { cross = -cross; }
+                if cross / isqrt(len2) < 16 { return true; }
+            } else {
+                let d2: i32 = (px - ax) * (px - ax) + (py - ay) * (py - ay);
+                if d2 < 256 { return true; }
+                let e2: i32 = (px - bx) * (px - bx) + (py - by) * (py - by);
+                if e2 < 256 { return true; }
+            }
+        }
+        i = i + 1;
+    }
+    return false;
 }
 
 fn render(px: i32, py: i32, ang: u16) {
@@ -137,8 +200,24 @@ fn render(px: i32, py: i32, ang: u16) {
 
 fn main() {
     clear_frame();
+    doom_px = e1m1.START_X as i32;
+    doom_py = e1m1.START_Y as i32;
+    let ai: u32 = (e1m1.START_ANGLE >> 6) as u32 & 1023;
+    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
+    let s: i32 = e1m1.SIN[ai] as i32;
     while doom_tick < 210 {
-        render(e1m1.START_X as i32, e1m1.START_Y as i32, e1m1.START_ANGLE);
+        let b: u8 = demo_input.next(doom_tick);
+        if (b & 1) != 0 {
+            let nx: i32 = doom_px + (c * 4) / 16384;
+            let ny: i32 = doom_py + (s * 4) / 16384;
+            if blocked(nx, ny) {
+                doom_blocked = 1;
+            } else {
+                doom_px = nx;
+                doom_py = ny;
+            }
+        }
+        render(doom_px, doom_py, e1m1.START_ANGLE);
         doom_tick = doom_tick + 1;
     }
 }

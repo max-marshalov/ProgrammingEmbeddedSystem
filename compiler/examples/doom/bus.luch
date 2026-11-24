@@ -1,0 +1,100 @@
+// SDK-1.1M: STM32F427 I2C1, PB8/PB9 AF4, nominal 80 kHz at HSI/1.
+// All waits are bounded. The program is the sole I2C1 owner.
+static ERROR: u32 = 0;
+
+pub fn ok() -> bool { return ERROR == 0; }
+pub fn error() -> u32 { return ERROR; }
+
+fn wait(mask: u32) -> bool {
+    let n: u32 = 500000;
+    while n > 0 {
+        let status: u32 = @read_volatile_u32(0x40005414);
+        if (status & 0x0F00) != 0 { ERROR = status & 0x0F00; return false; }
+        if (status & mask) != 0 { return true; }
+        n = n - 1;
+    }
+    ERROR = 0x10000;
+    return false;
+}
+
+fn idle() -> bool {
+    let n: u32 = 500000;
+    while n > 0 {
+        if (@read_volatile_u32(0x40005418) & 2) == 0 { return true; }
+        n = n - 1;
+    }
+    ERROR = 0x20000;
+    return false;
+}
+
+pub fn init() -> bool {
+    ERROR = 0;
+    if (@read_volatile_u32(0x40023808) & 0x1CFC) != 0 { ERROR = 0x40000; return false; }
+    @write_volatile_u32(0x40023830, @read_volatile_u32(0x40023830) | 2);
+    @write_volatile_u32(0x40023840, @read_volatile_u32(0x40023840) | 0x00200000);
+    let sync: u32 = @read_volatile_u32(0x40023840);
+    @dmb();
+    @write_volatile_u32(0x40020404, @read_volatile_u32(0x40020404) | 0x300);
+    @write_volatile_u32(0x40020408, @read_volatile_u32(0x40020408) | 0x000F0000);
+    @write_volatile_u32(0x4002040C, @read_volatile_u32(0x4002040C) & 0xFFF0FFFF);
+    @write_volatile_u32(0x40020424, (@read_volatile_u32(0x40020424) & 0xFFFFFF00) | 0x44);
+    @write_volatile_u32(0x40020400, (@read_volatile_u32(0x40020400) & 0xFFF0FFFF) | 0x000A0000);
+    @dmb();
+    @write_volatile_u32(0x40005400, 0);
+    @write_volatile_u32(0x40005404, 16);
+    @write_volatile_u32(0x40005408, 0x4000);
+    @write_volatile_u32(0x4000541C, 100);
+    @write_volatile_u32(0x40005420, 17);
+    @write_volatile_u32(0x40005400, 1);
+    return idle();
+}
+
+fn stop() {
+    if (@read_volatile_u32(0x40005418) & 1) != 0 {
+        @write_volatile_u32(0x40005400, @read_volatile_u32(0x40005400) | 0x200);
+    }
+}
+
+// addr is the 8-bit wire address including R/W bit.
+pub fn begin(addr: u32) -> bool {
+    if !ok() || !idle() { return false; }
+    @write_volatile_u32(0x40005400, @read_volatile_u32(0x40005400) | 0x100);
+    if !wait(1) { stop(); return false; }
+    @write_volatile_u32(0x40005410, addr);
+    if !wait(2) { stop(); return false; }
+    if (addr & 1) != 0 {
+        // One-byte receive: ACK=0 before clearing ADDR, then STOP immediately.
+        @write_volatile_u32(0x40005400, @read_volatile_u32(0x40005400) & 0xFFFFFBFF);
+    }
+    let clear_addr: u32 = @read_volatile_u32(0x40005418);
+    if (addr & 1) != 0 { stop(); }
+    return true;
+}
+
+pub fn send(value: u32) -> bool {
+    if !wait(0x80) { stop(); return false; }
+    @write_volatile_u32(0x40005410, value & 0xFF);
+    return true;
+}
+
+pub fn end() -> bool {
+    if !wait(4) { stop(); return false; }
+    stop();
+    return idle();
+}
+
+pub fn write_reg(addr: u32, reg: u32, value: u32) -> bool {
+    if !begin(addr << 1) { return false; }
+    if !send(reg) || !send(value) { return false; }
+    return end();
+}
+
+pub fn read_reg(addr: u32, reg: u32) -> u32 {
+    if !begin(addr << 1) { return 0; }
+    if !send(reg) || !end() { return 0; }
+    if !begin((addr << 1) | 1) { return 0; }
+    if !wait(0x40) { return 0; }
+    let value: u32 = @read_volatile_u32(0x40005410) & 0xFF;
+    if !idle() { return 0; }
+    return value;
+}

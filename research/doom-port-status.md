@@ -12,7 +12,7 @@
 | M0: контракт платформы, формат кадра, E1M1, WAD-план, бюджет, матрица референсов | **принят**, gate-reviewer PASS (2026-11-24) |
 | M1: QEMU boot → `main` → выход, образ ≤128 KiB | **принят**, gate-reviewer PASS (2026-11-24) |
 | M2: рендер E1M1 в 128x64 1-bit, PBM/PNG + hash | работы выполнены 2026-11-24, ожидает gate-reviewer |
-| M3: ввод, движение, коллизии, demo-ticks | не начата |
+| M3: ввод, движение, коллизии, demo-ticks | работы выполнены 2026-11-24, ожидает gate-reviewer |
 | M4: пистолет, зомби, урон → смерть, demo-assertion | не начата |
 | M5: сборка F427, карта памяти, числовой бюджет | не начата |
 | M6: приёмка на железе | отложена, M1–M5 не блокирует |
@@ -90,8 +90,9 @@ IMU `0x6A`/`0x1C`; полный кадр 1024 B пишется 23 мс @400 кГ
   страницы. Это же соглашение уже используется в
   `compiler/examples/tetris/display.luch`.
 - 1 = светлый пиксель (OLED lit).
-- PBM: binary `P4`, 128x64, 1 = lit; PNG — производный от PBM (только для
-  просмотра). Авторитетен PBM; sha256 считается по PBM.
+- PBM: binary `P4`, 128x64; по стандарту PBM 1 = чёрный, поэтому lit-пиксели
+  пишутся как 0 (уточнение 2026-11-24, журнал). PNG — производный от кадра,
+  белый = lit, только для просмотра. Авторитетен PBM; sha256 считается по PBM.
 - Артефакты: `compiler/examples/doom/artifacts/<scenario>.pbm`,
   `<scenario>.png`, `<scenario>.pbm.sha256` (`sha256sum`-формат).
 
@@ -110,7 +111,7 @@ sh ./mvnw -ntp clean verify
 `./mvnw` в этом checkout не исполняемый (mode 644), поэтому `sh ./mvnw`;
 это же указано в `compiler/README.md`. Без `LUCH_LLVM_BIN`/`LUCH_QEMU`
 часть тестов пропускается (70 skipped), поэтому переменные обязательны.
-Ожидаемо: `Tests run: 271, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS.
+Ожидаемо: `Tests run: 272, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS.
 
 ### 3.2 Сборка demo (M1+)
 
@@ -258,6 +259,7 @@ M1–M2, скрипта пока нет; `qemu_probe.py` уже существу
 | probe `static S[6000]` | qemu | — | 332 | 36000 | 16 | 36736 B | 6000×6 B, сборка 1.4 s |
 | `examples/doom/main.luch` (M1) | qemu | 392 | 316 | 0 | 1040 | 708 B | `.bss` = кадр 1024 + `doom_tick` 4 + 12 B runtime; `doom_demo_status` не записан и удалён DCE, появится в M4; SRAM 1760 B, стек 129 312 B |
 | `examples/doom/main.luch` (M2) | qemu | 392 | 3100 | 12736 | 1552 | 16240 B | `.data` = VERTEXES 1868 + LINES 6650 + SIDES 1296 + SECTORS 850 + SIN 2048 + padding; SRAM high-water 17 792 B, стек 113 280 B; SEGS/SSECTORS/NODES/THINGS не используются и срезаны `--gc-sections` |
+| `examples/doom/main.luch` (M3) | qemu | 392 | 4944 | 12948 | 1564 | 18292 B | `+ SCRIPT 210 B`; движение/коллизии +1.8 KiB кода; SRAM high-water 19 868 B, стек 111 204 B |
 
 Вывод для планирования: реалистичная игровая база — tetris (~8 KiB кода),
 значит бюджет движка при 128 KiB SRAM ≈ 100+ KiB с запасом; 30 KiB
@@ -274,8 +276,8 @@ M1–M2, скрипта пока нет; `qemu_probe.py` уже существу
 - Таблица синусов: `static i16[1024]` = 2 KiB (заменяет vanilla `finesine`,
   который занимает 40 KiB).
 - Игрок/мобы/состояния/оружие: единицы KiB; точные цифры — в M4.
-- Стек: M2 — запас 113 280 B при линкерном минимуме 2 KiB; рекурсивного
-  BSP-обхода нет, так что запас остаётся большим.
+- M3: `.data` 12 948 B (+210 B script), `.bss` 1 564 B, стек — запас 111 204 B;
+  рекурсивного BSP-обхода нет, запас остаётся большим.
 
 ## 5. WAD subset plan для E1M1
 
@@ -344,9 +346,9 @@ Vanilla-семантика сверяется по Chocolate Doom/PrBoom (`linux
 | Загрузка карты, E1M1 | `p_setup.c` `P_SetupLevel`, WAD directory | `wad_subset.py`: counts/sha256/манифест; M2 рендер | только 8 геометрических lumps; без текстур, flat'ов, `BLOCKMAP`, `REJECT` |
 | BSP-обход и отсечение | `r_bsp.c` `R_RenderBSPNode`, `r_segs.c` | M2: кадр из player start | линейный обход linedefs с z-buffer вместо BSP; `NODES`/`SSECTORS`/`SEGS` сгенерированы, но код их не читает; без спрайтового клиппинга, неба, midtexture |
 | Полы/потолки | `r_plane.c` `R_DrawPlanes` | M2: PBM, число lit-пикселей и колонки | фиксированный дизеринг 25%/12.5%, `lightlevel` не используется; без visplane-слияния и текстур |
-| Движение игрока | `p_user.c` `P_MovePlayer`, `P_Thrust` | M3: scripted ticks, позиция | 16.16, без bob/mouse/вертикального прицела |
+| Движение игрока | `p_user.c` `P_MovePlayer`, `P_Thrust` | M3: scripted ticks, позиция | 4 map units/tick без 16.16 thrust, bob/mouse/вертикального прицела; шаг по одному вектору |
 | Коллизии со стенами | `p_map.c` `P_TryMove`, `P_CheckPosition` | M3: упор в стену | линейный перебор linedefs, без `BLOCKMAP`, без sliding |
-| FixedMul / FixedDiv | `m_fixed.c` | M3: unit-тест на граничных значениях | 32-bit split-multiply без i64; конкретная форма — M3, язык не расширяется |
+| FixedMul / FixedDiv | `m_fixed.c` | M3: Q14-тригонометрия в рендере и движении | общего FixedMul/FixedDiv нет: multiply в i32 и `>> 14`; i64 не понадобился |
 | Пистолет | `p_pspr.c` `A_FirePistol`, `p_map.c` `P_LineAttack` | M4: scripted shot, HP зомби | луч в центр, фиксированный урон 10, без spread/вспышки/перезарядки |
 | Зомби | `p_enemy.c` `A_Look`/`A_Chase`/`A_PosAttack`, `info.c` | M4: HP 20 → dead, ответный выстрел | один моб, 2 состояния AI, LOS отрезком, без звуков/infighting/pain |
 | Урон и смерть | `p_inter.c` `P_DamageMobj`, `p_mobj.c` `P_KillMobj` | M4: player HP → 0, `demo_status=2` | без брони, thrust, gibs, respawn; смерть — заморозка состояния |
@@ -400,10 +402,12 @@ gate-reviewer; PASS предыдущей вехи записан в этом ф�
 
 ### M3 — ввод, движение, коллизии
 
-- [ ] Scripted-таблица даёт ровно 210 тиков; `luch.static.doom_tick = 210`.
-- [ ] Позиция игрока проходит коридор и упирается в стену; проверка в `demo_check`.
-- [ ] `DEMO_INPUT` не пускает I2C/GPIO/DWT в QEMU-путь (проверка по map/коду).
-- [ ] Кадр изменился относительно M2, hash записан.
+- [x] Scripted-таблица даёт ровно 210 тиков; `luch.static.doom_tick = 210`.
+- [x] Позиция игрока проходит коридор и упирается в стену; проверка в `demo_check`
+      (`doom_px=1056`, `doom_py=-2896`, `doom_blocked=1`).
+- [x] `DEMO_INPUT` не пускает I2C/GPIO/DWT в QEMU-путь (проверка по map/коду:
+      нет `0x400xxxxx`, нет символов `bus`/`keypad`).
+- [x] Кадр изменился относительно M2, hash записан (`50ff9a2f…`).
 - [ ] gate-reviewer PASS.
 
 ### M4 — пистолет, зомби, урон, смерть
@@ -575,3 +579,23 @@ BLOCKED: <что именно нельзя продолжить>
   `e1m1-static.pbm` sha256 `45dd4724…a31602`, lit 3040, 40 wall-колонок;
   PNG рядом. Flash-профиль (досрочно): 16 272 B, SRAM 14 288 B. Запись —
   `compiler/test-runs/2026-11-24-doom-m2.md`.
+- 2026-11-24: уточнение §2.5: PBM следует стандарту (1 = чёрный), поэтому
+  lit-пиксели кадра пишутся в PBM как 0; PNG белый = lit. Формат кадра
+  (`1 = lit` в битах FRAME) не менялся.
+- 2026-11-24: компилятор — `if` с константным `bool` выбирает одну ветку при
+  генерации IR, недостижимая ветка не эмитится (тест
+  `constant conditions select one branch at compile time`). Это позволяет
+  `DEMO_INPUT` убрать I2C/GPIO/DWT из QEMU-образа; полный набор — 272 теста.
+- 2026-11-24: `wad_subset.py` — NODES читается как полные 28 B (bbox,
+  children, partition line); манифест разделяет `wad_record_bytes` и
+  `emitted_bytes`. `e1m1.luch` перегенерирован (sha256 `6d9e0b91…1e523`);
+  M2-гейт проверял предыдущую версию `4a50ae63…090970`.
+- 2026-11-24: M3 — `demo_input.luch` (SCRIPT 210 B, `DEMO_INPUT = true`,
+  аппаратная ветка `keypad.scan()`), `bus.luch`/`keypad.luch` скопированы из
+  tetris; движение 4 units/tick, коллизия — окружность 16 против solid
+  linedef с целочисленным `isqrt`. QEMU: `.text` 4944, `.data` 12948,
+  `.bss` 1564, образ 18 292 B, SRAM 19 868 B, стек 111 204 B, CCM 0.
+  Позиция (1056, −2896), первый блок на тике 180, `doom_blocked = 1`;
+  кадр `e1m1-moved.pbm` sha256 `50ff9a2f…09fc2`, lit 4800. Flash-профиль
+  (досрочно): 18 324 B, SRAM 14 524 B. Запись —
+  `compiler/test-runs/2026-11-24-doom-m3.md`.

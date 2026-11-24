@@ -1,0 +1,46 @@
+import keypad;
+
+// QEMU demo path: one byte per tick, bit 0 = forward. A hardware build flips
+// DEMO_INPUT to false and reads the PCA9538 keypad instead; the constant
+// condition is folded at compile time, so I2C/GPIO code never reaches QEMU.
+pub const DEMO_INPUT: bool = true;
+const TICKS: u32 = 210;
+
+static SCRIPT: u8[210] = [
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+];
+
+fn hardware() -> u8 {
+    // Keypad bit 0 is forward; the full mapping is an M6 hardware check.
+    if (keypad.scan() & 1) != 0 { return 1; }
+    return 0;
+}
+
+pub fn next(tick: u32) -> u8 {
+    if tick >= TICKS { return 0; }
+    if DEMO_INPUT {
+        return SCRIPT[tick];
+    } else {
+        return hardware();
+    }
+}
