@@ -1,9 +1,14 @@
 # Summary
 
 ## Status
-M0 почти завершён: контракт, бюджет, WAD-план, матрица и чеклист написаны в
-`research/doom-port-status.md`; toolchain и `clean verify` проверены; QEMU
-smoke пройден. Осталось: коммит, прогон gate-reviewer, запись вердикта.
+M0 по содержанию готов: контракт, бюджет, WAD-план, матрица и чеклист
+написаны в `research/doom-port-status.md`; toolchain, `clean verify`, QEMU
+smoke и команды размеров проверены; артефакты закоммичены (878f449).
+Приёмка M0 **BLOCKED**: gate-reviewer не может запуститься — провайдер
+отвечает 403 RegionError для `opencode-go/muse-spark-1.3-contributor:max`.
+Конфиг агента статически соответствует требованию (read-only, tools,
+формат PASS/FAIL/BLOCKED). Нужно решение владельца: доступ к модели или
+разрешение сменить модель.
 
 ## Work Completed
 - Прочитаны handoff (164 строки), references (67), findings (20), AGENTS,
@@ -23,10 +28,14 @@ smoke пройден. Осталось: коммит, прогон gate-reviewer
   `prompts/2026-11-24/041550-78ea5d6f33d8.md`.
 
 ## Current State
-Ветка `feature/doom-port`. Изменены: `research/doom-port-status.md`,
-новый prompt-файл. `docs/` не изменён. Push не делался.
+Ветка `feature/doom-port`, HEAD 878f449 (после 34fb31b). Закоммичены:
+`research/doom-port-status.md`, сессия памяти, prompt-файл.
+`docs/` не изменён, `git branch -r --contains HEAD` пуст, дерево чистое.
+Гейт M0 не принят: gate-reviewer BLOCKED (403 RegionError).
 
 ## Remaining Follow-Ups
-- Коммит артефактов M0 (`research` + `prompts`).
-- Прогон `gate-reviewer` по M0 и запись вердикта в статус (секция 8/10).
-- После PASS — остановиться; M1 не начинать.
+- Владелец: дать доступ к `muse-spark-1.3-contributor:max` либо разрешить
+  другую модель gate-reviewer.
+- После этого прогнать gate-reviewer по M0 и записать вердикт в статус
+  (раздел 8) отдельным коммитом.
+- До PASS гейта M1 не начинать.
