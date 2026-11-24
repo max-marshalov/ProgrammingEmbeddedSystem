@@ -24,3 +24,6 @@
 # Local caches and exports of the search/graph helpers.
 /agent-memory/.cache/
 /agent-memory/exports/
+
+# harness files
+.omp/
