@@ -19,6 +19,7 @@
 | E1: единый контроллер (движение, поворот, стрейф, бег, use, переключение) | **принят**, gate-reviewer PASS (2026-11-24) |
 | E2: HUD, pickups, дробовик и пулемёт | **принят**, gate-reviewer PASS (2026-11-24) |
 | E3: chase-враг, дверь/лифт, exit | **принят**, gate-reviewer PASS (2026-11-24) |
+| E4: armor, damage flash, keycard, charger, intermission | на проверке gate-reviewer |
 
 Игровой код в M0 не пишется. Формат кадра, WAD-структуры и внутренние интерфейсы,
 зафиксированные здесь, меняются только с явной записью в разделе «Журнал».
@@ -783,10 +784,10 @@ F427-сборка не запускалась: OLED по I2C, клавиатур
 это M6. QEMU `netduinoplus2` — F405, поэтому его прогоны ничего не
 доказывают про периферию F427.
 
-## 12. Расширение: E1–E3 (ветка `feature/doom-port-expansion`)
+## 12. Расширение: E1–E4 (ветка `feature/doom-port-expansion`)
 
 Ветка создана от `39b3e25` (M5 принят). Платформа, формат кадра и бюджет не
-меняются; M6 по-прежнему не начат. Каждый гейт E1–E3 принимается только по
+меняются; M6 по-прежнему не начат. Каждый гейт E1–E4 принимается только по
 `VERDICT: PASS` нового read-only gate-reviewer. Бюджет — два полных цикла
 review на гейт; после второго FAIL допустимо только doc-only подтверждение
 исправления тем же reviewer'ом.
@@ -966,3 +967,39 @@ Residual risks: E1/E2 отдельные скрипты больше не леж
 (`demo_input.luch` — E3-версия), их QEMU-прогон из HEAD не воспроизводится,
 но артефакты/хеши действительны, а E3 повторно проверяет механики; M6 и
 F427-периферия не проверены; упрощения двери/imp задокументированы.
+
+### E4 — stretch: armor, damage flash, keycard, charger, intermission
+
+Реализовано поверх принятого E3 без изменения платформы и формата кадра:
+
+- **Armor:** pickup kind 4 (+50, cap 100), `take_damage(d)` поглощает `d/3`
+  (не больше остатка armor), остаток идёт в HP; через него проходят shot
+  зомби (10), удар imp (12) и удар charger (20). HUD показывает `A` и две
+  цифры armor; строка HP/A/B/W укладывается в x 2..115.
+- **Damage flash:** 3 тика lit-рамки по периметру кадра после любого урона;
+  `doom_damage_events` считает попадания, `doom_damage_flash` гаснет в main.
+- **Keycard:** pickup kind 5 ставит `doom_key=1`; `use` открывает дверь
+  только при наличии карты. Вариант без карты (`/tmp`) заканчивает демо
+  `state=2`, но `door_open=0`, `exit=0`, `intermission=0`, `status=1`.
+- **Charger:** chase-враг 8 HP, скорость 3 units/тик, range 200 (40000),
+  telegraph 1 тик, урон 20, cooldown 30; убивается одним патроном пулемёта,
+  `doom_charger_dead=1` входит в условие `doom_demo_status=2`.
+- **Intermission:** после exit рендер заменяется экраном `EXIT`, `KILL`,
+  `ITEM`, `TIME` (числа из `doom_kills`, `doom_pickups_taken`, `doom_tick+1`).
+
+Скрипт остаётся 300 тиков; новые pickup'ы (key на −3580, armor на −3440)
+стоят на пути и подбираются на 9-м и 44-м тиках. Итог: HP 49, armor 24,
+damage events 7, kills 3, pickups 6, ammo 101, shells 6, weapon 2, imp HP 32,
+charger dead, exit/intermission 1, frame sha256
+`e11e5d13…79fdd7`, `compiler/examples/doom/artifacts/e1m1-full.*`.
+HUD-кадр с armor снят отдельно при `TICKS=220`: `hud=148`, `armor=38`.
+
+Бюджет E4: QEMU image 31 824 B, SRAM high-water 33 540 B, stack 97 532 B,
+CCM 0; F427 image 31 856 B, SRAM 15 812 B, stack 180 796 B, CCM 0.
+
+Отклонения E4: armor — один тир без шлемов; flash — рамка, не палитра;
+keycard только синяя, без сообщений и иконки; charger — melee-вариант
+поведения imp, не монстр Doom; intermission — статичная сводка без перехода
+на следующий уровень.
+
+Проверка: `compiler/test-runs/2026-11-24-doom-e4.md`.

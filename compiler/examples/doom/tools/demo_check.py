@@ -87,6 +87,13 @@ def check_structure(frame):
     return {"lit": lit, "top": top, "bottom": bottom, "wall_columns": walls, "hud": hud}
 
 
+def check_intermission(frame):
+    lit = lit_count(frame)
+    if lit < 100 or lit > 3000:
+        raise AssertionError(f"intermission has {lit} lit pixels, expected 100..3000")
+    return {"lit": lit, "top": 0, "bottom": 0, "wall_columns": 0, "hud": 0}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qemu", type=Path, required=True)
@@ -98,6 +105,10 @@ def main():
     parser.add_argument("--expect-tick", type=int)
     parser.add_argument("--expect-status", type=int)
     parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--intermission", action="store_true",
+                        help="final frame is the exit summary screen")
+    parser.add_argument("--print", action="append", default=[],
+                        metavar="NAME", help="print 32-bit word of luch.static.NAME")
     parser.add_argument("--expect", action="append", default=[],
                         metavar="NAME=VALUE", help="32-bit word of luch.static.NAME")
     args = parser.parse_args()
@@ -150,6 +161,11 @@ def main():
                 status = read_words(sock, stream, status_address, 1)[0]
                 if status != args.expect_status:
                     raise AssertionError(f"status {status}, expected {args.expect_status}")
+            printed = []
+            for name in args.print:
+                address = elf_symbol(args.elf, "luch.static." + name)
+                value = read_words(sock, stream, address, 1)[0]
+                printed.append(f"{name}={value}")
             for item in args.expect:
                 name, text = item.split("=", 1)
                 address = elf_symbol(args.elf, "luch.static." + name)
@@ -168,7 +184,7 @@ def main():
             process.kill()
             process.wait()
 
-    stats = check_structure(frame)
+    stats = check_intermission(frame) if args.intermission else check_structure(frame)
     data = pbm(frame)
     args.pbm.parent.mkdir(parents=True, exist_ok=True)
     args.png.parent.mkdir(parents=True, exist_ok=True)
@@ -178,7 +194,8 @@ def main():
     Path(str(args.pbm) + ".sha256").write_text(f"{digest}  {args.pbm.name}\n")
     print(f"state={state} tick={tick} lit={stats['lit']} top={stats['top']} "
           f"bottom={stats['bottom']} wall_columns={stats['wall_columns']} "
-          f"hud={stats['hud']} sha256={digest}")
+          f"hud={stats['hud']} sha256={digest}"
+          + (" " + " ".join(printed) if printed else ""))
 
 
 if __name__ == "__main__":

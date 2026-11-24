@@ -40,6 +40,21 @@ static doom_muzzle: u32 = 0;
 static doom_flash_seen: u32 = 0;
 static doom_pickups_taken: u32 = 0;
 
+// E4: armor, damage feedback, keycard and a melee charger.
+static doom_armor: u32 = 0;
+static doom_damage_flash: u32 = 0;
+static doom_damage_events: u32 = 0;
+static doom_intermission: u32 = 0;
+static doom_key: u32 = 0;
+static doom_kills: u32 = 0;
+static doom_charger_x: i32 = 1056;
+static doom_charger_y: i32 = -2700;
+static doom_charger_hp: u32 = 8;
+static doom_charger_dead: u32 = 0;
+static doom_charger_state: u32 = 0;
+static doom_charger_timer: u32 = 0;
+static doom_charger_hits: u32 = 0;
+
 // E3: corridor door on line 44 (x 968..1216 at y=-2880), a chasing imp behind
 // it, and an exit line just past the door.
 const DOOR_LINE: u32 = 44;
@@ -59,12 +74,12 @@ static doom_imp_timer: u32 = 0;
 static doom_imp_hits: u32 = 0;
 static doom_imp_telegraph_seen: u32 = 0;
 
-// Pickup kinds: 0 medkit, 1 clip, 2 shotgun, 3 chaingun.
-const NPICK: u32 = 4;
-static pick_x: i32[4] = [1056, 1056, 1056, 1056];
-static pick_y: i32[4] = [-3550, -3480, -3410, -3340];
-static pick_kind: u32[4] = [1, 2, 3, 0];
-static pick_taken: u32[4] = [0, 0, 0, 0];
+// Pickup kinds: 0 medkit, 1 clip, 2 shotgun, 3 chaingun, 4 armor, 5 keycard.
+const NPICK: u32 = 6;
+static pick_x: i32[6] = [1056, 1056, 1056, 1056, 1056, 1056];
+static pick_y: i32[6] = [-3580, -3550, -3480, -3440, -3410, -3340];
+static pick_kind: u32[6] = [5, 1, 2, 4, 3, 0];
+static pick_taken: u32[6] = [0, 0, 0, 0, 0, 0];
 
 // Shared with demo_input: hardware scan and replay both return this bitmask.
 const BTN_FWD: u32 = 1;
@@ -221,6 +236,7 @@ fn damage_a(d: u32) {
     } else {
         doom_zombie_hp = 0;
         doom_zombie_dead = 1;
+        doom_kills = doom_kills + 1;
     }
 }
 
@@ -231,6 +247,7 @@ fn damage_b(d: u32) {
     } else {
         doom_zombie_b_hp = 0;
         doom_zombie_b_dead = 1;
+        doom_kills = doom_kills + 1;
     }
 }
 
@@ -241,6 +258,18 @@ fn damage_imp(d: u32) {
     } else {
         doom_imp_hp = 0;
         doom_imp_dead = 1;
+        doom_kills = doom_kills + 1;
+    }
+}
+
+fn damage_charger(d: u32) {
+    if doom_charger_dead != 0 { return; }
+    if doom_charger_hp > d {
+        doom_charger_hp = doom_charger_hp - d;
+    } else {
+        doom_charger_hp = 0;
+        doom_charger_dead = 1;
+        doom_kills = doom_kills + 1;
     }
 }
 
@@ -262,8 +291,10 @@ fn fire_at(zx: i32, zy: i32, dmg: u32, off: i32, which: u32) {
         damage_a(dmg);
     } else if which == 1 {
         damage_b(dmg);
-    } else {
+    } else if which == 2 {
         damage_imp(dmg);
+    } else {
+        damage_charger(dmg);
     }
 }
 
@@ -283,6 +314,7 @@ fn fire() {
         fire_at(ZAX, ZAY, 10, 0, 0);
         fire_at(ZBX, ZBY, 10, 0, 1);
         fire_at(doom_imp_x, doom_imp_y, 10, 0, 2);
+        fire_at(doom_charger_x, doom_charger_y, 10, 0, 3);
     } else if doom_weapon == 1 {
         if doom_shells == 0 { return; }
         doom_shells = doom_shells - 1;
@@ -293,12 +325,15 @@ fn fire() {
         fire_at(ZAX, ZAY, 5, -256, 0);
         fire_at(ZBX, ZBY, 5, -256, 1);
         fire_at(doom_imp_x, doom_imp_y, 5, -256, 2);
+        fire_at(doom_charger_x, doom_charger_y, 5, -256, 3);
         fire_at(ZAX, ZAY, 5, 0, 0);
         fire_at(ZBX, ZBY, 5, 0, 1);
         fire_at(doom_imp_x, doom_imp_y, 5, 0, 2);
+        fire_at(doom_charger_x, doom_charger_y, 5, 0, 3);
         fire_at(ZAX, ZAY, 5, 256, 0);
         fire_at(ZBX, ZBY, 5, 256, 1);
         fire_at(doom_imp_x, doom_imp_y, 5, 256, 2);
+        fire_at(doom_charger_x, doom_charger_y, 5, 256, 3);
     } else {
         if doom_ammo == 0 { return; }
         doom_ammo = doom_ammo - 1;
@@ -311,7 +346,23 @@ fn fire() {
         fire_at(ZAX, ZAY, 8, off, 0);
         fire_at(ZBX, ZBY, 8, off, 1);
         fire_at(doom_imp_x, doom_imp_y, 8, off, 2);
+        fire_at(doom_charger_x, doom_charger_y, 8, off, 3);
     }
+}
+
+// Doom armor absorbs one third of incoming damage (integer, capped by armor).
+fn take_damage(d: u32) {
+    let absorbed: u32 = d / 3;
+    if absorbed > doom_armor { absorbed = doom_armor; }
+    doom_armor = doom_armor - absorbed;
+    let hp_dmg: u32 = d - absorbed;
+    if doom_player_hp > hp_dmg {
+        doom_player_hp = doom_player_hp - hp_dmg;
+    } else {
+        doom_player_hp = 0;
+    }
+    doom_damage_flash = 3;
+    doom_damage_events = doom_damage_events + 1;
 }
 
 // Zombieman B fires on sight; 15 is Doom's maximum posattack roll.
@@ -321,11 +372,7 @@ fn shooter_tick() {
     if doom_tick < doom_next_shot { return; }
     doom_next_shot = doom_next_shot + 20;
     if !visible(doom_px, doom_py, ZBX, ZBY) { return; }
-    if doom_player_hp > 10 {
-        doom_player_hp = doom_player_hp - 10;
-    } else {
-        doom_player_hp = 0;
-    }
+    take_damage(10);
 }
 
 // Imp: stays behind the door until it opens, then chases the player, telegraphs
@@ -347,11 +394,7 @@ fn imp_tick() {
         if doom_imp_timer > 0 { doom_imp_timer = doom_imp_timer - 1; }
         if doom_imp_timer == 0 {
             if d2 <= IMP_RANGE2 && visible(doom_px, doom_py, doom_imp_x, doom_imp_y) {
-                if doom_player_hp > 12 {
-                    doom_player_hp = doom_player_hp - 12;
-                } else {
-                    doom_player_hp = 0;
-                }
+                take_damage(12);
                 doom_imp_hits = doom_imp_hits + 1;
             }
             doom_imp_state = 2;
@@ -375,6 +418,47 @@ fn imp_tick() {
     }
 }
 
+// Charger: a fast melee enemy that rushes from the open door and hits for 20
+// after a one-tick telegraph; 8 HP makes one chaingun round lethal.
+fn charger_tick() {
+    if doom_charger_dead != 0 { return; }
+    if doom_door_open == 0 { return; }
+    if doom_player_hp == 0 { return; }
+    let dx: i32 = doom_px - doom_charger_x;
+    let dy: i32 = doom_py - doom_charger_y;
+    let d2: i32 = dx * dx + dy * dy;
+    if doom_charger_state == 0 {
+        if d2 <= 40000 && visible(doom_px, doom_py, doom_charger_x, doom_charger_y) {
+            doom_charger_state = 1;
+            doom_charger_timer = 1;
+        }
+    } else if doom_charger_state == 1 {
+        if doom_charger_timer > 0 { doom_charger_timer = doom_charger_timer - 1; }
+        if doom_charger_timer == 0 {
+            if d2 <= 40000 && visible(doom_px, doom_py, doom_charger_x, doom_charger_y) {
+                take_damage(20);
+                doom_charger_hits = doom_charger_hits + 1;
+            }
+            doom_charger_state = 2;
+            doom_charger_timer = 30;
+        }
+    } else {
+        if doom_charger_timer > 0 { doom_charger_timer = doom_charger_timer - 1; }
+        if doom_charger_timer == 0 { doom_charger_state = 0; }
+    }
+    if d2 > 400 {
+        let d: i32 = isqrt(d2);
+        if d > 0 {
+            let nx: i32 = doom_charger_x + (dx * 3) / d;
+            let ny: i32 = doom_charger_y + (dy * 3) / d;
+            if !blocked(nx, ny) {
+                doom_charger_x = nx;
+                doom_charger_y = ny;
+            }
+        }
+    }
+}
+
 fn take_pickup(i: u32) {
     pick_taken[i] = 1;
     doom_pickups_taken = doom_pickups_taken + 1;
@@ -392,10 +476,15 @@ fn take_pickup(i: u32) {
         doom_owned = doom_owned | 2;
         doom_shells = doom_shells + 8;
         if doom_shells > 50 { doom_shells = 50; }
-    } else {
+    } else if kind == 3 {
         doom_owned = doom_owned | 4;
         doom_ammo = doom_ammo + 40;
         if doom_ammo > 200 { doom_ammo = 200; }
+    } else if kind == 4 {
+        doom_armor = doom_armor + 50;
+        if doom_armor > 100 { doom_armor = 100; }
+    } else {
+        doom_key = 1;
     }
 }
 
@@ -426,7 +515,7 @@ fn controller_tick(b: u32) {
     let pressed: u32 = b & (doom_btn_prev ^ 4294967295u32);
     if (pressed & BTN_USE) != 0 {
         doom_use_requests = doom_use_requests + 1;
-        if doom_door_open == 0 && doom_px > DOOR_X_MIN && doom_px < DOOR_X_MAX {
+        if doom_door_open == 0 && doom_key != 0 && doom_px > DOOR_X_MIN && doom_px < DOOR_X_MAX {
             let dy: i32 = doom_py - DOOR_Y;
             if dy < 0 { dy = -dy; }
             if dy < 64 { doom_door_open = 1; }
@@ -504,6 +593,38 @@ fn draw_zombie(px: i32, py: i32, ang: u16, zx: i32, zy: i32) {
         if yend > SCREEN_H - 1 { yend = SCREEN_H - 1; }
         while y <= yend { clear_px(x, y); y = y + 1; }
         x = x + 1;
+    }
+}
+
+fn draw_charger(px: i32, py: i32, ang: u16) {
+    let dx: i32 = doom_charger_x - px;
+    let dy: i32 = doom_charger_y - py;
+    let ai: u32 = (ang >> 6) as u32 & 1023;
+    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
+    let s: i32 = e1m1.SIN[ai] as i32;
+    let fwd: i32 = (dx * c + dy * s) / 16384;
+    let lat: i32 = (-dx * s + dy * c) / 16384;
+    if fwd < NEAR { return; }
+    let sx: i32 = 64 + (lat * FOCAL) / fwd;
+    if sx < 0 || sx >= SCREEN_W { return; }
+    if doom_zbuf[sx as u32] <= fwd { return; }
+    let height: i32 = (32 * FOCAL) / fwd;
+    if height < 2 { height = 2; }
+    if height > 32 { height = 32; }
+    let bot: i32 = 32 + (EYE * FOCAL) / fwd;
+    let top: i32 = bot - height;
+    let x: i32 = sx - 3;
+    while x <= sx + 3 {
+        let y: i32 = top;
+        if y < 0 { y = 0; }
+        let yend: i32 = bot;
+        if yend > SCREEN_H - 1 { yend = SCREEN_H - 1; }
+        while y <= yend { clear_px(x, y); y = y + 1; }
+        x = x + 1;
+    }
+    if doom_charger_state == 1 {
+        put(sx - 1, top + 3);
+        put(sx + 1, top + 3);
     }
 }
 
@@ -624,8 +745,17 @@ fn number3(value: u32, left: i32, top: i32) {
     put_glyph(digit_bits(v), left + 8, top);
 }
 
-// Health, current-weapon ammo and weapon slot; redrawn after the gun so the
-// status strip never flickers or hides the view.
+// Two digits, leading zero, for armor (cap 99 shown).
+fn number2(value: u32, left: i32, top: i32) {
+    let v: u32 = value;
+    let d: u32 = 0;
+    while v >= 10 { v = v - 10; d = d + 1; }
+    put_glyph(digit_bits(d), left, top);
+    put_glyph(digit_bits(v), left + 4, top);
+}
+
+// Health, armor, current-weapon ammo and weapon slot; redrawn after the gun
+// so the status strip never flickers or hides the view.
 fn draw_hud() {
     let y: i32 = 56;
     while y < 64 {
@@ -637,12 +767,15 @@ fn draw_hud() {
     put_glyph(pack3(6, 5, 6, 4, 4), 6, 57);   // P
     number3(doom_player_hp, 11, 57);
 
+    put_glyph(pack3(2, 5, 7, 5, 5), 33, 57);  // A
+    number2(doom_armor, 39, 57);
+
     if doom_weapon == 1 {
-        put_glyph(pack3(3, 4, 2, 1, 6), 44, 57);  // S
-        number3(doom_shells, 48, 57);
+        put_glyph(pack3(3, 4, 2, 1, 6), 52, 57);  // S
+        number3(doom_shells, 56, 57);
     } else {
-        put_glyph(pack3(6, 5, 6, 5, 6), 44, 57);  // B
-        number3(doom_ammo, 48, 57);
+        put_glyph(pack3(6, 5, 6, 5, 6), 52, 57);  // B
+        number3(doom_ammo, 56, 57);
     }
 
     put_glyph(pack3(5, 5, 7, 7, 5), 100, 57);     // W
@@ -650,6 +783,7 @@ fn draw_hud() {
 }
 
 fn render(px: i32, py: i32, ang: u16) {
+    if doom_intermission != 0 { draw_intermission(); return; }
     let ai: u32 = (ang >> 6) as u32 & 1023;
     let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
     let s: i32 = e1m1.SIN[ai] as i32;
@@ -750,8 +884,52 @@ fn render(px: i32, py: i32, ang: u16) {
     if doom_zombie_dead == 0 { draw_zombie(px, py, ang, ZAX, ZAY); }
     if doom_zombie_b_dead == 0 { draw_zombie(px, py, ang, ZBX, ZBY); }
     if doom_imp_dead == 0 { draw_imp(px, py, ang); }
+    if doom_charger_dead == 0 { draw_charger(px, py, ang); }
     draw_gun();
     draw_hud();
+    if doom_damage_flash > 0 { draw_damage_flash(); }
+}
+
+// 1-pixel lit border while a hit is fresh; drawn last so the HUD stays legible.
+fn draw_damage_flash() {
+    let x: i32 = 0;
+    while x < SCREEN_W {
+        put(x, 0);
+        put(x, SCREEN_H - 1);
+        x = x + 1;
+    }
+    let y: i32 = 0;
+    while y < SCREEN_H {
+        put(0, y);
+        put(SCREEN_W - 1, y);
+        y = y + 1;
+    }
+}
+
+fn draw_intermission() {
+    clear_frame();
+    put_glyph(pack3(7, 4, 6, 4, 7), 40, 4);   // E
+    put_glyph(pack3(5, 5, 2, 5, 5), 44, 4);   // X
+    put_glyph(pack3(7, 2, 2, 2, 7), 48, 4);   // I
+    put_glyph(pack3(7, 2, 2, 2, 2), 52, 4);   // T
+
+    put_glyph(pack3(5, 5, 6, 5, 5), 16, 16);  // K
+    put_glyph(pack3(7, 2, 2, 2, 7), 20, 16);  // I
+    put_glyph(pack3(4, 4, 4, 4, 7), 24, 16);  // L
+    put_glyph(pack3(4, 4, 4, 4, 7), 28, 16);  // L
+    number2(doom_kills, 36, 16);
+
+    put_glyph(pack3(7, 2, 2, 2, 7), 16, 28);  // I
+    put_glyph(pack3(7, 2, 2, 2, 2), 20, 28);  // T
+    put_glyph(pack3(7, 4, 6, 4, 7), 24, 28);  // E
+    put_glyph(pack3(5, 7, 7, 5, 5), 28, 28);  // M
+    number2(doom_pickups_taken, 36, 28);
+
+    put_glyph(pack3(7, 2, 2, 2, 2), 16, 40);  // T
+    put_glyph(pack3(7, 2, 2, 2, 7), 20, 40);  // I
+    put_glyph(pack3(5, 7, 7, 5, 5), 24, 40);  // M
+    put_glyph(pack3(7, 4, 6, 4, 7), 28, 40);  // E
+    number3(doom_tick + 1, 36, 40);
 }
 
 fn main() {
@@ -772,12 +950,17 @@ fn main() {
         shooter_tick();
         pickups_tick();
         imp_tick();
-        if doom_door_open != 0 && doom_py > EXIT_Y { doom_exit = 1; }
+        charger_tick();
+        if doom_door_open != 0 && doom_py > EXIT_Y {
+            doom_exit = 1;
+            doom_intermission = 1;
+        }
         render(doom_px, doom_py, doom_ang);
         if doom_muzzle > 0 { doom_muzzle = doom_muzzle - 1; }
+        if doom_damage_flash > 0 { doom_damage_flash = doom_damage_flash - 1; }
         doom_tick = doom_tick + 1;
     }
-    if doom_tick == demo_input.TICKS && doom_exit == 1 && doom_imp_hits > 0 {
+    if doom_tick == demo_input.TICKS && doom_exit == 1 && doom_imp_hits > 0 && doom_charger_dead == 1 {
         doom_demo_status = 2;
     }
 }
