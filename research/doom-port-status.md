@@ -13,7 +13,7 @@
 | M1: QEMU boot → `main` → выход, образ ≤128 KiB | **принят**, gate-reviewer PASS (2026-11-24) |
 | M2: рендер E1M1 в 128x64 1-bit, PBM/PNG + hash | **принят**, gate-reviewer PASS (2026-11-24) |
 | M3: ввод, движение, коллизии, demo-ticks | **принят**, gate-reviewer PASS (2026-11-24) |
-| M4: пистолет, зомби, урон → смерть, demo-assertion | не начата |
+| M4: пистолет, зомби, урон → смерть, demo-assertion | работы выполнены 2026-11-24, ожидает gate-reviewer |
 | M5: сборка F427, карта памяти, числовой бюджет | не начата |
 | M6: приёмка на железе | отложена, M1–M5 не блокирует |
 
@@ -260,6 +260,7 @@ M1–M2, скрипта пока нет; `qemu_probe.py` уже существу
 | `examples/doom/main.luch` (M1) | qemu | 392 | 316 | 0 | 1040 | 708 B | `.bss` = кадр 1024 + `doom_tick` 4 + 12 B runtime; `doom_demo_status` не записан и удалён DCE, появится в M4; SRAM 1760 B, стек 129 312 B |
 | `examples/doom/main.luch` (M2) | qemu | 392 | 3100 | 12736 | 1552 | 16240 B | `.data` = VERTEXES 1868 + LINES 6650 + SIDES 1296 + SECTORS 850 + SIN 2048 + padding; SRAM high-water 17 792 B, стек 113 280 B; SEGS/SSECTORS/NODES/THINGS не используются и срезаны `--gc-sections` |
 | `examples/doom/main.luch` (M3) | qemu | 392 | 4944 | 12948 | 1564 | 18292 B | `+ SCRIPT 210 B`; движение/коллизии +1.8 KiB кода; SRAM high-water 19 868 B, стек 111 204 B |
+| `examples/doom/main.luch` (M4) | qemu | 392 | 7792 | 12980 | 1568 | 21172 B | `+ HP/ammo/dead/next_shot (20 B) + padding`; LOS, hit-scan, спрайты, пистолет; SRAM high-water 22 752 B, стек 108 320 B |
 
 Вывод для планирования: реалистичная игровая база — tetris (~8 KiB кода),
 значит бюджет движка при 128 KiB SRAM ≈ 100+ KiB с запасом; 30 KiB
@@ -275,9 +276,12 @@ M1–M2, скрипта пока нет; `qemu_probe.py` уже существу
 - Кадр: 1024 B `.bss`; z-buffer 128×i32 = 512 B.
 - Таблица синусов: `static i16[1024]` = 2 KiB (заменяет vanilla `finesine`,
   который занимает 40 KiB).
-- Игрок/мобы/состояния/оружие: единицы KiB; точные цифры — в M4.
-- M3: `.data` 12 948 B (+210 B script), `.bss` 1 564 B, стек — запас 111 204 B;
-  рекурсивного BSP-обхода нет, запас остаётся большим.
+- Игрок/мобы/оружие: 5 слов состояния (HP игрока/зомби, флаг смерти,
+  ammo, next_shot) = 20 B; спрайты и hit-scan — код, не таблицы.
+- M3: `.data` 12 948 B (+210 B script), `.bss` 1 564 B, стек — запас 111 204 B.
+- M4: `.data` 12 980 B, `.text` 7 792 B, SRAM high-water 22 752 B, стек —
+  запас 108 320 B; flash-профиль 21 204 B / SRAM 14 560 B / стек 182 048 B.
+  Рекурсивного BSP-обхода нет, запас остаётся большим.
 
 ## 5. WAD subset plan для E1M1
 
@@ -350,8 +354,8 @@ Vanilla-семантика сверяется по Chocolate Doom/PrBoom (`linux
 | Коллизии со стенами | `p_map.c` `P_TryMove`, `P_CheckPosition` | M3: упор в стену | линейный перебор linedefs, без `BLOCKMAP`, без sliding |
 | FixedMul / FixedDiv | `m_fixed.c` | M3: Q14-тригонометрия в рендере и движении | общего FixedMul/FixedDiv нет: multiply в i32 и `>> 14`; i64 не понадобился |
 | Пистолет | `p_pspr.c` `A_FirePistol`, `p_map.c` `P_LineAttack` | M4: scripted shot, HP зомби | луч в центр, фиксированный урон 10, без spread/вспышки/перезарядки |
-| Зомби | `p_enemy.c` `A_Look`/`A_Chase`/`A_PosAttack`, `info.c` | M4: HP 20 → dead, ответный выстрел | один моб, 2 состояния AI, LOS отрезком, без звуков/infighting/pain |
-| Урон и смерть | `p_inter.c` `P_DamageMobj`, `p_mobj.c` `P_KillMobj` | M4: player HP → 0, `demo_status=2` | без брони, thrust, gibs, respawn; смерть — заморозка состояния |
+| Зомби | `p_enemy.c` `A_Look`/`A_Chase`/`A_PosAttack`, `info.c` | M4: цель HP 20 → dead, стрелок бьёт игрока | два моба без AI-состояний: скриптовый target и стрелок с каденцией 20 тиков; LOS строгим пересечением отрезков; без звуков/infighting/pain/анимаций |
+| Урон и смерть | `p_inter.c` `P_DamageMobj`, `p_mobj.c` `P_KillMobj` | M4: player HP → 0, `demo_status=2` | фиксированные 10 (пистолет) и 15 (макс. бросок posattack); без брони, thrust, gibs, respawn; после смерти ввод игнорируется, рендер идёт до 210 |
 | Tic loop | `d_loop.c` `TryRunTics`, `i_video.c` | M3: ровно 210 ticks на сценарий | только логические тики; в QEMU нет wall-clock пейсинга |
 | Кадр/дисплей | `i_video.c`, SSD1306 datasheet, tetris `display.luch` | PBM/PNG + sha256 + структурные проверки | 1-bit 128x64, без палитры; дизеринг — опция, фиксируется в M2 |
 | HUD, меню, automap, intermission | `st_stuff.c`, `m_menu.c`, `am_map.c` | отсутствуют | вырезаны (non-goals) |
@@ -415,8 +419,11 @@ gate-reviewer; PASS предыдущей вехи записан в этом ф�
 - [ ] Scripted-выстрел уменьшает HP зомби до 0; зомби переходит в dead.
 - [ ] Ответный урон уменьшает HP игрока до 0; сценарий завершается
       `luch.static.doom_demo_status = 2`.
-- [ ] Нет скрытых заглушек в цепочке boot→loop→render→input→damage→death.
-- [ ] Гейт 3.4; размеры записаны в этом файле.
+- [x] Scripted-выстрел уменьшает HP зомби до 0; зомби переходит в dead.
+- [x] Ответный урон уменьшает HP игрока до 0; сценарий завершается
+      `luch.static.doom_demo_status = 2`.
+- [x] Нет скрытых заглушек в цепочке boot→loop→render→input→damage→death.
+- [x] Гейт 3.4; размеры записаны в этом файле.
 - [ ] gate-reviewer PASS.
 
 ### M5 — F427 build
@@ -633,6 +640,16 @@ BLOCKED: <что именно нельзя продолжить>
   `QEMU state=2`, `--expect` px/py/blocked, совпадение кадра и sha256,
   §3.4, MMIO-аудит, suite 272/0/0/0. Замечание о порядке записи M2 —
   книжный пропуск, исправлен предыдущим пунктом.
+- 2026-11-24: M4 — пистолет/hit-scan (`visible()` — строгое пересечение
+  отрезков с solid linedef; конус |lat| ≤ 16), два зомби (цель A HP 20,
+  стрелок B с каденцией 20 тиков и уроном 15), HP игрока 100, ammo 50,
+  спрайты 56 units через z-buffer, пистолет в кадре. Сценарий: A убит на
+  тике 70, B теряет LOS на 20/40 (ветка false), затем 7 попаданий,
+  игрок мёртв на 180, `doom_blocked = 1`, статус 2 на 210. QEMU:
+  `.text` 7792, `.data` 12980, `.bss` 1568, образ 21 172 B, SRAM 22 752 B,
+  стек 108 320 B, CCM 0; кадр `e1m1-combat.pbm` sha256 `7fdf470a…1d38`,
+  lit 4210. Flash: 21 204 B, SRAM 14 560 B. Запись —
+  `compiler/test-runs/2026-11-24-doom-m4.md`.
 - 2026-11-24: M3 — `demo_input.luch` (SCRIPT 210 B, `DEMO_INPUT = true`,
   аппаратная ветка `keypad.scan()`), `bus.luch`/`keypad.luch` скопированы из
   tetris; движение 4 units/tick, коллизия — окружность 16 против solid
