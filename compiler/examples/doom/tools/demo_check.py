@@ -77,7 +77,14 @@ def check_structure(frame):
                 if sum(bin(frame[p * 128 + x]).count("1") for p in range(8)) >= 32)
     if walls < 8:
         raise AssertionError(f"only {walls} columns look like walls")
-    return {"lit": lit, "top": top, "bottom": bottom, "wall_columns": walls}
+    hud = sum(bin(frame[7 * 128 + x]).count("1") for x in range(128))
+    hp_band = sum(bin(frame[7 * 128 + x]).count("1") for x in range(11, 20))
+    ammo_band = sum(bin(frame[7 * 128 + x]).count("1") for x in range(48, 57))
+    if hud < 20 or hud > 400:
+        raise AssertionError(f"HUD strip has {hud} lit pixels, expected 20..400")
+    if hp_band == 0 or ammo_band == 0:
+        raise AssertionError(f"HUD digits missing (hp={hp_band}, ammo={ammo_band})")
+    return {"lit": lit, "top": top, "bottom": bottom, "wall_columns": walls, "hud": hud}
 
 
 def main():
@@ -171,7 +178,7 @@ def main():
     Path(str(args.pbm) + ".sha256").write_text(f"{digest}  {args.pbm.name}\n")
     print(f"state={state} tick={tick} lit={stats['lit']} top={stats['top']} "
           f"bottom={stats['bottom']} wall_columns={stats['wall_columns']} "
-          f"sha256={digest}")
+          f"hud={stats['hud']} sha256={digest}")
 
 
 if __name__ == "__main__":

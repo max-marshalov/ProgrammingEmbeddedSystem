@@ -22,14 +22,30 @@ static doom_blocked: u32 = 0;
 static doom_player_hp: u32 = 100;
 static doom_zombie_hp: u32 = 20;
 static doom_zombie_dead: u32 = 0;
+static doom_zombie_b_hp: u32 = 20;
+static doom_zombie_b_dead: u32 = 0;
 static doom_ammo: u32 = 50;
+static doom_shells: u32 = 0;
 static doom_next_shot: u32 = 20;
 static doom_ang: u16 = 16384;
 static doom_btn_prev: u32 = 0;
 static doom_use_requests: u32 = 0;
 static doom_weapon: u32 = 0;
+static doom_pending: u32 = 0;
+static doom_switch: u32 = 0;
 static doom_owned: u32 = 1;
 static doom_next_player_shot: u32 = 0;
+static doom_shots: u32 = 0;
+static doom_muzzle: u32 = 0;
+static doom_flash_seen: u32 = 0;
+static doom_pickups_taken: u32 = 0;
+
+// Pickup kinds: 0 medkit, 1 clip, 2 shotgun, 3 chaingun.
+const NPICK: u32 = 4;
+static pick_x: i32[4] = [1056, 1056, 1056, 1056];
+static pick_y: i32[4] = [-3550, -3480, -3410, -3340];
+static pick_kind: u32[4] = [1, 2, 3, 0];
+static pick_taken: u32[4] = [0, 0, 0, 0];
 
 // Shared with demo_input: hardware scan and replay both return this bitmask.
 const BTN_FWD: u32 = 1;
@@ -178,15 +194,33 @@ fn visible(ax: i32, ay: i32, bx: i32, by: i32) -> bool {
     return true;
 }
 
-fn fire() {
-    if doom_ammo == 0 { return; }
-    if doom_tick < doom_next_player_shot { return; }
-    doom_next_player_shot = doom_tick + 12;
-    doom_ammo = doom_ammo - 1;
-    if !visible(doom_px, doom_py, ZAX, ZAY) { return; }
-    let dx: i32 = ZAX - doom_px;
-    let dy: i32 = ZAY - doom_py;
-    let ai: u32 = (doom_ang >> 6) as u32 & 1023;
+fn damage_a(d: u32) {
+    if doom_zombie_dead != 0 { return; }
+    if doom_zombie_hp > d {
+        doom_zombie_hp = doom_zombie_hp - d;
+    } else {
+        doom_zombie_hp = 0;
+        doom_zombie_dead = 1;
+    }
+}
+
+fn damage_b(d: u32) {
+    if doom_zombie_b_dead != 0 { return; }
+    if doom_zombie_b_hp > d {
+        doom_zombie_b_hp = doom_zombie_b_hp - d;
+    } else {
+        doom_zombie_b_hp = 0;
+        doom_zombie_b_dead = 1;
+    }
+}
+
+// One hitscan pellet from the current angle, rotated by a BAM offset.
+fn fire_at(zx: i32, zy: i32, dmg: u32, off: i32, which: u32) {
+    if !visible(doom_px, doom_py, zx, zy) { return; }
+    let dx: i32 = zx - doom_px;
+    let dy: i32 = zy - doom_py;
+    let ang: u16 = ((doom_ang as u32 + off as u32) & 65535) as u16;
+    let ai: u32 = (ang >> 6) as u32 & 1023;
     let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
     let s: i32 = e1m1.SIN[ai] as i32;
     let fwd: i32 = (dx * c + dy * s) / 16384;
@@ -194,24 +228,98 @@ fn fire() {
     if fwd <= NEAR { return; }
     // Doom auto-aims at a target near the crosshair; hit radius is 16 units.
     if lat < -16 || lat > 16 { return; }
-    if doom_zombie_hp > 10 {
-        doom_zombie_hp = doom_zombie_hp - 10;
+    if which == 0 { damage_a(dmg); } else { damage_b(dmg); }
+}
+
+// Per-weapon ammo, cadence, pellet count and spread. The pistol keeps the
+// M4 damage of 10; the shotgun fires three 5-damage pellets, the chaingun
+// fires every four ticks with alternating spread.
+fn fire() {
+    if doom_switch > 0 { return; }
+    if doom_tick < doom_next_player_shot { return; }
+    if doom_weapon == 0 {
+        if doom_ammo == 0 { return; }
+        doom_ammo = doom_ammo - 1;
+        doom_next_player_shot = doom_tick + 12;
+        doom_shots = doom_shots + 1;
+        doom_muzzle = 3;
+        doom_flash_seen = 1;
+        fire_at(ZAX, ZAY, 10, 0, 0);
+        fire_at(ZBX, ZBY, 10, 0, 1);
+    } else if doom_weapon == 1 {
+        if doom_shells == 0 { return; }
+        doom_shells = doom_shells - 1;
+        doom_next_player_shot = doom_tick + 24;
+        doom_shots = doom_shots + 1;
+        doom_muzzle = 3;
+        doom_flash_seen = 1;
+        fire_at(ZAX, ZAY, 5, -256, 0);
+        fire_at(ZBX, ZBY, 5, -256, 1);
+        fire_at(ZAX, ZAY, 5, 0, 0);
+        fire_at(ZBX, ZBY, 5, 0, 1);
+        fire_at(ZAX, ZAY, 5, 256, 0);
+        fire_at(ZBX, ZBY, 5, 256, 1);
     } else {
-        doom_zombie_hp = 0;
-        doom_zombie_dead = 1;
+        if doom_ammo == 0 { return; }
+        doom_ammo = doom_ammo - 1;
+        doom_next_player_shot = doom_tick + 4;
+        doom_shots = doom_shots + 1;
+        doom_muzzle = 3;
+        doom_flash_seen = 1;
+        let off: i32 = 64;
+        if (doom_shots & 1) == 0 { off = -64; }
+        fire_at(ZAX, ZAY, 8, off, 0);
+        fire_at(ZBX, ZBY, 8, off, 1);
     }
 }
 
 // Zombieman B fires on sight; 15 is Doom's maximum posattack roll.
 fn shooter_tick() {
     if doom_player_hp == 0 { return; }
+    if doom_zombie_b_dead != 0 { return; }
     if doom_tick < doom_next_shot { return; }
     doom_next_shot = doom_next_shot + 20;
     if !visible(doom_px, doom_py, ZBX, ZBY) { return; }
-    if doom_player_hp > 15 {
-        doom_player_hp = doom_player_hp - 15;
+    if doom_player_hp > 10 {
+        doom_player_hp = doom_player_hp - 10;
     } else {
         doom_player_hp = 0;
+    }
+}
+
+fn take_pickup(i: u32) {
+    pick_taken[i] = 1;
+    doom_pickups_taken = doom_pickups_taken + 1;
+    let kind: u32 = pick_kind[i];
+    if kind == 0 {
+        if doom_player_hp <= 75 {
+            doom_player_hp = doom_player_hp + 25;
+        } else {
+            doom_player_hp = 100;
+        }
+    } else if kind == 1 {
+        doom_ammo = doom_ammo + 20;
+        if doom_ammo > 200 { doom_ammo = 200; }
+    } else if kind == 2 {
+        doom_owned = doom_owned | 2;
+        doom_shells = doom_shells + 8;
+        if doom_shells > 50 { doom_shells = 50; }
+    } else {
+        doom_owned = doom_owned | 4;
+        doom_ammo = doom_ammo + 40;
+        if doom_ammo > 200 { doom_ammo = 200; }
+    }
+}
+
+fn pickups_tick() {
+    let i: u32 = 0;
+    while i < NPICK {
+        if pick_taken[i] == 0 {
+            let dx: i32 = doom_px - pick_x[i];
+            let dy: i32 = doom_py - pick_y[i];
+            if dx * dx + dy * dy < 256 { take_pickup(i); }
+        }
+        i = i + 1;
     }
 }
 
@@ -231,14 +339,17 @@ fn controller_tick(b: u32) {
     if (pressed & BTN_USE) != 0 {
         doom_use_requests = doom_use_requests + 1;
     }
-    if (pressed & BTN_W1) != 0 && (doom_owned & 1) != 0 {
-        doom_weapon = 0;
+    if (pressed & BTN_W1) != 0 && (doom_owned & 1) != 0 && doom_weapon != 0 {
+        doom_pending = 0;
+        doom_switch = 7;
     }
-    if (pressed & BTN_W2) != 0 && (doom_owned & 2) != 0 {
-        doom_weapon = 1;
+    if (pressed & BTN_W2) != 0 && (doom_owned & 2) != 0 && doom_weapon != 1 {
+        doom_pending = 1;
+        doom_switch = 7;
     }
-    if (pressed & BTN_W3) != 0 && (doom_owned & 4) != 0 {
-        doom_weapon = 2;
+    if (pressed & BTN_W3) != 0 && (doom_owned & 4) != 0 && doom_weapon != 2 {
+        doom_pending = 2;
+        doom_switch = 7;
     }
 
     if (b & BTN_LEFT) != 0 {
@@ -265,6 +376,10 @@ fn controller_tick(b: u32) {
     if (b & BTN_STRAFE_R) != 0 { try_move(doom_px - sx, doom_py + sy); }
 
     if (b & BTN_FIRE) != 0 { fire(); }
+    if doom_switch > 0 {
+        doom_switch = doom_switch - 1;
+        if doom_switch == 0 { doom_weapon = doom_pending; }
+    }
     doom_btn_prev = b;
 }
 
@@ -299,14 +414,114 @@ fn draw_zombie(px: i32, py: i32, ang: u16, zx: i32, zy: i32) {
     }
 }
 
+fn draw_pickup(px: i32, py: i32, ang: u16, ix: i32, iy: i32) {
+    let dx: i32 = ix - px;
+    let dy: i32 = iy - py;
+    let ai: u32 = (ang >> 6) as u32 & 1023;
+    let c: i32 = e1m1.SIN[((ai + 256) & 1023) as u32] as i32;
+    let s: i32 = e1m1.SIN[ai] as i32;
+    let fwd: i32 = (dx * c + dy * s) / 16384;
+    let lat: i32 = (-dx * s + dy * c) / 16384;
+    if fwd < NEAR { return; }
+    let sx: i32 = 64 + (lat * FOCAL) / fwd;
+    let sy: i32 = 32 + (EYE * FOCAL) / fwd - 4;
+    if sx < 1 || sx >= SCREEN_W - 1 || sy < 1 || sy >= SCREEN_H - 1 { return; }
+    if doom_zbuf[sx as u32] <= fwd { return; }
+    let x: i32 = sx - 1;
+    while x <= sx + 1 {
+        let y: i32 = sy - 1;
+        while y <= sy + 1 { clear_px(x, y); y = y + 1; }
+        x = x + 1;
+    }
+}
+
 fn draw_gun() {
     let x: i32 = 58;
-    let y: i32 = 50;
-    while y < SCREEN_H {
+    let y: i32 = 40;
+    while y < 53 {
         x = 58;
         while x < 70 { clear_px(x, y); x = x + 1; }
         y = y + 1;
     }
+    if doom_muzzle > 0 {
+        let mx: i32 = 62;
+        let my: i32 = 41;
+        while my < 44 {
+            mx = 62;
+            while mx < 65 { put(mx, my); mx = mx + 1; }
+            my = my + 1;
+        }
+    }
+}
+
+// ---- HUD: 3x5 glyphs in the bottom 8 rows; 1 = lit pixel. ----
+
+fn pack3(a: u32, b: u32, c: u32, d: u32, e: u32) -> u32 {
+    return (a << 12) | (b << 9) | (c << 6) | (d << 3) | e;
+}
+
+fn put_glyph(bits: u32, left: i32, top: i32) {
+    let row: i32 = 0;
+    while row < 5 {
+        let col: i32 = 0;
+        while col < 3 {
+            if (bits & (1u32 << ((row * 3 + (2 - col)) as u32))) != 0 {
+                put(left + col, top + row);
+            }
+            col = col + 1;
+        }
+        row = row + 1;
+    }
+}
+
+fn digit_bits(d: u32) -> u32 {
+    if d == 0 { return 0x7B6F; }
+    if d == 1 { return 0x74B2; }
+    if d == 2 { return 0x79CF; }
+    if d == 3 { return 0x73CF; }
+    if d == 4 { return 0x13ED; }
+    if d == 5 { return 0x73E7; }
+    if d == 6 { return 0x7BE7; }
+    if d == 7 { return 0x124F; }
+    if d == 8 { return 0x7BEF; }
+    return 0x73EF;
+}
+
+// Exactly three digits, leading zeros, as Doom's status bar.
+fn number3(value: u32, left: i32, top: i32) {
+    let v: u32 = value;
+    let d: u32 = 0;
+    while v >= 100 { v = v - 100; d = d + 1; }
+    put_glyph(digit_bits(d), left, top);
+    d = 0;
+    while v >= 10 { v = v - 10; d = d + 1; }
+    put_glyph(digit_bits(d), left + 4, top);
+    put_glyph(digit_bits(v), left + 8, top);
+}
+
+// Health, current-weapon ammo and weapon slot; redrawn after the gun so the
+// status strip never flickers or hides the view.
+fn draw_hud() {
+    let y: i32 = 56;
+    while y < 64 {
+        let x: i32 = 0;
+        while x < SCREEN_W { doom_frame[((y >> 3) * SCREEN_W + x) as u32] = 0; x = x + 1; }
+        y = y + 1;
+    }
+    put_glyph(pack3(5, 5, 7, 5, 5), 2, 57);   // H
+    put_glyph(pack3(6, 5, 6, 4, 4), 6, 57);   // P
+    number3(doom_player_hp, 11, 57);
+
+    if doom_weapon == 1 {
+        put_glyph(pack3(3, 4, 2, 1, 6), 44, 57);  // S
+        number3(doom_shells, 48, 57);
+    } else {
+        put_glyph(pack3(6, 5, 6, 5, 6), 44, 57);  // B
+        number3(doom_ammo, 48, 57);
+    }
+
+    put_glyph(pack3(5, 5, 7, 7, 5), 100, 57);     // W
+    put_glyph(digit_bits(doom_weapon + 1), 104, 57);
 }
 
 fn render(px: i32, py: i32, ang: u16) {
@@ -399,9 +614,17 @@ fn render(px: i32, py: i32, ang: u16) {
         i = i + 1;
     }
 
+    let pi: u32 = 0;
+    while pi < NPICK {
+        if pick_taken[pi] == 0 {
+            draw_pickup(px, py, ang, pick_x[pi], pick_y[pi]);
+        }
+        pi = pi + 1;
+    }
     if doom_zombie_dead == 0 { draw_zombie(px, py, ang, ZAX, ZAY); }
-    draw_zombie(px, py, ang, ZBX, ZBY);
+    if doom_zombie_b_dead == 0 { draw_zombie(px, py, ang, ZBX, ZBY); }
     draw_gun();
+    draw_hud();
 }
 
 fn main() {
@@ -420,7 +643,9 @@ fn main() {
             doom_btn_prev = b;
         }
         shooter_tick();
+        pickups_tick();
         render(doom_px, doom_py, doom_ang);
+        if doom_muzzle > 0 { doom_muzzle = doom_muzzle - 1; }
         doom_tick = doom_tick + 1;
     }
     if doom_tick == demo_input.TICKS && doom_blocked == 1 && doom_use_requests > 0 {
