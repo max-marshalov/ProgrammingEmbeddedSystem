@@ -184,6 +184,14 @@ private class Emitter(private val checked: CheckedProgram) {
     }
 
     private fun emitIf(statement: Statement.If) {
+        // A constant condition selects one branch at compile time; this keeps
+        // build-time switches (for example DEMO_INPUT) out of the IR entirely.
+        val known = checked.constants[statement.condition] as? BoolValue
+        if (known != null) {
+            if (known.value) emitBlock(statement.thenBranch)
+            else statement.elseBranch?.let(::emitStatement)
+            return
+        }
         val condition = condition(expression(statement.condition)!!)
         val thenLabel = freshLabel("if_then")
         val elseLabel = freshLabel("if_else")

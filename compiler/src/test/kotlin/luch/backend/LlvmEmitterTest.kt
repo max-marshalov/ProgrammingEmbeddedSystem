@@ -113,6 +113,18 @@ class LlvmEmitterTest {
         assertTrue(ir.contains("br i1"))
     }
 
+    @Test fun `constant conditions select one branch at compile time`() {
+        val ir = ir("""
+            const FLAG: bool = false;
+            fn f() -> i32 {
+                if FLAG { return 1; } else { return 2; }
+            }
+        """)
+        assertTrue(ir.contains("ret i32 2"))
+        assertTrue(!ir.contains("ret i32 1"))
+        assertTrue(!ir.contains("br i1"))
+    }
+
     @Test fun `constant operations are folded using language overflow rules`() {
         val ir = ir("fn f() -> u8 { return 255u8 + 1u8; }")
         assertTrue(ir.contains("ret i8 0"))
