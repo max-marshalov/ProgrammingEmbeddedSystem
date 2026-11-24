@@ -1,0 +1,26 @@
+{
+  "title": "Doom port on 256 KB MCU",
+  "slug": "doom-port-on-256-kb-mcu",
+  "created": "2026-11-24T00:01:06Z",
+  "updated": "2026-11-24T00:16:39Z",
+  "tags": [
+    "32x",
+    "arm",
+    "constraints",
+    "dithering",
+    "doom",
+    "doomgeneric",
+    "embedded",
+    "gba",
+    "license",
+    "luch",
+    "oled",
+    "rp2040",
+    "sdram",
+    "stm32",
+    "text-mode",
+    "wad"
+  ],
+  "source_count": 11,
+  "finding_count": 11
+}
