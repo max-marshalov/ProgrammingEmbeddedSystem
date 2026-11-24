@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""Render the demo run as an animated GIF.
+"""Render the demo run as an animated GIF, reproducibly.
 
-Runs a QEMU build that copies each 4th rendered frame into a static capture
-buffer (see the /tmp visualization patch), dumps the buffer via QMP `memsave`
-and assembles a GIF. The last captured frame (tick 300) must be byte-identical
-to the committed canonical artifact, so the animation shows exactly the
-accepted demo.
+Copies compiler/examples/doom to a temp dir, injects a capture patch (a static
+buffer that stores every 4th rendered frame), builds the QEMU image, runs the
+demo to completion, dumps the buffer via QMP `memsave` and assembles a GIF.
+The last captured frame (tick 300) must be byte-identical to the committed
+canonical artifact, so the animation shows exactly the accepted demo. The
+patched sources and the GIF live outside git (temp dir and compiler/target/).
 
 Usage:
-  python3 demo_video.py --qemu /usr/bin/qemu-system-arm \
-      --bin target/doom/vis-qemu.bin --elf target/doom/vis-qemu.elf
+  python3 demo_video.py --qemu /usr/bin/qemu-system-arm
 """
 
 import argparse
 import hashlib
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,10 +27,49 @@ import qemu_probe as qp  # noqa: E402
 
 from PIL import Image  # noqa: E402
 
-
 FRAME_BYTES = 1024
 FRAME_COUNT = 75
 CAPTURE_SIZE = FRAME_BYTES * FRAME_COUNT
+
+# The capture patch applied to the temp copy of main.luch. Anchors must match
+# exactly once; if main.luch drifts, the script fails instead of silently
+# producing a broken animation.
+PATCHES = [
+    ("static doom_frame: u8[1024] = [0; 1024];",
+     "static CAPTURE: u8[76800] = [0; 76800];  // vis: 75 frames x 1024 B"),
+    ("    let last: u32 = 0;",
+     "    let cap_next: u32 = 4;"),
+    ("        render(doom_px, doom_py, doom_ang);",
+     """        if doom_tick == cap_next {
+            let slot: u32 = cap_next / 4 - 1;
+            let base: u32 = slot * 1024;
+            let ci: u32 = 0;
+            while ci < 1024 {
+                CAPTURE[base + ci] = doom_frame[ci];
+                ci = ci + 1;
+            }
+            cap_next = cap_next + 4;
+        }"""),
+]
+
+
+def build_capture_image(jar: Path, llvm_bin: Path, out_bin: Path) -> Path:
+    """Patch a temp copy of the demo and build the QEMU capture image."""
+    source = Path(__file__).resolve().parents[1]
+    work = Path(tempfile.mkdtemp(prefix="doom-vis-"))
+    shutil.copytree(source, work / "doom")
+    main = work / "doom" / "main.luch"
+    text = main.read_text()
+    for anchor, insertion in PATCHES:
+        if text.count(anchor) != 1:
+            raise RuntimeError(f"capture patch anchor not unique: {anchor!r}")
+        text = text.replace(anchor, anchor + "\n" + insertion)
+    main.write_text(text)
+    out_bin.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["java", "-Xmx2g", "-jar", str(jar), str(main),
+                   "--profile", "qemu", "--llvm-bin", str(llvm_bin),
+                   "-o", str(out_bin)], check=True)
+    return out_bin.with_suffix(".elf")
 
 
 def launch_and_dump(qemu: Path, binary: Path, elf: Path, capture_addr: int, dump: Path):
@@ -127,17 +168,20 @@ def frame_to_image(frame: bytes) -> Image.Image:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--qemu", type=Path, required=True)
-    parser.add_argument("--bin", type=Path, required=True)
-    parser.add_argument("--elf", type=Path, required=True)
+    parser.add_argument("--jar", type=Path,
+                        default=Path(__file__).resolve().parents[3] / "target" / "compiler-0.1.0-SNAPSHOT.jar")
+    parser.add_argument("--llvm-bin", type=Path, default=Path("/usr/bin"))
     parser.add_argument("--out-dir", type=Path,
                         default=Path(__file__).resolve().parents[3] / "target" / "doom" / "anim")
     parser.add_argument("--scale", type=int, default=4)
     parser.add_argument("--duration-ms", type=int, default=28)
     args = parser.parse_args()
 
-    capture_addr = qp.elf_symbol(args.elf, "luch.static.CAPTURE")
+    binary = args.out_dir / "vis-qemu.bin"
+    elf = build_capture_image(args.jar, args.llvm_bin, binary)
+    capture_addr = qp.elf_symbol(elf, "luch.static.CAPTURE")
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    data = launch_and_dump(args.qemu, args.bin, args.elf, capture_addr,
+    data = launch_and_dump(args.qemu, binary, elf, capture_addr,
                            args.out_dir / "capture.bin")
 
     frames = [data[i * FRAME_BYTES:(i + 1) * FRAME_BYTES] for i in range(FRAME_COUNT)]
