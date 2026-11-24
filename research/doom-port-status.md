@@ -10,7 +10,7 @@
 | Веха | Состояние |
 |---|---|
 | M0: контракт платформы, формат кадра, E1M1, WAD-план, бюджет, матрица референсов | **принят**, gate-reviewer PASS (2026-11-24) |
-| M1: QEMU boot → `main` → выход, образ ≤128 KiB | работы выполнены 2026-11-24, ожидает gate-reviewer |
+| M1: QEMU boot → `main` → выход, образ ≤128 KiB | **принят**, gate-reviewer PASS (2026-11-24) |
 | M2: рендер E1M1 в 128x64 1-bit, PBM/PNG + hash | не начата |
 | M3: ввод, движение, коллизии, demo-ticks | не начата |
 | M4: пистолет, зомби, урон → смерть, demo-assertion | не начата |
@@ -256,7 +256,7 @@ M1–M2, скрипта пока нет; `qemu_probe.py` уже существу
 | `examples/tetris` | qemu | 392 | 7884 | 52 | 1276 | — | FRAME 1024 B в `.bss` |
 | `examples/tetris` | flash | 428 | 7884 | 52 | 1276 | 8372 B | сумма секций 8364 B + 8 B padding |
 | probe `static S[6000]` | qemu | — | 332 | 36000 | 16 | 36736 B | 6000×6 B, сборка 1.4 s |
-| `examples/doom/main.luch` (M1) | qemu | 392 | 316 | 0 | 1040 | 708 B | FRAME 1024 B + 16 B counters; SRAM 1760 B, стек 129 312 B |
+| `examples/doom/main.luch` (M1) | qemu | 392 | 316 | 0 | 1040 | 708 B | `.bss` = кадр 1024 + `doom_tick` 4 + 12 B runtime; `doom_demo_status` не записан и удалён DCE, появится в M4; SRAM 1760 B, стек 129 312 B |
 
 Вывод для планирования: реалистичная игровая база — tetris (~8 KiB кода),
 значит бюджет движка при 128 KiB SRAM ≈ 100+ KiB с запасом; 30 KiB
@@ -381,7 +381,7 @@ gate-reviewer; PASS предыдущей вехи записан в этом ф�
 - [x] `qemu_probe --state 2` проходит; ошибок 20/21 нет.
 - [x] Гейт 3.4: `_ebss - 0x20000000 + 2048 ≤ 131072`; `__image_end - 0x20000000 ≤ 131072`.
 - [x] В коде есть точка входа и выход в runtime, нет заглушек «TODO/panic».
-- [ ] gate-reviewer PASS.
+- [x] gate-reviewer PASS.
 
 ### M2 — рендер E1M1
 
@@ -462,6 +462,23 @@ handoff, этот статус и чеклист; проверяет ветку,
 F427 — это M6.
 
 Вердикт M0: **PASS**, гейт принят.
+
+Прогоны M1 (2026-11-24):
+
+1. `M1Gate` — пустой ответ модели, вердикта нет (сбой провайдера).
+2. `M1GateRetry2` — ошибка провайдера `502 cannot resolve tunnel destination`;
+   вердикта нет.
+3. `M1GateRetry3` (2m57s) — **PASS**. Ревьюер сам прогнал `clean verify`
+   (271 test, 0 failures/errors/skips, BUILD SUCCESS 33 s), собрал
+   `examples/doom/main.luch`, получил `QEMU state=2`, бюджет
+   image 708 B / SRAM 1760 B / стек 129 312 B, проверил реальный
+   Reset_Handler → `luch_main` → state 2, отсутствие TODO/panic/stub,
+   нулевые ссылки на 0x400xxxxx/0x1000xxxx и периферийные строки,
+   `docs/` без изменений, `git branch -r --contains HEAD` пуст.
+   `FAILURES: none`. Замечание ревьюера (не гейт): `doom_demo_status`
+   в M1 не записывается и удаляется DCE; таблица 4.3 и журнал исправлены.
+
+Вердикт M1: **PASS**, гейт принят.
 
 
 ## 9. Полномочия, остановки, блокеры
