@@ -1120,3 +1120,9 @@ VAL=0, CTRL=7 (`movw/movt` 0xE000E014/018/010), слот 15 = реальный
 слот 15 занят, но таймер не включён; размеры 31 968/33 688/97 384,
 32 016/15 816/180 792, hw 32 288/14 620/181 988, CCM 0; диф `c024fc6540..HEAD`
 не трогает `compiler/src`; `docs/` пуст, push нет.
+
+Gate T3 (`T3Gate`, muse-spark, HEAD `99908c43c7`): **PASS**, `FAILURES: none`.
+§14 и run record сверены с кодом и числами; диф `c024fc6540..99908c43c7` —
+8 файлов, `compiler/src` не тронут; `docs/` пуст; WAD-байт в диффе нет;
+маркеров TODO/stub нет; `timing_check` → `QEMU state=2`; PR #15 не содержит
+timing-коммитов (`feature/doom-port..HEAD` = 3 коммита), push нет.
