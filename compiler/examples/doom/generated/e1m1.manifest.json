@@ -12,10 +12,22 @@
     "THINGS_TOTAL": 138,
     "VERTEXES": 467
   },
+  "emitted_bytes": {
+    "LINEDEFS": 14,
+    "NODES": 28,
+    "SECTORS": 10,
+    "SEGS": 12,
+    "SIDEDEFS": 2,
+    "SSECTORS": 4,
+    "THINGS": 10,
+    "VERTEXES": 4
+  },
   "map": "E1M1",
   "output": "compiler/examples/doom/generated/e1m1.luch",
-  "output_sha256": "4a50ae63a4926ee7b5e6318fa31eb3bd7ecf15f78a965124bf242b5cde090970",
-  "record_bytes": {
+  "output_sha256": "6d9e0b91f446b80635d4f874abbd06449873f87726d2cdbf07231dc79ec1e523",
+  "tool": "wad_subset.py",
+  "version": 1,
+  "wad_record_bytes": {
     "LINEDEFS": 14,
     "NODES": 28,
     "SECTORS": 26,
@@ -25,7 +37,5 @@
     "THINGS": 10,
     "VERTEXES": 4
   },
-  "tool": "wad_subset.py",
-  "version": 1,
   "wad_sha256": "1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771"
 }

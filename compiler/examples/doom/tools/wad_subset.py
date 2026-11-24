@@ -96,7 +96,7 @@ def main():
     vertexes = records(data, found, "VERTEXES", "<hh")
     segs = records(data, found, "SEGS", "<HHHHHh")
     ssectors = records(data, found, "SSECTORS", "<HH")
-    nodes = records(data, found, "NODES", "<hhhhhhhhHH")
+    nodes = records(data, found, "NODES", "<hhhhhhhhHHhhhh")
     sectors = records(data, found, "SECTORS", "<hh8s8sHHH")
 
     kept = [t for t in things if t[3] in (1, 3004)]
@@ -118,7 +118,8 @@ def main():
                "side: u16, offset: i16 }\n")
     out.append("pub struct Subsector { numsegs: u16, firstseg: u16 }\n")
     out.append("pub struct Node { rx1: i16, ry1: i16, rx2: i16, ry2: i16, "
-               "lx1: i16, ly1: i16, lx2: i16, ly2: i16, right: u16, left: u16 }\n")
+               "lx1: i16, ly1: i16, lx2: i16, ly2: i16, right: u16, left: u16, "
+               "px: i16, py: i16, pdx: i16, pdy: i16 }\n")
     out.append("pub struct Thing { x: i16, y: i16, angle: u16, kind: u16, "
                "flags: u16 }\n\n")
 
@@ -159,7 +160,7 @@ def main():
     out.append("pub static NODES: Node[%d] = [\n" % len(nodes))
     out.append(",\n".join(
         "  Node{rx1: %d, ry1: %d, rx2: %d, ry2: %d, lx1: %d, ly1: %d, "
-        "lx2: %d, ly2: %d, right: %d, left: %d}" % n for n in nodes))
+        "lx2: %d, ly2: %d, right: %d, left: %d, px: %d, py: %d, pdx: %d, pdy: %d}" % n for n in nodes))
     out.append("\n];\n\n")
 
     out.append("pub static THINGS: Thing[%d] = [\n" % len(kept))
@@ -196,7 +197,10 @@ def main():
         "wad_sha256": digest,
         "map": args.map,
         "counts": counts,
-        "record_bytes": RECORD_SIZE,
+        "wad_record_bytes": RECORD_SIZE,
+        "emitted_bytes": {"VERTEXES": 4, "LINEDEFS": 14, "SIDEDEFS": 2,
+                          "SECTORS": 10, "SEGS": 12, "SSECTORS": 4,
+                          "NODES": 28, "THINGS": 10},
         "output": args.out,
         "output_sha256": out_digest,
     }
