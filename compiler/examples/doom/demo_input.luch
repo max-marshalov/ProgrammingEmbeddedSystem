@@ -8,10 +8,10 @@ pub const TICKS: u32 = 240;
 
 // Strafe left/right in the enclosed start room, walk north, turn both ways,
 // walk back, run into the corridor wall, then keep turning while blocked.
-// Use is held for four ticks and weapon 2 is requested although only the
-// pistol is owned.
+// Weapon 2 is requested on an idle tick although only the pistol is owned,
+// and use is held for four ticks.
 static SCRIPT: u32[240] = [
-    16, 16, 16, 16, 32, 32, 32, 32, 0, 0, 0, 0,
+    16, 16, 16, 16, 32, 32, 32, 32, 1024, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
