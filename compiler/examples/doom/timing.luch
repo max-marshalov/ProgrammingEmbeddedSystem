@@ -1,0 +1,46 @@
+import stdlib;
+
+// Fixed-rate clock: one game tick every TICK_MS milliseconds (35.7 Hz,
+// 2% faster than Doom's 35 Hz). The QEMU demo bypasses this with
+// DEMO_INPUT = true and advances exactly one tick per rendered frame.
+pub const CPU_HZ: u32 = 16000000;
+pub const TICK_MS: u32 = 28;
+pub const MAX_CATCH_UP: u32 = 4;
+
+static MS: atomic_u32 = 0;
+
+#[isr(stdlib.Irq::SysTick)]
+fn systick() {
+    @atomic_fetch_add(MS, 1u32);
+}
+
+pub fn init_hardware() {
+    // 1 kHz from the processor clock; the standalone runtime leaves the
+    // core on the 16 MHz HSI, so LOAD is 15999. Recompute if PLL is enabled.
+    @write_volatile_u32(0xE000E014u32, CPU_HZ / 1000u32 - 1u32);
+    @write_volatile_u32(0xE000E018u32, 0u32);
+    @write_volatile_u32(0xE000E010u32, 7u32);
+}
+
+pub fn ms() -> u32 {
+    return @atomic_load(MS);
+}
+
+pub fn behind(now: u32, last: u32) -> u32 {
+    return (now - last) / TICK_MS;
+}
+
+pub fn catch_up(now: u32, last: u32) -> u32 {
+    let due: u32 = behind(now, last);
+    if due > MAX_CATCH_UP {
+        return MAX_CATCH_UP;
+    }
+    return due;
+}
+
+pub fn next_last(now: u32, last: u32, ticks: u32) -> u32 {
+    if behind(now, last) > MAX_CATCH_UP {
+        return now;
+    }
+    return last + ticks * TICK_MS;
+}

@@ -1,5 +1,6 @@
 import generated.e1m1;
 import demo_input;
+import timing;
 
 // One BAM unit is 1/65536 turn; SIN index is BAM >> 6 (1024 entries, Q14).
 // Frame: SSD1306 page layout, byte index (y >> 3) * 128 + x, bit y & 7.
@@ -929,7 +930,25 @@ fn draw_intermission() {
     put_glyph(pack3(7, 2, 2, 2, 7), 20, 40);  // I
     put_glyph(pack3(5, 7, 7, 5, 5), 24, 40);  // M
     put_glyph(pack3(7, 4, 6, 4, 7), 28, 40);  // E
-    number3(doom_tick + 1, 36, 40);
+    number3(doom_tick, 36, 40);
+}
+
+fn step_game() {
+    let b: u32 = demo_input.next(doom_tick);
+    if doom_player_hp > 0 {
+        controller_tick(b);
+    } else {
+        doom_btn_prev = b;
+    }
+    shooter_tick();
+    pickups_tick();
+    imp_tick();
+    charger_tick();
+    if doom_door_open != 0 && doom_py > EXIT_Y {
+        doom_exit = 1;
+        doom_intermission = 1;
+    }
+    doom_tick = doom_tick + 1;
 }
 
 fn main() {
@@ -939,26 +958,24 @@ fn main() {
     doom_ang = e1m1.START_ANGLE;
     if !demo_input.DEMO_INPUT {
         demo_input.init_hardware();
+        timing.init_hardware();
     }
+    let last: u32 = 0;
     while doom_tick < demo_input.TICKS {
-        let b: u32 = demo_input.next(doom_tick);
-        if doom_player_hp > 0 {
-            controller_tick(b);
-        } else {
-            doom_btn_prev = b;
+        let n: u32 = 1;
+        if !demo_input.DEMO_INPUT {
+            let now: u32 = timing.ms();
+            n = timing.catch_up(now, last);
+            last = timing.next_last(now, last, n);
         }
-        shooter_tick();
-        pickups_tick();
-        imp_tick();
-        charger_tick();
-        if doom_door_open != 0 && doom_py > EXIT_Y {
-            doom_exit = 1;
-            doom_intermission = 1;
+        let k: u32 = 0;
+        while k < n && doom_tick < demo_input.TICKS {
+            step_game();
+            k = k + 1;
         }
         render(doom_px, doom_py, doom_ang);
         if doom_muzzle > 0 { doom_muzzle = doom_muzzle - 1; }
         if doom_damage_flash > 0 { doom_damage_flash = doom_damage_flash - 1; }
-        doom_tick = doom_tick + 1;
     }
     if doom_tick == demo_input.TICKS && doom_exit == 1 && doom_imp_hits > 0 && doom_charger_dead == 1 {
         doom_demo_status = 2;
