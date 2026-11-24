@@ -1,0 +1,507 @@
+# Doom на Luch: статус порта
+
+Дата: 2026-11-24. Задача: issue #8. Ветка: `feature/doom-port`.
+Владелец handoff: [2026-11-24-doom-port-handoff.md](2026-11-24-doom-port-handoff.md).
+Референсы: [2026-11-24-doom-port-references.md](2026-11-24-doom-port-references.md),
+факты с источниками: `knowledge-base/doom-port-on-256-kb-mcu/findings.md`.
+
+## 1. Где мы
+
+| Веха | Состояние |
+|---|---|
+| M0: контракт платформы, формат кадра, E1M1, WAD-план, бюджет, матрица референсов | в работе, этот документ |
+| M1: QEMU boot → `main` → выход, образ ≤128 KiB | не начата |
+| M2: рендер E1M1 в 128x64 1-bit, PBM/PNG + hash | не начата |
+| M3: ввод, движение, коллизии, demo-ticks | не начата |
+| M4: пистолет, зомби, урон → смерть, demo-assertion | не начата |
+| M5: сборка F427, карта памяти, числовой бюджет | не начата |
+| M6: приёмка на железе | отложена, M1–M5 не блокирует |
+
+Игровой код в M0 не пишется. Формат кадра, WAD-структуры и внутренние интерфейсы,
+зафиксированные здесь, меняются только с явной записью в разделе «Журнал».
+
+## 2. Контракт платформы
+
+### 2.1 QEMU-профиль (`--profile qemu`)
+
+- Машина: `qemu-system-arm -M netduinoplus2` — STM32F405, не F427.
+- Flash: 1 MiB @ `0x08000000` (в QEMU не используется: образ исполняется из RAM).
+- SRAM: 128 KiB @ `0x20000000`–`0x2001FFFF`. Карта — `compiler/runtime/qemu.ld`:
+  `RAM (xrw) : ORIGIN = 0x20000000, LENGTH = 128K`.
+- CCM: 64 KiB @ `0x10000000`–`0x1000FFFF` (модель SoC), отдельная область,
+  линкером не используется.
+- Загрузка: один и тот же `.bin` грузится дважды — по `0x00000000` (начальные
+  SP/PC) и по `0x20000000` (исполнение), через `-device loader,...,force-raw=on`.
+- `__image_start` = начало `.isr_vector` (`0x20000000`), `_estack = 0x20020000`,
+  `__image_end` = конец образа, `_ebss` = конец `.bss`.
+- Инвариант линкера: `ASSERT(_ebss <= _estack - 0x800)` — не менее 2 KiB под стек.
+- Периферия QEMU: RCC читается как 0, `DWT->CYCCNT` не тикает, `GPIOx->IDR`
+  всегда 0, watchdog не смоделирован. I2C/клавиатура/дисплей отсутствуют.
+  `netduinoplus2` — F405, поэтому в QEMU нет гарантий по F427-специфичным
+  регистрам; проверять их можно только сборкой (`flash`), не запуском.
+
+### 2.2 F427 build-профиль (`--profile flash`)
+
+- Цель: STM32F427VIT6, 2 MiB flash, 192 KiB SRAM, 64 KiB CCM.
+- Flash: 2 MiB @ `0x08000000`. Карта — `compiler/runtime/flash.ld`:
+  `FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 2048K`,
+  `RAM (xrw) : ORIGIN = 0x20000000, LENGTH = 192K`, `_estack = 0x20030000`.
+- `.data` хранится в flash (`AT>FLASH`) и копируется startup'ом в RAM;
+  `__image_end = LOADADDR(.data) + SIZEOF(.data)`.
+- Тот же инвариант: `ASSERT(_ebss <= _estack - 0x800)`.
+- CCM: `0x10000000`–`0x1000FFFF`, CPU-only, DMA её не видит. В `flash.ld`
+  области CCM **нет**; секций в CCM нет; бюджет CCM = 0 B. Чтобы положить
+  данные в CCM, нужна новая секция в линкере и способ её выбрать из языка;
+  в M1–M5 это не планируется.
+- Тактирование: startup и runtime PLL не настраивают — после сброса HSI 16 МГц.
+  168 МГц требуют явной настройки PLL (проверено в
+  `specs/2026-10-29-standalone-f427.md`, ADR-0004); это работа M6, не M1–M5.
+- Профиль только собирает: ELF/BIN/map, без запуска и без проверки периферии.
+
+### 2.3 Что считается QEMU runtime, а что — только build
+
+| Утверждение | Чем подтверждается |
+|---|---|
+| Программа грузится, стартует, доходит до `main`, выходит/падает по контракту | QEMU: `luch_program_state` = 1/2/3/4 через QMP |
+| Логика игры, рендер, ввод (scripted), demo-ticks | QEMU + артефакты кадра |
+| Размер образа и запас SRAM | ELF: `llvm-size`, `llvm-nm`, линкерные ASSERT |
+| F427: адреса, flash-образ, карта памяти, лимиты | Только сборка `--profile flash`; запуск на железе — M6 |
+| Периферия F427 (OLED I2C, клавиатура, PLL, DWT) | Не проверяется в M1–M5; источник фактов — `specs/2026-10-29-standalone-f427.md`, статус «не проверено на железе в этой задаче» |
+
+### 2.4 Периферия, которую порт не трогает в M1–M5
+
+QEMU-путь не обращается к MMIO периферии: ни RCC, ни I2C, ни GPIO, ни DWT.
+Задержки — по счётчику тиков, не по `DWT->CYCCNT` (в QEMU он 0 → вечный цикл).
+Ввод в QEMU — скомпилированная таблица (scripted); драйвер клавиатуры
+компилируется, но в QEMU-путь не входит (константа `DEMO_INPUT`).
+Дисплей в QEMU — только RAM-кадр; flush в I2C вызывается лишь на железе (M6).
+
+Проверенные адреса для M6 (из `specs/2026-10-29-standalone-f427.md`):
+OLED SSD1306 128x64 на I2C1, 7-bit `0x3C` (запись `0x78`), reset через
+PCA9538 `0x70` P0 (active low); клавиатура 3x4 через PCA9538 `0x71`
+(строки P0–P3, столбцы P4–P6, active low); UART6 115200; RTC `0x6F`;
+IMU `0x6A`/`0x1C`; полный кадр 1024 B пишется 23 мс @400 кГц, 94 мс @100 кГц.
+
+### 2.5 Формат кадра (фиксируется в M0)
+
+- 1024 B, 8 страниц по 128 столбцов, как в SSD1306 horizontal addressing.
+- Пиксель `(x, y)`, `x ∈ [0,127]`, `y ∈ [0,63]`:
+  `FRAME[(y >> 3) * 128 + x]`, бит `1 << (y & 7)`; бит 0 — верхний пиксель
+  страницы. Это же соглашение уже используется в
+  `compiler/examples/tetris/display.luch`.
+- 1 = светлый пиксель (OLED lit).
+- PBM: binary `P4`, 128x64, 1 = lit; PNG — производный от PBM (только для
+  просмотра). Авторитетен PBM; sha256 считается по PBM.
+- Артефакты: `compiler/examples/doom/artifacts/<scenario>.pbm`,
+  `<scenario>.png`, `<scenario>.pbm.sha256` (`sha256sum`-формат).
+
+## 3. Точные команды
+
+Все команды — из корня репозитория, если не указан `cd`.
+
+### 3.1 Сборка компилятора и полный набор тестов
+
+```bash
+cd compiler
+export LUCH_LLVM_BIN=/usr/bin LUCH_QEMU=/usr/bin/qemu-system-arm
+sh ./mvnw -ntp clean verify
+```
+
+`./mvnw` в этом checkout не исполняемый (mode 644), поэтому `sh ./mvnw`;
+это же указано в `compiler/README.md`. Без `LUCH_LLVM_BIN`/`LUCH_QEMU`
+часть тестов пропускается (70 skipped), поэтому переменные обязательны.
+Ожидаемо: `Tests run: 271, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS.
+
+### 3.2 Сборка demo (M1+)
+
+```bash
+cd compiler
+java -Xmx2g -jar target/compiler-0.1.0-SNAPSHOT.jar \
+  examples/doom/main.luch --profile qemu --llvm-bin /usr/bin \
+  -o target/doom/doom-qemu.bin
+```
+
+Появляются `target/doom/doom-qemu.bin` и `target/doom/doom-qemu.elf`.
+`-Xmx2g` обязателен: большие типизированные таблицы разворачиваются в
+текстовые константы LLVM.
+
+### 3.3 Запуск QEMU
+
+Каноническая проверка (тот же механизм, что в тестах компилятора):
+
+```bash
+cd compiler
+python3 runtime/tests/qemu_probe.py --qemu /usr/bin/qemu-system-arm \
+  --bin target/doom/doom-qemu.bin --elf target/doom/doom-qemu.elf --state 2
+```
+
+Ручной эквивалент:
+
+```bash
+qemu-system-arm -M netduinoplus2 -display none -serial none -monitor none \
+  -qmp unix:/tmp/doom-qmp.sock,server=on,wait=off \
+  -device loader,file=target/doom/doom-qemu.bin,addr=0x00000000,force-raw=on \
+  -device loader,file=target/doom/doom-qemu.bin,addr=0x20000000,force-raw=on
+```
+
+M2+: `demo_check` сам поднимает QEMU, читает символы через QMP, снимает кадр,
+сравнивает hash и печатает PASS/FAIL (CLI зафиксирован в 3.6).
+
+### 3.4 Проверки размера (QEMU)
+
+```bash
+cd compiler
+elf=target/doom/doom-qemu.elf
+llvm-size -A "$elf"
+llvm-nm --print-size --defined-only "$elf" |
+  grep -E ' (__image_start|__image_end|_sdata|_edata|_sbss|_ebss|_estack)$'
+```
+
+Механическая проверка (те же символы, арифметика + assert):
+
+```bash
+python3 - "$elf" 131072 0x20000000 <<'PY'
+import subprocess, sys
+elf, limit, base = sys.argv[1], int(sys.argv[2]), int(sys.argv[3], 0)
+out = subprocess.run(["llvm-nm", "--print-size", "--defined-only", elf],
+                     capture_output=True, text=True, check=True).stdout
+sym = {l.split()[-1]: int(l.split()[0], 16)
+       for l in out.splitlines() if len(l.split()) >= 3}
+image = sym["__image_end"] - sym["__image_start"]
+sram = sym["_ebss"] - base          # image + padding + .bss
+stack = sym["_estack"] - sym["_ebss"]
+print(f"image={image} B sram_high_water={sram} B stack_headroom={stack} B")
+assert image <= limit and sram + 2048 <= limit and stack >= 2048
+PY
+```
+
+### 3.5 Сборка F427 и проверки размера
+
+```bash
+cd compiler
+java -Xmx2g -jar target/compiler-0.1.0-SNAPSHOT.jar \
+  examples/doom/main.luch --profile flash --llvm-bin /usr/bin \
+  -o target/doom/doom-flash.bin
+elf=target/doom/doom-flash.elf
+llvm-size -A "$elf"
+llvm-nm --print-size --defined-only "$elf" |
+  grep -E ' (__image_start|__image_end|_sdata|_edata|_sbss|_ebss|_estack)$'
+python3 - "$elf" 2097152 0x08000000 <<'PY'
+import subprocess, sys
+elf, limit, base = sys.argv[1], int(sys.argv[2]), int(sys.argv[3], 0)
+out = subprocess.run(["llvm-nm", "--print-size", "--defined-only", elf],
+                     capture_output=True, text=True, check=True).stdout
+sym = {l.split()[-1]: int(l.split()[0], 16)
+       for l in out.splitlines() if len(l.split()) >= 3}
+image = sym["__image_end"] - base
+sram = sym["_ebss"] - 0x20000000
+stack = sym["_estack"] - sym["_ebss"]
+print(f"flash_image={image} B sram={sram} B stack_headroom={stack} B")
+assert image <= limit and sram + 2048 <= 196608 and stack >= 2048
+PY
+llvm-readelf -S "$elf" | grep -E '1000[0-9a-f]{4}' && echo "FAIL: CCM section" || echo "CCM: 0 B"
+```
+
+### 3.6 Артефакты кадра (M2+)
+
+```bash
+cd compiler
+python3 examples/doom/tools/demo_check.py --qemu /usr/bin/qemu-system-arm \
+  --bin target/doom/doom-qemu.bin --elf target/doom/doom-qemu.elf \
+  --pbm examples/doom/artifacts/e1m1-static.pbm \
+  --png examples/doom/artifacts/e1m1-static.png \
+  --expect-state 2 --expect-tick 210
+sha256sum examples/doom/artifacts/e1m1-static.pbm \
+  | tee examples/doom/artifacts/e1m1-static.pbm.sha256
+```
+
+Каталоги: исходники `compiler/examples/doom/`, сборка `compiler/target/doom/`,
+артефакты `compiler/examples/doom/artifacts/`. `demo_check.py` — контракт
+M1–M2, скрипта пока нет; `qemu_probe.py` уже существует и проверен.
+
+## 4. Бюджет
+
+### 4.1 Определения
+
+- **Загрузочный образ** = `__image_end - __image_start`. Включает
+  `.isr_vector + .text + .rodata + .data` и выравнивающий padding между
+  секциями. `.rodata` в текущих ELF не появляется (константные пулы LLVM
+  лежат внутри `.text`), но формула её учитывает, если секция возникнет.
+  Сумма `llvm-size` может быть меньше образа на ≤15 B padding'а — это
+  ожидаемо, авторитетен `__image_end - __image_start`.
+- **SRAM high-water** = `_ebss - 0x20000000` (flash) или
+  `_ebss - 0x20000000` (qemu, где образ тоже в RAM). Это `.data + padding +
+  .bss` (flash) либо `образ + .bss` (qemu) — то есть всё, что занято ниже стека.
+- **Стек** = `_estack - _ebss`; линкер гарантирует ≥2 KiB.
+- **Heap** = 0 B: в языке и runtime нет динамического выделения.
+- **CCM** = сумма секций в `0x10000000`–`0x1000FFFF`; сейчас 0 B.
+
+### 4.2 Лимиты и проверка
+
+| Профиль | Flash | SRAM (без стека) | Стек | CCM |
+|---|---|---|---|---|
+| QEMU | не ограничивает (образ в RAM) | `_ebss - 0x20000000` | ≥2048 B, `_estack - _ebss` | 0 / 64 KiB отдельно |
+| QEMU, гейт | образ `__image_end - 0x20000000` ≤ 131072 B | `_ebss - 0x20000000 + 2048 ≤ 131072` — эквивалент ASSERT `_ebss ≤ _estack - 0x800` | ≥2048 B | 0 |
+| F427 | `__image_end - 0x08000000` ≤ 2097152 B | `_ebss - 0x20000000 + 2048 ≤ 196608` | ≥2048 B | < 65536 B |
+
+Гейт выполняется командами 3.4/3.5; в M5 к ним добавляется проверка, что
+в CCM нет ни одной allocatable-секции.
+
+### 4.3 Замеренные базы (2026-11-24, LLVM 23.1.5)
+
+| Программа | Профиль | `.isr_vector` | `.text` | `.data` | `.bss` | Образ | Комментарий |
+|---|---|---|---|---|---|---|---|
+| `examples/main.luch` | qemu | 392 | 352 | 0 | 12 | 744 B | smoke, state=2 |
+| `examples/main.luch` | flash | 428 | 352 | 0 | 12 | 780 B | |
+| `examples/tetris` | qemu | 392 | 7884 | 52 | 1276 | — | FRAME 1024 B в `.bss` |
+| `examples/tetris` | flash | 428 | 7884 | 52 | 1276 | 8372 B | сумма секций 8364 B + 8 B padding |
+| probe `static S[6000]` | qemu | — | 332 | 36000 | 16 | 36736 B | 6000×6 B, сборка 1.4 s |
+
+Вывод для планирования: реалистичная игровая база — tetris (~8 KiB кода),
+значит бюджет движка при 128 KiB SRAM ≈ 100+ KiB с запасом; 30 KiB
+геометрии E1M1 в `.data` компилируются за секунды и попадают в RAM точно.
+Лимит 128 KiB — это фактически лимит SRAM (код исполняется из неё), а не
+лимит «flash» QEMU.
+
+### 4.4 Ресурсный план (уточняется в M1–M2)
+
+- Геометрия E1M1: ~25–35 KiB (`static` типизированные массивы в `.data`).
+- Кадр: 1024 B `.bss`.
+- Таблица синусов: `static i16[1024]` = 2 KiB (заменяет vanilla `finesine`,
+  который занимает 40 KiB).
+- Игрок/мобы/состояния/оружие: единицы KiB; точные цифры — в M4.
+- Стек: 2 KiB линкерного минимума достаточно для текущего стиля кода; после
+  появления рекурсивного BSP-обхода — проверить `_estack - _ebss` и при
+  необходимости увеличить ASSERT.
+
+## 5. WAD subset plan для E1M1
+
+Вход: shareware `DOOM1.WAD` (4 196 020 B; не в репозитории) или любой WAD
+с картой `E1M1`. Полный WAD никогда не грузится в цель и не коммитится.
+
+Инструмент: `compiler/examples/doom/tools/wad_subset.py`, только stdlib.
+
+```bash
+python3 compiler/examples/doom/tools/wad_subset.py \
+  --wad /path/to/DOOM1.WAD --map E1M1 \
+  --out compiler/examples/doom/generated/e1m1.luch \
+  --manifest compiler/examples/doom/generated/e1m1.manifest.json
+```
+
+Шаги:
+
+1. Прочитать 12-байтный заголовок (`IWAD`/`PWAD`, count, dir offset) и
+   directory; найти маркер `E1M1` и следующие за ним lumps.
+2. Разобрать little-endian записи с проверкой границ и кратности размеру
+   записи; неизвестный/битый lump — ошибка с именем и смещением, не пропуск.
+3. Отфильтровать `THINGS`: оставить только type 1 (player start) и 3004
+   (zombieman); остальные выбросить (не ошибка, счётчик в отчёте).
+4. Сгенерировать один `static` массив на тип записи — плоские структуры без
+   указателей, индексы `u16`, углы — `u16` BAM, координаты — `i16` map units:
+
+| WAD lump | Поля, которые сохраняются | Байт/запись |
+|---|---|---|
+| `VERTEXES` | x, y (`i16`) | 4 |
+| `LINEDEFS` | v1, v2, flags, special, tag (`u16`/`i16`), sidenum[2] | 14 |
+| `SIDEDEFS` | только `sector` (`u16`); имена текстур/offsets выброшены | 2 |
+| `SECTORS` | floorheight, ceilingheight, lightlevel, special, tag (`i16`); имена flat'ов выброшены | 10 |
+| `SEGS` | v1, v2, angle, linedef, side, offset | 12 |
+| `SSECTORS` | numsegs, firstseg | 4 |
+| `NODES` | bbox[2], children[2] | 28 |
+| `THINGS` | x, y, angle, type, flags (после фильтра) | 10 |
+
+5. `BLOCKMAP` и `REJECT` не эмитятся: коллизии — линейный перебор linedefs,
+   LOS зомби — пересечение отрезков. `TEXTURE1`, `PNAMES`, `SIDEDEF`-текстуры,
+   `COLORMAP`, спрайты, звуки, `PLAYPAL` — не читаются вообще.
+6. Детерминизм: порядок записей — порядок WAD; никаких множеств/словарей в
+   выводе; повторный запуск на тех же байтах даёт побайтно тот же `.luch`.
+7. Отчёт/манифест: sha256 WAD, имя карты, counts по каждому lump, байты на
+   запись, версия инструмента, sha256 выхода.
+
+Что коммитится: `e1m1.luch` (данные уровня, ~25–35 KiB таблиц) и
+`e1m1.manifest.json`. Сам WAD не коммитится: он не нужен для сборки, а
+манифест фиксирует provenance. Точные counts и размер таблиц печатает
+инструмент и фиксирует M2; до M2 числа в бюджете — оценка по структурам.
+
+Ограничения подмножества (фиксируются): без высот пола в коллизиях (пол
+считается проходимым, высоты — только для отрисовки), без sliding по стене,
+без `BLOCKMAP`-ускорения, без прозрачных midtexture, без неба.
+
+## 6. Матрица референсов
+
+Vanilla-семантика сверяется по Chocolate Doom/PrBoom (`linuxdoom-1.10`),
+код порта пишется заново; совпадение поведения не означает совпадение кода.
+
+| Doom-поведение | Источник | Где проверяется | Что упрощено |
+|---|---|---|---|
+| Загрузка карты, E1M1 | `p_setup.c` `P_SetupLevel`, WAD directory | `wad_subset.py`: counts/sha256/манифест; M2 рендер | только 8 геометрических lumps; без текстур, flat'ов, `BLOCKMAP`, `REJECT` |
+| BSP-обход и отсечение | `r_bsp.c` `R_RenderBSPNode`, `r_segs.c` | M2: кадр из player start | только solid walls; без спрайтового клиппинга, неба, midtexture |
+| Полы/потолки | `r_plane.c` `R_DrawPlanes` | M2: PBM, число lit-пикселей и колонки | плоский цвет по `lightlevel`, без visplane-слияния и текстур |
+| Движение игрока | `p_user.c` `P_MovePlayer`, `P_Thrust` | M3: scripted ticks, позиция | 16.16, без bob/mouse/вертикального прицела |
+| Коллизии со стенами | `p_map.c` `P_TryMove`, `P_CheckPosition` | M3: упор в стену | линейный перебор linedefs, без `BLOCKMAP`, без sliding |
+| FixedMul / FixedDiv | `m_fixed.c` | M3: unit-тест на граничных значениях | 32-bit split-multiply без i64; конкретная форма — M3, язык не расширяется |
+| Пистолет | `p_pspr.c` `A_FirePistol`, `p_map.c` `P_LineAttack` | M4: scripted shot, HP зомби | луч в центр, фиксированный урон 10, без spread/вспышки/перезарядки |
+| Зомби | `p_enemy.c` `A_Look`/`A_Chase`/`A_PosAttack`, `info.c` | M4: HP 20 → dead, ответный выстрел | один моб, 2 состояния AI, LOS отрезком, без звуков/infighting/pain |
+| Урон и смерть | `p_inter.c` `P_DamageMobj`, `p_mobj.c` `P_KillMobj` | M4: player HP → 0, `demo_status=2` | без брони, thrust, gibs, respawn; смерть — заморозка состояния |
+| Tic loop | `d_loop.c` `TryRunTics`, `i_video.c` | M3: ровно 210 ticks на сценарий | только логические тики; в QEMU нет wall-clock пейсинга |
+| Кадр/дисплей | `i_video.c`, SSD1306 datasheet, tetris `display.luch` | PBM/PNG + sha256 + структурные проверки | 1-bit 128x64, без палитры; дизеринг — опция, фиксируется в M2 |
+| HUD, меню, automap, intermission | `st_stuff.c`, `m_menu.c`, `am_map.c` | отсутствуют | вырезаны (non-goals) |
+| Звук, сейвы, PWAD, сеть | non-goals handoff | отсутствуют | вырезаны |
+
+Пиксельное совпадение с PC Doom не заявляется: проверяются структура кадра,
+детерминированный hash и игровые инварианты.
+
+## 7. Gate checklist
+
+Общее для всех вех: ветка `feature/doom-port`; `git status` чист после
+коммита; `docs/` не изменён; push не сделан; `review` только через
+gate-reviewer; PASS предыдущей вехи записан в этом файле.
+
+### M0 — этот документ
+
+- [ ] Все разделы 2–8 заполнены; числа совпадают с `specs/2026-10-29-standalone-f427.md`
+      и `compiler/runtime/*.ld` (RAM 128K/192K, `_estack`, ASSERT 2 KiB, CCM 64 KiB).
+- [ ] Команды 3.1 воспроизводятся: 271 test, 0 failures/errors/skips, BUILD SUCCESS.
+- [ ] QEMU smoke воспроизводится: `qemu_probe --state 2` → PASS.
+- [ ] Бюджет использует реальные символы; формулы 4.1–4.2 сходятся с замерами 4.3.
+- [ ] WAD-план: только E1M1/8 lumps, без полного WAD в цели, без указателей.
+- [ ] Матрица референсов: у каждой строки есть источник, проверка и упрощение.
+- [ ] gate-reviewer: модель `muse-spark-1.3-contributor:max`, tools
+      `read/grep/glob/lsp/bash`, нет `write`/`edit`, формат PASS/FAIL/BLOCKED.
+- [ ] Нет игрового кода (`examples/doom/main.luch` и модулей нет); нет изменений в `docs/`.
+- [ ] Артефакты M0 закоммичены; вердикт gate-reviewer — PASS.
+
+### M1 — QEMU boot / main / exit
+
+- [ ] Сборка 3.2 проходит; `doom-qemu.elf` существует.
+- [ ] `qemu_probe --state 2` проходит; ошибок 20/21 нет.
+- [ ] Гейт 3.4: `_ebss - 0x20000000 + 2048 ≤ 131072`; `__image_end - 0x20000000 ≤ 131072`.
+- [ ] В коде есть точка входа и выход в runtime, нет заглушек «TODO/panic».
+- [ ] gate-reviewer PASS.
+
+### M2 — рендер E1M1
+
+- [ ] `wad_subset.py` строит `e1m1.luch` + манифест; повторный запуск даёт тот же sha256.
+- [ ] `demo_check` снимает кадр: PBM 128x64 P4, PNG рядом, sha256 в `.sha256`.
+- [ ] Структурные инварианты: >2000 lit-пикселей, стены/пол/потолок различаются
+      по колонкам, кадр не пустой и не весь залит.
+- [ ] `--expect-state 2`; гейт 3.4; геометрия не читает WAD в рантайме.
+- [ ] gate-reviewer PASS.
+
+### M3 — ввод, движение, коллизии
+
+- [ ] Scripted-таблица даёт ровно 210 тиков; `luch.static.doom_tick = 210`.
+- [ ] Позиция игрока проходит коридор и упирается в стену; проверка в `demo_check`.
+- [ ] `DEMO_INPUT` не пускает I2C/GPIO/DWT в QEMU-путь (проверка по map/коду).
+- [ ] Кадр изменился относительно M2, hash записан.
+- [ ] gate-reviewer PASS.
+
+### M4 — пистолет, зомби, урон, смерть
+
+- [ ] Scripted-выстрел уменьшает HP зомби до 0; зомби переходит в dead.
+- [ ] Ответный урон уменьшает HP игрока до 0; сценарий завершается
+      `luch.static.doom_demo_status = 2`.
+- [ ] Нет скрытых заглушек в цепочке boot→loop→render→input→damage→death.
+- [ ] Гейт 3.4; размеры записаны в этом файле.
+- [ ] gate-reviewer PASS.
+
+### M5 — F427 build
+
+- [ ] Сборка 3.5 проходит; `doom-flash.elf/.bin/.map` существуют.
+- [ ] Flash-образ ≤2 MiB, SRAM ≤192 KiB (с 2 KiB стека), CCM 0 < 64 KiB.
+- [ ] Карта памяти и цифры записаны в этом файле; QEMU-гейт M4 всё ещё проходит.
+- [ ] Явно записано, что запуск на железе не выполнялся.
+- [ ] gate-reviewer PASS.
+
+### M6 — железо
+
+Отдельная приёмка, не блокирует M1–M5 и не принимается по PASS gate-reviewer
+без физической платы. Все утверждения о железе до неё — «не проверено».
+
+## 8. Проверка gate-reviewer
+
+Файл: `.omp/agents/gate-reviewer.md` (локальный, `.omp/` в `.gitignore`).
+
+| Свойство | Значение |
+|---|---|
+| Агент существует | да, виден в списке агентов task-инструмента |
+| Модель | `opencode-go/muse-spark-1.3-contributor:max` |
+| Инструменты | `read, grep, glob, lsp, bash` |
+| `write`/`edit` | отсутствуют |
+| `spawns` | `[]` — не делегирует |
+| Формат вердикта | `VERDICT: PASS \| FAIL \| BLOCKED`, `GATE: M<N>`, `COMMANDS`, `EVIDENCE`, `FAILURES`, `RESIDUAL RISKS` |
+
+Правила в промпте: не имеет права редактировать, коммитить и пушить; читает
+handoff, этот статус и чеклист; проверяет ветку, diff, коммиты, отсутствие
+изменений в `docs/` и отсутствие push; команды гейта запускает сам; проверяет
+артефакты, бюджет, отсутствие заглушек и PASS предыдущих вех. PASS — только
+если все критерии выполнены, иначе FAIL; BLOCKED — если проверить нельзя.
+
+Результат проверки M0: записывается в этот раздел после прогона
+(см. «Журнал»).
+
+## 9. Полномочия, остановки, блокеры
+
+### Можно решать без пользователя
+
+Внутренние представления (структуры, индексы, порядок таблиц), раскладка
+файлов и инструментов, содержание demo-сценария и его ассертов, выбор
+упрощений из матрицы, форма проверки бюджета, гранулярность коммитов внутри
+вехи, имена символов для QMP.
+
+### Требует остановки и вопроса
+
+- Расширение языка (новая конструкция, изменение семантики) — по правилам
+  handoff, только с отдельным коммитом, review и уведомлением владельца.
+- Изменение scope/acceptance handoff, отказ от элемента «минимально готового
+  порта» (пистолет, зомби, урон→смерть).
+- Новая зависимость (библиотека, инструмент вне toolchain).
+- Необходимость редактировать `docs/` (запрещено) или чужие незакоммиченные
+  файлы.
+- Force-push, push, удаление ветвей, переписывание истории.
+- Утверждения о железе без M6.
+
+### Формат блокера
+
+```
+BLOCKED: <что именно нельзя продолжить>
+Причина: <факт/ошибка/противоречие в источниках>
+Пробовал: <команды и результаты>
+Нужно от пользователя: <решение/доступ/данные>
+Можно продолжать: <что не зависит от блокера>
+```
+
+### Остановки
+
+- Сейчас: после M0.
+- Внутри вехи: при блокере по списку выше; при FAIL гейта, который нельзя
+  исправить в рамках вехи; при отсутствии WAD для M2 (сборка без данных
+  невозможна); при расхождении handoff с фактами платформы.
+- Переход к следующей вехе — только после PASS gate-reviewer и записи PASS
+  в этом файле.
+
+### Границы
+
+- Каждая веха M1–M5 принимается только по PASS от gate-reviewer; FAIL не
+  «проглатывается» и не заменяется самоотчётом.
+- M6 (железо) не блокирует M1–M5 и не может быть причиной PASS/FAIL для них.
+- `docs/` — человеческий источник, не редактируется; замечания — сюда.
+- Push не делается. Проверка отсутствия push:
+  `git branch -r --contains HEAD` пуст.
+
+## 10. Журнал
+
+- 2026-11-24: M0 начат. Прочитаны handoff, references, findings, AGENTS,
+  hardware, standalone-f427, extension-layer, language spec (ключевые
+  разделы), compiler README, runtime README, линкер-скрипты.
+- 2026-11-24: toolchain — OpenJDK 25.0.5.1, Maven 3.9.16 (wrapper),
+  LLVM 23.1.5 (`/usr/bin`), QEMU 11.1.3, Python 3.14.10,
+  kotlin-lsp 271.2085.0-EAP. `sh ./mvnw -ntp clean verify` с
+  `LUCH_LLVM_BIN`/`LUCH_QEMU`: 271 test, 0 failures/errors/skips, BUILD SUCCESS.
+- 2026-11-24: QEMU smoke на `examples/main.luch`: `state=2`, exit 0.
+- 2026-11-24: команды 3.3–3.5 прогнаны дословно на `examples/main.luch`:
+  qemu `image=744 B`, SRAM high-water 756 B, стек 130 316 B;
+  flash `image=780 B`, SRAM 12 B, стек 196 596 B; CCM 0 B; assert'ы проходят.
+- 2026-11-24: проба таблиц — `static S[6000]` (36 000 B) собирается за 1.4 s,
+  `.data` ровно 36 000 B; `const`-массивы компилятор материализует на стеке,
+  поэтому геометрия — только `static`.
