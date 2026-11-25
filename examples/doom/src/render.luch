@@ -230,15 +230,18 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
 
 fn fill_column(x: i32, depth: i32, front: u32) {
     if depth <= 0 { return; }
-    let sec: map.Sector = map.sector(front);
-    let cy: i32 = screen_y(sec.ceiling as i32, depth);
-    let fy: i32 = screen_y(sec.floor as i32, depth);
+    let raw: map.Sector = map.sector(front);
+    let ceil: i32 = map.ceiling_height(front) as i32;
+    let floor: i32 = map.floor_height(front) as i32;
+    let light: u8 = map.sector_light(front);
+    let cy: i32 = screen_y(ceil, depth);
+    let fy: i32 = screen_y(floor, depth);
     let y: i32 = 0;
     if cy < 0 { y = 0; }
     while y < cy && y < 64 {
-        if sec.ceiling_pic == SKY_FLAT { platform.plot(x, y, sky_at(x, y)); }
+        if raw.ceiling_pic == SKY_FLAT { platform.plot(x, y, sky_at(x, y)); }
         else {
-            platform.plot(x, y, flat_on(x, y, sec.light, false));
+            platform.plot(x, y, flat_on(x, y, light, false));
             let zi: u32 = (y as u32) * 128u32 + x as u32;
             let d: u16 = (depth >> 16) as u16;
             if d < ZBUF[zi] { ZBUF[zi] = d; }
@@ -248,7 +251,7 @@ fn fill_column(x: i32, depth: i32, front: u32) {
     y = fy + 1;
     if y < 0 { y = 0; }
     while y < 64 {
-        platform.plot(x, y, flat_on(x, y, sec.light, true));
+        platform.plot(x, y, flat_on(x, y, light, true));
         let zi: u32 = (y as u32) * 128u32 + x as u32;
         let d: u16 = (depth >> 16) as u16;
         if d < ZBUF[zi] { ZBUF[zi] = d; }
@@ -313,8 +316,9 @@ fn draw_seg(index: u32) {
     let span: i32 = x2 - x1;
     let du: i32 = ((u2 - u1) << 16) / span;
     let dd: i32 = (d2 - d1) / span;
-    let fsec: map.Sector = map.sector(front);
-    let bsec: map.Sector = map.sector(back);
+    let fceil: i32 = map.ceiling_height(front) as i32;
+    let ffloor: i32 = map.floor_height(front) as i32;
+    let flight: u8 = map.sector_light(front);
     let x: i32 = x0;
     while x <= x3 {
         let depth: i32 = d1 + dd * (x - x1);
@@ -323,18 +327,20 @@ fn draw_seg(index: u32) {
         if back == 0xFFFFFFFFu32 {
             let tex: u16 = side.top;
             if side.middle != NO_TEXTURE { tex = side.middle; }
-            draw_band(tex, fsec.ceiling as i32, fsec.floor as i32, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
+            draw_band(tex, fceil, ffloor, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
         } else {
-            if bsec.ceiling < fsec.ceiling {
-                draw_band(side.top, fsec.ceiling as i32, bsec.ceiling as i32, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
+            let bceil: i32 = map.ceiling_height(back) as i32;
+            let bfloor: i32 = map.floor_height(back) as i32;
+            if bceil < fceil {
+                draw_band(side.top, fceil, bceil, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
             }
-            if bsec.floor > fsec.floor {
-                draw_band(side.bottom, bsec.floor as i32, fsec.floor as i32, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
+            if bfloor > ffloor {
+                draw_band(side.bottom, bfloor, ffloor, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
             }
             if side.middle != NO_TEXTURE {
-                let top: i32 = max32(fsec.ceiling as i32, bsec.ceiling as i32);
-                let bottom: i32 = min32(fsec.floor as i32, bsec.floor as i32);
-                draw_band(side.middle, top, bottom, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
+                let top: i32 = min32(fceil, bceil);
+                let bottom: i32 = max32(ffloor, bfloor);
+                draw_band(side.middle, top, bottom, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
             }
         }
         x = x + 1;

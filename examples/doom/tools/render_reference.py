@@ -311,9 +311,7 @@ class Renderer:
             d2 = NEAR
             u2 = int(u2 + (u1 - u2) * t)
         if x1 > x2:
-            x1, x2 = x2, x1
-            d1, d2 = d2, d1
-            u1, u2 = u2, u1
+            return
         x0 = max(0, x1)
         x3 = min(127, x2)
         if x0 > x3 or x2 == x1:
