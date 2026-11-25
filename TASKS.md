@@ -71,6 +71,10 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-25: создана T-20261125-doom-readability: ресёрч 1-bit
+  Doom/SSD1306, Playdate, doom-nano, dither3d и pixel-art; план
+  A–H, rubric, baseline и границы. Код не менялся.
+
 - 2026-11-25: создана T-20261125-doom-video: методика GIF/MP4 из
   настоящего QEMU-кадра, один запуск на клип, буфер 32 кадра и явное
   ограничение; покадровый запуск QEMU отклонён как O(N²).
