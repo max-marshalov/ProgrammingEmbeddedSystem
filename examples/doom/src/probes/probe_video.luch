@@ -1,0 +1,69 @@
+// Record a short QEMU-only clip: run the route, render each captured tick and
+// copy the 128x64 1-bit frame into SRAM. The host dumps the buffer after state 2.
+import actors;
+import asset;
+import autopilot;
+import hud;
+import platform_qemu;
+import player;
+import render;
+
+const VIDEO_BASE: u32 = 0x20016000;
+const VIDEO_COUNT: u32 = 0x10008410;
+const MAX_FRAMES: u32 = 32;
+const FRAME_BYTES: u32 = 1024;
+
+fn copy_frame(dst: u32) {
+    let i: u32 = 0;
+    while i < FRAME_BYTES {
+        @write_volatile_u8(dst + i, @read_volatile_u8(platform_qemu.FRAME_BASE + i));
+        i = i + 1;
+    }
+}
+
+pub fn run() {
+    if !asset.init() { platform_qemu.fail(2); return; }
+    let map_index: u32 = platform_qemu.tape_u32(0);
+    let start_tick: u32 = platform_qemu.tape_u32(1);
+    let frames: u32 = platform_qemu.tape_u32(2);
+    let stride: u32 = platform_qemu.tape_u32(3);
+    if frames == 0u32 || frames > MAX_FRAMES { platform_qemu.fail(5); return; }
+    if stride == 0u32 { stride = 1u32; }
+    if !player.spawn(map_index) { platform_qemu.fail(3); return; }
+    actors.init();
+    if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), map_index) {
+        platform_qemu.fail(4);
+        return;
+    }
+    autopilot.reset(map_index);
+
+    let tick: u32 = 0;
+    while tick < start_tick {
+        autopilot.step();
+        player.pickup();
+        player.tick();
+        if autopilot.done() { platform_qemu.fail(6); return; }
+        tick = tick + 1;
+    }
+
+    let captured: u32 = 0;
+    let since: u32 = 0;
+    while captured < frames {
+        autopilot.step();
+        player.pickup();
+        player.tick();
+        if since == 0u32 {
+            render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
+            if !render.frame() { platform_qemu.fail(7); return; }
+            hud.draw();
+            copy_frame(VIDEO_BASE + captured * FRAME_BYTES);
+            captured = captured + 1;
+            since = stride;
+        }
+        since = since - 1u32;
+        tick = tick + 1;
+        if autopilot.done() && captured < frames { platform_qemu.fail(8); return; }
+    }
+    @write_volatile_u32(VIDEO_COUNT, captured);
+    platform_qemu.set_state(2);
+}
