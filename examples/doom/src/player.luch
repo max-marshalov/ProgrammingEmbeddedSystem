@@ -26,6 +26,7 @@ static BULLETS: i32 = 50;
 static SHELLS: i32 = 0;
 static ROCKETS: i32 = 0;
 static CELLS: i32 = 0;
+static WEAPONS: u8 = 2u8;
 static PX: i32 = 0;
 static PY: i32 = 0;
 static PZ: i32 = 0;
@@ -54,6 +55,7 @@ pub fn spawn(map_index: u32) -> bool {
             ROCKETS = 0;
             CELLS = 0;
             P.weapon = 1;
+            WEAPONS = 2u8;
             P.keys = 0;
             SECRETS = 0u32;
             P.ready = true;
@@ -73,6 +75,7 @@ pub fn next_level(map_index: u32) -> bool {
     let ar: i32 = P.armor;
     let ac: u8 = ARMOR_CLASS;
     let w: u8 = P.weapon;
+    let wp: u8 = WEAPONS;
     let b: i32 = BULLETS;
     let sh: i32 = SHELLS;
     let ro: i32 = ROCKETS;
@@ -82,6 +85,7 @@ pub fn next_level(map_index: u32) -> bool {
     P.armor = ar;
     ARMOR_CLASS = ac;
     P.weapon = w;
+    WEAPONS = wp;
     BULLETS = b;
     SHELLS = sh;
     ROCKETS = ro;
@@ -99,6 +103,29 @@ pub fn angle() -> u32 { return P.angle; }
 pub fn health() -> i32 { return P.health; }
 pub fn dead() -> bool { return P.ready && P.health <= 0; }
 pub fn armor() -> i32 { return P.armor; }
+fn weapon_bit(w: u8) -> u8 {
+    if w >= 1u8 && w <= 7u8 { return (1u8 << w) as u8; }
+    return 0u8;
+}
+
+fn has_weapon(w: u8) -> bool { return (WEAPONS & weapon_bit(w)) != 0u8; }
+
+fn fallback_weapon() -> u8 {
+    if has_weapon(7u8) { return 7u8; }
+    if has_weapon(2u8) && SHELLS > 0 { return 2u8; }
+    if has_weapon(3u8) && BULLETS > 0 { return 3u8; }
+    if has_weapon(4u8) && ROCKETS > 0 { return 4u8; }
+    if has_weapon(5u8) && CELLS > 0 { return 5u8; }
+    if has_weapon(1u8) && BULLETS > 0 { return 1u8; }
+    return 0u8;
+}
+
+pub fn switch_weapon(w: u8) -> bool {
+    if !has_weapon(w) { return false; }
+    P.weapon = w;
+    return true;
+}
+
 fn weapon_ammo(w: u8) -> i32 {
     if w == 2u8 { return SHELLS; }
     if w == 4u8 { return ROCKETS; }
@@ -194,9 +221,9 @@ fn line_solid(li: u32) -> bool {
     if l.left == 0xFFFFu16 { return true; }
     let a: u32 = map.side(l.right as u32).sector as u32;
     let b: u32 = map.side(l.left as u32).sector as u32;
-    if map.ceiling_height(a) <= map.floor_height(a) + 56 { return true; }
-    if map.ceiling_height(b) <= map.floor_height(b) + 56 { return true; }
-    return false;
+    let top: i32 = min32(map.ceiling_height(a), map.ceiling_height(b));
+    let bottom: i32 = max32(map.floor_height(a), map.floor_height(b));
+    return top - bottom < 56;
 }
 
 fn blocked(nx: i32, ny: i32) -> bool {
@@ -272,7 +299,12 @@ pub fn move(forward: i32, strafe: i32) -> bool {
 pub fn fire() -> bool {
     if !P.ready { return false; }
     if P.weapon == 7u8 { return actors.fire(PX, PY, P.angle, 20); }
-    if weapon_ammo(P.weapon) <= 0 { return false; }
+    if weapon_ammo(P.weapon) <= 0 {
+        let next: u8 = fallback_weapon();
+        if next == 0u8 { return false; }
+        P.weapon = next;
+    }
+    if P.weapon == 7u8 { return actors.fire(PX, PY, P.angle, 20); }
     if P.weapon == 4u8 {
         ROCKETS = ROCKETS - 1;
         actors.spawn_player_projectile(1u8, PX, PY, P.angle);
@@ -289,7 +321,6 @@ pub fn fire() -> bool {
     else { BULLETS = BULLETS - 1; }
     let damage: i32 = 10;
     if P.weapon == 2u8 { damage = 35; }
-    else if P.weapon == 3u8 { damage = 15; }
     else if P.weapon == 3u8 { damage = 15; }
     return actors.fire(PX, PY, P.angle, damage);
 }
@@ -322,14 +353,14 @@ pub fn pickup() -> u32 {
     else if code == 25u32 { ROCKETS = ROCKETS + 5; if ROCKETS > 50 { ROCKETS = 50; } }
     else if code == 26u32 { CELLS = CELLS + 20; if CELLS > 300 { CELLS = 300; } }
     else if code == 27u32 { CELLS = CELLS + 100; if CELLS > 300 { CELLS = 300; } }
-    else if code == 6u32 { P.weapon = 2; SHELLS = SHELLS + 8; if SHELLS > 50 { SHELLS = 50; } }
-    else if code == 7u32 { P.weapon = 3; BULLETS = BULLETS + 20; if BULLETS > 200 { BULLETS = 200; } }
-    else if code == 8u32 { P.weapon = 4; ROCKETS = ROCKETS + 2; if ROCKETS > 50 { ROCKETS = 50; } }
-    else if code == 9u32 { P.weapon = 5; CELLS = CELLS + 40; if CELLS > 300 { CELLS = 300; } }
+    else if code == 6u32 { P.weapon = 2; WEAPONS = WEAPONS | weapon_bit(2u8); SHELLS = SHELLS + 8; if SHELLS > 50 { SHELLS = 50; } }
+    else if code == 7u32 { P.weapon = 3; WEAPONS = WEAPONS | weapon_bit(3u8); BULLETS = BULLETS + 20; if BULLETS > 200 { BULLETS = 200; } }
+    else if code == 8u32 { P.weapon = 4; WEAPONS = WEAPONS | weapon_bit(4u8); ROCKETS = ROCKETS + 2; if ROCKETS > 50 { ROCKETS = 50; } }
+    else if code == 9u32 { P.weapon = 5; WEAPONS = WEAPONS | weapon_bit(5u8); CELLS = CELLS + 40; if CELLS > 300 { CELLS = 300; } }
     else if code == 10u32 { P.keys = P.keys | 1u8; }
     else if code == 11u32 { P.keys = P.keys | 2u8; }
     else if code == 12u32 { P.keys = P.keys | 4u8; }
-    else if code == 13u32 { P.weapon = 7; }
+    else if code == 13u32 { P.weapon = 7; WEAPONS = WEAPONS | weapon_bit(7u8); }
     return code;
 }
 

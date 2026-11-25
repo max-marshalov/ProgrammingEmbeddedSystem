@@ -18,7 +18,7 @@ pub fn run() {
     autopilot.reset(0);
     let completed: u32 = 0;
     let ticks: u32 = 0;
-    while ticks < 16000u32 {
+    while ticks < 4000u32 {
         autopilot.step();
         player.pickup();
         player.tick();

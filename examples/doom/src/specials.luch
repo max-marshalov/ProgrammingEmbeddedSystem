@@ -125,7 +125,8 @@ fn lowest_neighbor_floor(sec: u32) -> i32 {
 }
 
 fn highest_neighbor_floor(sec: u32) -> i32 {
-    let high: i32 = map.floor_height(sec);
+    let high: i32 = 0;
+    let found: bool = false;
     let i: u32 = 0;
     while i < map.line_count() {
         let l: map.Line = map.line(i);
@@ -134,14 +135,15 @@ fn highest_neighbor_floor(sec: u32) -> i32 {
             let b: u32 = map.side(l.left as u32).sector as u32;
             if a == sec {
                 let f: i32 = map.floor_height(b);
-                if f > high { high = f; }
+                if !found || f > high { high = f; found = true; }
             } else if b == sec {
                 let f: i32 = map.floor_height(a);
-                if f > high { high = f; }
+                if !found || f > high { high = f; found = true; }
             }
         }
         i = i + 1;
     }
+    if !found { return map.floor_height(sec); }
     return high;
 }
 
@@ -282,7 +284,9 @@ fn plat_tag(tag: u8) {
 fn floor_turbo_sector(sec: u32) {
     if sec == NONE || sec >= map.sector_count() { return; }
     if FLOOR_STATE[sec] != FLOOR_IDLE { return; }
-    let target: i32 = highest_neighbor_floor(sec) + 8;
+    let high: i32 = highest_neighbor_floor(sec);
+    let target: i32 = high;
+    if high != map.floor_height(sec) { target = high + 8; }
     FLOOR_TARGET[sec] = target;
     FLOOR_STATE[sec] = FLOOR_MOVING;
 }
@@ -351,6 +355,7 @@ pub fn cross(ox: i32, oy: i32, nx: i32, ny: i32) {
         let x2: i32 = map.vertex_x(l.v2 as u32);
         let y2: i32 = map.vertex_y(l.v2 as u32);
         if segment_cross(ox, oy, nx, ny, x1, y1, x2, y2) {
+            if l.special == 36u8 && map.line_used(i) { j = j + 1; continue; }
             if l.tag != 0u8 {
                 if l.special == 88u8 { plat_tag(l.tag); }
                 else { floor_turbo_tag(l.tag); }

@@ -30,6 +30,7 @@ static PJ_VY: i32[16] = [0; 16];
 static PJ_KIND: u8[16] = [0u8; 16];
 static PJ_LIFE: u16[16] = [0u16; 16];
 static PJ_OWNER: u8[16] = [0u8; 16];
+static PJ_SRC: u16[16] = [0u16; 16];
 
 fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
 
@@ -38,8 +39,8 @@ fn line_solid(li: u32) -> bool {
     if l.left == 0xFFFFu16 { return true; }
     let a: u32 = map.side(l.right as u32).sector as u32;
     let b: u32 = map.side(l.left as u32).sector as u32;
-    if map.ceiling_height(a) <= map.floor_height(a) + 56 { return true; }
-    if map.ceiling_height(b) <= map.floor_height(b) + 56 { return true; }
+    if map.ceiling_height(a) < map.floor_height(a) + 56 { return true; }
+    if map.ceiling_height(b) < map.floor_height(b) + 56 { return true; }
     let top: i32 = map.ceiling_height(a);
     if map.ceiling_height(b) < top { top = map.ceiling_height(b); }
     let bottom: i32 = map.floor_height(a);
@@ -179,11 +180,13 @@ fn point_seg_dist2(px: i32, py: i32, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 
 }
 
 fn wall_near(px: i32, py: i32) -> bool {
+    let x: i32 = px >> 16;
+    let y: i32 = py >> 16;
     let i: u32 = 0;
     while i < map.line_count() {
         if line_solid(i) {
             let l: map.Line = map.line(i);
-            if point_seg_dist2(px, py, map.vertex_x(l.v1 as u32), map.vertex_y(l.v1 as u32),
+            if point_seg_dist2(x, y, map.vertex_x(l.v1 as u32), map.vertex_y(l.v1 as u32),
                                map.vertex_x(l.v2 as u32), map.vertex_y(l.v2 as u32))
                 < PROJ_RADIUS * PROJ_RADIUS { return true; }
         }
@@ -192,13 +195,14 @@ fn wall_near(px: i32, py: i32) -> bool {
     return false;
 }
 
-fn spawn_projectile(kind: u8, x: i32, y: i32, vx: i32, vy: i32, owner: u8) {
+fn spawn_projectile(kind: u8, x: i32, y: i32, vx: i32, vy: i32, owner: u8, src: u16) {
     let i: u32 = 0;
     while i < MAX_PROJECTILES {
         if !PJ_LIVE[i] {
             PJ_LIVE[i] = true;
             PJ_X[i] = x; PJ_Y[i] = y; PJ_VX[i] = vx; PJ_VY[i] = vy;
             PJ_KIND[i] = kind; PJ_LIFE[i] = 120u16; PJ_OWNER[i] = owner;
+            PJ_SRC[i] = src;
             return;
         }
         i = i + 1;
@@ -238,6 +242,7 @@ fn update_projectiles(px: i32, py: i32) -> i32 {
             let hitactor: bool = false;
             let j: u32 = 0;
             while j < map.thing_count() {
+                if j == (PJ_SRC[i] as u32) { j = j + 1; continue; }
                 if LIVE[j] && (is_monster(AKIND[j]) || is_barrel(AKIND[j])) {
                     let dx: i32 = (AX[j] - nx) >> 16;
                     let dy: i32 = (AY[j] - ny) >> 16;
@@ -280,7 +285,7 @@ pub fn spawn_player_projectile(kind: u8, px: i32, py: i32, angle: u32) {
     let c: i32 = fixed.cos_q8(angle);
     let s: i32 = fixed.sin_q8(angle);
     let speed: i32 = 12;
-    spawn_projectile(kind, px, py, (c * (speed << 16)) >> 8, (s * (speed << 16)) >> 8, 0u8);
+    spawn_projectile(kind, px, py, (c * (speed << 16)) >> 8, (s * (speed << 16)) >> 8, 0u8, 0xFFFFu16);
 }
 
 // Damage the nearest monster in front of the player. Returns 1 if something was hit.
@@ -327,7 +332,7 @@ pub fn update(px: i32, py: i32) -> i32 {
                         else if AKIND[i] == 9u16 || AKIND[i] == 3001u16
                             || AKIND[i] == 3005u16 || AKIND[i] == 3006u16 {
                             spawn_projectile(0u8, AX[i], AY[i],
-                                ((px - AX[i]) >> 4), ((py - AY[i]) >> 4), 1u8);
+                                ((px - AX[i]) >> 4), ((py - AY[i]) >> 4), 1u8, i as u16);
                         } else { damage = damage + 8; }
                     }
                 } else {
