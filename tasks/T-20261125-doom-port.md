@@ -62,8 +62,8 @@ changelog R-DOOM-1 и отчёте конвертера.
 `test_assets_qemu`, `test_runtime`, `test_render`, `test_reference`,
 `test_determinism`, `test_map`, `test_m4`, `test_keys`, `test_size`,
 `test_perf` — зелёные. `test_walk` — `state 4`, `hfsr=0x40000000`;
-`test_walkthrough` — таймаут. Порядок ниже — порядок работ; P0 блокирует
-приёмку M6.
+`test_walkthrough` не доходит до успеха (известный красный M6). Порядок
+ниже — порядок работ; P0 блокирует приёмку M6.
 
 ### P0. M6: прохождение радиусом 16
 
