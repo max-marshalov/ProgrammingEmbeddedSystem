@@ -66,10 +66,14 @@ internal object ModuleResolver {
                 }
                 var target = modules[declaration.module]
                 if (target == null) {
-                    // stdlib is a program-level module; all other imports are relative
-                    // to the file that declares them.
-                    val base = if (declaration.module == "stdlib") rootDirectory else module.directory
-                    val path = base.resolve(declaration.module.replace('.', '/') + ".luch")
+                    // stdlib is a program-level module. Other imports prefer the
+                    // declaring module's directory and fall back to the program
+                    // directory, so both relative and legacy root-relative imports work.
+                    val relative = declaration.module.replace('.', '/') + ".luch"
+                    val bases = if (declaration.module == "stdlib") listOf(rootDirectory) else
+                        listOf(module.directory, rootDirectory).distinct()
+                    val path = bases.map { it.resolve(relative) }.firstOrNull { Files.exists(it) }
+                        ?: bases.first().resolve(relative)
                     val canonical = try { path.toRealPath() } catch (e: IOException) {
                         error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
                         continue
