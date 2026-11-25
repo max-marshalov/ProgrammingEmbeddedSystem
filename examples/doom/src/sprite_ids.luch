@@ -3,19 +3,21 @@ import asset;
 
 pub const S_5: u32 = 445;
 pub const S_6: u32 = 447;
+pub const S_8: u32 = 440;
 pub const S_9: u32 = 372;
-pub const S_10: u32 = 439;
-pub const S_12: u32 = 313;
+pub const S_10: u32 = 322;
+pub const S_12: u32 = 322;
 pub const S_13: u32 = 449;
-pub const S_15: u32 = 322;
+pub const S_15: u32 = 313;
 pub const S_24: u32 = 421;
+pub const S_35: u32 = 422;
 pub const S_38: u32 = 445;
 pub const S_39: u32 = 447;
 pub const S_40: u32 = 449;
 pub const S_2001: u32 = 424;
 pub const S_2002: u32 = 0;
-pub const S_2003: u32 = 31;
-pub const S_2004: u32 = 4294967295;
+pub const S_2003: u32 = 426;
+pub const S_2004: u32 = 49;
 pub const S_2005: u32 = 4;
 pub const S_2007: u32 = 428;
 pub const S_2008: u32 = 429;
@@ -26,6 +28,7 @@ pub const S_2014: u32 = 463;
 pub const S_2015: u32 = 471;
 pub const S_2018: u32 = 433;
 pub const S_2019: u32 = 435;
+pub const S_2028: u32 = 439;
 pub const S_2035: u32 = 437;
 pub const S_2046: u32 = 441;
 pub const S_2047: u32 = 4294967295;
@@ -41,12 +44,14 @@ pub fn for_thing(kind: u16) -> u32 {
     switch kind {
         5u16 => { return S_5; }
         6u16 => { return S_6; }
+        8u16 => { return S_8; }
         9u16 => { return S_9; }
         10u16 => { return S_10; }
         12u16 => { return S_12; }
         13u16 => { return S_13; }
         15u16 => { return S_15; }
         24u16 => { return S_24; }
+        35u16 => { return S_35; }
         38u16 => { return S_38; }
         39u16 => { return S_39; }
         40u16 => { return S_40; }
@@ -64,6 +69,7 @@ pub fn for_thing(kind: u16) -> u32 {
         2015u16 => { return S_2015; }
         2018u16 => { return S_2018; }
         2019u16 => { return S_2019; }
+        2028u16 => { return S_2028; }
         2035u16 => { return S_2035; }
         2046u16 => { return S_2046; }
         2047u16 => { return S_2047; }
