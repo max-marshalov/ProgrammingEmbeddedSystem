@@ -53,6 +53,9 @@ QEMU-тесты используют уже собранный `assets/doom_asse
 биты 0/1/2: use/fire/pickup), `turn` на кадр. Клавиатура 3×4 сидит на
 PCA9538 (`0x71`), дисплей SSD1306 (`0x3C`) — на I2C1, 400 кГц.
 
+HUD: `H` — HP, `A` — armor, `B` — bullets (текущий боезапас). Группы
+разделены промежутками; цифры 3×5, подписи `H/A/B` — легенда.
+
 ## Диагностические программы
 
 Каждый пробник — отдельный `run` в `src/probes/`, выбор идёт через feature:
@@ -67,7 +70,7 @@ $LUCH src/main.luch --profile qemu \
 ровно одну программу из `probes/dispatch.luch`. Список имён: `probe_m0`,
 `probe_actors`, `probe_assets`, `probe_blockmap`, `probe_door`, `probe_exit`,
 `probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_video`, `probe_stream`,
-`probe_walk`, `probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
+`probe_hud`, `probe_walk`, `probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
 конкретных пробника дают конфликт псевдонима.
 
 `probe_walls` — эталонный пробник стен: четыре 32-битных слова tape
@@ -91,6 +94,7 @@ COMPILER=../../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_probe.sh`, `test_assets_qemu.sh` | M0/QEMU, контейнер ассетов |
 | `test_runtime.sh` | совпадение QEMU и host-кадра |
 | `test_render.sh`, `test_reference.sh` | рендер и эталонные камеры |
+| `test_hud.sh` | подписи H/A/B, промежутки и границы HUD |
 | `test_determinism.sh` | повторяемость кадра |
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_doors.sh`, `test_exit.sh` | дверь special 1 и exit-переключатель |

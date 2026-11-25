@@ -13,6 +13,8 @@ import probe_blockmap as probe;
 import probe_door as probe;
 #[cfg(feature = "probe_exit")]
 import probe_exit as probe;
+#[cfg(feature = "probe_hud")]
+import probe_hud as probe;
 #[cfg(feature = "probe_key")]
 import probe_key as probe;
 #[cfg(feature = "probe_map")]
