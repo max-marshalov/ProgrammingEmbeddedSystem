@@ -157,8 +157,8 @@ def main() -> int:
                         help="scene to record (repeatable; default: all)")
     parser.add_argument("--start-tick", type=int,
                         help="override the scene start tick")
-    parser.add_argument("--frames", type=int, default=32,
-                        help="number of frames (1..32)")
+    parser.add_argument("--frames", type=int, default=MAX_FRAMES,
+                        help=f"number of frames (1..{MAX_FRAMES})")
     parser.add_argument("--stride", type=int, default=1,
                         help="ticks between captured frames")
     parser.add_argument("--fps", type=float, default=15.0,

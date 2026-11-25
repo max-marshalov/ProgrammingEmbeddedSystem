@@ -30,6 +30,30 @@ $LUCH src/main.luch --profile flash --llvm-bin /usr/bin -o /tmp/doom-flash.bin
 sh compiler/tools/build-app.sh
 ```
 
+### Ассеты
+
+`assets/doom_assets.bin` — сгенерированный контейнер, а не исходник. Он уже
+лежит в репозитории, но после изменения конвертера его нужно пересобрать из
+`DOOM1.WAD` v1.9:
+
+```bash
+WAD=${WAD:-/tmp/wadpkg/usr/share/games/doom/doom1.wad}
+python3 tools/build.py --wad "$WAD" --out assets/doom_assets.bin \
+    --manifest assets/manifest.json --report assets/report.md
+```
+
+Без WAD тесты `test_wad`/`test_build` полностью или частично пропускаются;
+QEMU-тесты используют уже собранный `assets/doom_assets.bin`. Бюджет
+443 386 B; текущий размер — 436 014 B. Конвертер не пишет в `docs/`.
+
+## Управление
+
+В flash-профиле логические кнопки: вверх/вниз — движение, влево/вправо —
+поворот, fire — огонь, use — открыть дверь/нажать переключатель. В QEMU
+движение и действия задаются tape: `forward`, `strafe`, `action` (бит 1 —
+use, бит 2 — fire, бит 4 — pickup), `turn` на кадр. Клавиатура 3×4 сидит на
+PCA9538 (`0x71`), дисплей SSD1306 (`0x3C`) — на I2C1, 400 кГц.
+
 ## Диагностические программы
 
 Каждый пробник — отдельный `run` в `src/probes/`, выбор идёт через feature:

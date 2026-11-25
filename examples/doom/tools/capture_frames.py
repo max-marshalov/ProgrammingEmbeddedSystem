@@ -128,7 +128,7 @@ def run_probe(args: argparse.Namespace, binary: Path, elf: Path,
               build_dir: Path, scene: Scene, frame: Path,
               view: View = View()) -> None:
     tape = build_dir / "frame.tape"
-    tape.write_bytes(struct.pack("<iiIIIiiiI", scene.x, scene.y, scene.angle,
+    tape.write_bytes(struct.pack("<iiIIIIiii", scene.x, scene.y, scene.angle,
                                  scene.map_index, scene.repeat, view.style,
                                  view.contrast, view.brightness, view.focal))
     command = [
@@ -175,6 +175,17 @@ def main() -> int:
     parser.add_argument("--probe", type=Path,
                         default=REPO / "compiler/runtime/tests/qemu_probe.py")
     args = parser.parse_args()
+
+    if args.scale < 1:
+        parser.error("--scale must be positive")
+    if not 0 <= args.style <= 31:
+        parser.error("--style must be 0..31")
+    if not 0 <= args.contrast <= 64:
+        parser.error("--contrast must be 0..64")
+    if not -255 <= args.brightness <= 255:
+        parser.error("--brightness must be -255..255")
+    if args.focal != 0 and not 1 <= args.focal <= 512:
+        parser.error("--focal must be 0 or 1..512")
 
     for label, path in (("compiler", args.compiler), ("asset", args.asset),
                         ("qemu", args.qemu), ("probe", args.probe)):
