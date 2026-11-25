@@ -70,8 +70,8 @@ internal class AstBuilder(private val source: SourceMap) {
         ctx.ASSIGN() != null -> AttributeArgument.KeyValue(
             ctx.IDENT(0).text, unquote(ctx.STRING().text), span(ctx),
         )
-        ctx.attributeArgs() != null -> AttributeArgument.Call(
-            ctx.IDENT(0).text, ctx.attributeArgs().attributeArg().map(::attributeArgument), span(ctx),
+        ctx.LPAREN() != null -> AttributeArgument.Call(
+            ctx.IDENT(0).text, ctx.attributeArgs()?.attributeArg()?.map(::attributeArgument) ?: emptyList(), span(ctx),
         )
         ctx.DOUBLE_COLON() != null -> AttributeArgument.Path(
             ctx.IDENT(0).text, ctx.IDENT(1).text, ctx.IDENT(2).text, span(ctx),

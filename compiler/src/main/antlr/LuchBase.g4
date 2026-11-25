@@ -8,8 +8,8 @@ functionDecl : attribute* PUB? FN IDENT LPAREN parameters? RPAREN (ARROW resultT
 attribute : HASH LBRACKET IDENT (LPAREN attributeArgs? RPAREN)? RBRACKET ;
 attributeArgs : attributeArg (COMMA attributeArg)* ;
 attributeArg
-    : IDENT ASSIGN STRING
-    | IDENT LPAREN attributeArgs? RPAREN
+    : IDENT LPAREN attributeArgs? RPAREN
+    | IDENT ASSIGN STRING
     | IDENT DOT IDENT DOUBLE_COLON IDENT
     | STRING
     | IDENT
