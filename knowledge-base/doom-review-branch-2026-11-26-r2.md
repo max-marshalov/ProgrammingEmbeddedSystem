@@ -31,6 +31,8 @@ After the review:
   fixed in `9b72ecf`; test false-passes tightened in `ff94666`.
 - Endpoint walk triggers fixed in `aff45e7`; measured sizes refreshed in
   `f0994d3`.
+- Capture-tool gaps, mask alignment, WAD record validation and route
+  action-point checks fixed in `25c7d68` and `6c58b71`.
 
 Still open: P1.8 acceptance probes, asset mask-offset/WAD error handling,
 route action validation, and the final re-review. The verdict remains
