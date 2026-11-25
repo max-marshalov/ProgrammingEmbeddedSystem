@@ -71,6 +71,11 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-25: создана T-20261125-doom-cfg по R-DOOM-2 — адаптация порта
+  Doom к `#[cfg]`: prerequisite R-CFG-2 (фильтрация импортированных
+  модулей), единый `src/main.luch`, probes через `--feature`, удаление
+  92 symlink.
+
 - 2026-11-25: создана T-20261125-doom-port по R-DOOM-1; GitHub issue #16
   переведён в `status:backlog` и дополнен Goal/DoD/Spec/Notes/Model.
   Scope — два полных уровня E1M1/E1M2, проверка на хосте и в QEMU.
