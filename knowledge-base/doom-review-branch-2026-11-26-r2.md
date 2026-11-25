@@ -12,7 +12,29 @@ Head: `238d571c9c96cc7a58fa735ac43985c443452acf` (`docs(doom): record tag and bl
 
 Scope: 100 files, +15,531/−4.
 
-Verdict: **REQUEST CHANGES**
+Verdict: **REQUEST CHANGES** (at the reviewed head)
+
+## Remediation status (2026-11-26)
+
+After the review:
+
+- HUD digit order fixed in `5b31bfe`.
+- Flash keypad scan, PB8/PB9 GPIO masks and I2C fail-closed input fixed in
+  `dc6417e`.
+- Oracle near-clipping and the reference budget fixed in `13d5660`;
+  all four cameras now match bit-for-bit.
+- Status/architecture docs and the asset-rebuild instruction corrected in
+  `ab955d4`.
+- Player armor/overflow/sector checks and actor barrel/rocket/lost-soul
+  behavior fixed in `a76f380`.
+- Sprite FOV and thing 48 mapping fixed in `0946bdd`; route `--check`
+  fixed in `9b72ecf`; test false-passes tightened in `ff94666`.
+- Endpoint walk triggers fixed in `aff45e7`; measured sizes refreshed in
+  `f0994d3`.
+
+Still open: P1.8 acceptance probes, asset mask-offset/WAD error handling,
+route action validation, and the final re-review. The verdict remains
+request changes until those are closed.
 
 This is the second full review of the branch. Review #1
 (`knowledge-base/doom-review-branch-2026-11-26.md`) was performed at
