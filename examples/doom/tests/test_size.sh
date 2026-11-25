@@ -7,7 +7,7 @@ LLVM_BIN=${LUCH_LLVM_BIN:-/usr/bin}
 OUT=${TMPDIR:-/tmp}/doom-size-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
-"$COMPILER" "$ROOT/src/doom_flash/main.luch" --profile flash --llvm-bin "$LLVM_BIN" -o "$OUT/doom.bin"
+"$COMPILER" "$ROOT/src/main.luch" --profile flash --llvm-bin "$LLVM_BIN" -o "$OUT/doom.bin"
 python3 - "$OUT/doom.bin" "$ROOT/assets/doom_assets.bin" "$OUT/doom.elf" <<'PY'
 import os, subprocess, sys
 fw, assets, elf = sys.argv[1:4]

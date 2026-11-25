@@ -1,0 +1,17 @@
+// Target entry selection. Game entries are gated off in probe mode.
+#[cfg(all(profile = "qemu", not(feature = "probe")))]
+import entry_qemu as entry;
+#[cfg(all(profile = "flash", not(feature = "probe")))]
+import entry_flash as entry;
+#[cfg(feature = "probe")]
+import probes.dispatch as probe;
+
+#[cfg(all(any(profile = "qemu", profile = "flash"), not(feature = "probe")))]
+fn main() {
+    entry.run();
+}
+
+#[cfg(feature = "probe")]
+fn main() {
+    probe.run();
+}

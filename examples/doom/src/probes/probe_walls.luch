@@ -1,0 +1,14 @@
+import asset;
+import platform_qemu;
+import render;
+
+static TAPE: u32[4] = [0;4];
+
+pub fn run() {
+    if !asset.init() { platform_qemu.fail(1); }
+    render.set_walls_only(true);
+    if !render.init(1056, -3616, 1024, 0) { platform_qemu.fail(2); }
+    render.set_fullbright(true);
+    if !render.frame() { platform_qemu.fail(3); }
+    platform_qemu.set_state(2);
+}

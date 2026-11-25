@@ -8,7 +8,7 @@ OUT=${TMPDIR:-/tmp}/doom-render-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
 
-"$COMPILER" "$ROOT/src/probe_render/main.luch" --profile qemu --llvm-bin "$LLVM_BIN" -o "$OUT/render.bin"
+"$COMPILER" "$ROOT/src/main.luch" --profile qemu --feature probe --feature probe_render --llvm-bin "$LLVM_BIN" -o "$OUT/render.bin"
 python3 "$ROOT/tests/test_render.py" \
     --probe "$ROOT/../../compiler/runtime/tests/qemu_probe.py" \
     --qemu "$QEMU" \

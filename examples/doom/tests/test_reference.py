@@ -30,17 +30,20 @@ def frame_bits(r) -> bytearray:
 def main() -> int:
     compiler, qemu = sys.argv[1], sys.argv[2]
     assets = ROOT / "assets" / "doom_assets.bin"
-    src = (ROOT / "src/probe_walls/main.luch").read_text()
+    src = (ROOT / "src/probes/probe_walls.luch").read_text()
     failures = 0
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         for name, x, y, angle, map_index, deg in CAMERAS:
             text = src.replace("render.init(1056, -3616, 1024, 0)",
                                f"render.init({x}, {y}, {angle}, {map_index})")
+            text = text.replace("pub fn run()", "fn main()")
             tmp = ROOT / "src/reftmp"
             shutil.rmtree(tmp, ignore_errors=True)
             tmp.mkdir()
             for dep in (ROOT / "src").glob("*.luch"):
+                if dep.name == "main.luch":
+                    continue
                 (tmp / dep.name).symlink_to(dep)
             program = tmp / "main.luch"
             program.write_text(text)

@@ -10,7 +10,7 @@ QEMU=${LUCH_QEMU:-/usr/bin/qemu-system-arm}
 OUT=${TMPDIR:-/tmp}/doom-walk-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
-"$COMPILER" "$ROOT/src/probe_walk/main.luch" --profile qemu --llvm-bin "$LLVM_BIN" -o "$OUT/walk.bin"
+"$COMPILER" "$ROOT/src/main.luch" --profile qemu --feature probe --feature probe_walk --llvm-bin "$LLVM_BIN" -o "$OUT/walk.bin"
 python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" --timeout 30 \
     --bin "$OUT/walk.bin" --elf "$OUT/walk.elf" --state 2 \
     --load "0x08040000:$ROOT/assets/doom_assets.bin" \

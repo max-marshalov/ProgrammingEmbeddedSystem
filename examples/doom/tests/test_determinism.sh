@@ -8,7 +8,7 @@ ASSET=$ROOT/assets/doom_assets.bin
 OUT=${TMPDIR:-/tmp}/doom-det-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
-"$COMPILER" "$ROOT/src/probe_render/main.luch" --profile qemu --llvm-bin /usr/bin -o "$OUT/r.bin"
+"$COMPILER" "$ROOT/src/main.luch" --profile qemu --feature probe --feature probe_render --llvm-bin /usr/bin -o "$OUT/r.bin"
 python3 - "$ROOT" "$QEMU" "$ASSET" "$OUT" <<'PY'
 import struct, subprocess, sys
 from pathlib import Path

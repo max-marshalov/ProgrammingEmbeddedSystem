@@ -1,0 +1,27 @@
+// Select exactly one probe program; --feature probe enables probe mode.
+#[cfg(feature = "probe_m0")]
+import probe_m0 as probe;
+#[cfg(feature = "probe_actors")]
+import probe_actors as probe;
+#[cfg(feature = "probe_assets")]
+import probe_assets as probe;
+#[cfg(feature = "probe_blockmap")]
+import probe_blockmap as probe;
+#[cfg(feature = "probe_door")]
+import probe_door as probe;
+#[cfg(feature = "probe_exit")]
+import probe_exit as probe;
+#[cfg(feature = "probe_key")]
+import probe_key as probe;
+#[cfg(feature = "probe_map")]
+import probe_map as probe;
+#[cfg(feature = "probe_player")]
+import probe_player as probe;
+#[cfg(feature = "probe_render")]
+import probe_render as probe;
+#[cfg(feature = "probe_walk")]
+import probe_walk as probe;
+#[cfg(feature = "probe_walls")]
+import probe_walls as probe;
+
+pub fn run() { probe.run(); }

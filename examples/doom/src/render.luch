@@ -3,7 +3,10 @@
 import asset;
 import fixed;
 import map;
-import platform_qemu;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
+import platform_qemu as platform;
 import sprite_ids;
 import actors;
 
@@ -178,7 +181,7 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
             let on: bool = asset.texture_bit(tex as u32, u as u32, v as u32);
             let thd: i32 = dither(x, y) as i32;
             let lit: bool = FULLBRIGHT || thd < (shade >> 4);
-            platform_qemu.plot(x, y, on && lit);
+            platform.plot(x, y, on && lit);
         }
         y = y + 1;
     }
@@ -192,9 +195,9 @@ fn fill_column(x: i32, depth: i32, front: u32) {
     let y: i32 = 0;
     if cy < 0 { y = 0; }
     while y < cy && y < 64 {
-        if sec.ceiling_pic == SKY_FLAT { platform_qemu.plot(x, y, sky_at(x, y)); }
+        if sec.ceiling_pic == SKY_FLAT { platform.plot(x, y, sky_at(x, y)); }
         else {
-            platform_qemu.plot(x, y, flat_on(x, y, sec.light, false));
+            platform.plot(x, y, flat_on(x, y, sec.light, false));
             let zi: u32 = (y as u32) * 128u32 + x as u32;
             let d: u16 = (depth >> 16) as u16;
             if d < ZBUF[zi] { ZBUF[zi] = d; }
@@ -204,7 +207,7 @@ fn fill_column(x: i32, depth: i32, front: u32) {
     y = fy + 1;
     if y < 0 { y = 0; }
     while y < 64 {
-        platform_qemu.plot(x, y, flat_on(x, y, sec.light, true));
+        platform.plot(x, y, flat_on(x, y, sec.light, true));
         let zi: u32 = (y as u32) * 128u32 + x as u32;
         let d: u16 = (depth >> 16) as u16;
         if d < ZBUF[zi] { ZBUF[zi] = d; }
@@ -365,7 +368,7 @@ fn render_things() {
                                                         let zi: u32 = (y as u32) * 128u32 + x as u32;
                                                         let d: u16 = (v.depth >> 16) as u16;
                                                         if d < ZBUF[zi] && asset.sprite_post_bit_at(pdata, r) {
-                                                            platform_qemu.plot(x, y, true);
+                                                            platform.plot(x, y, true);
                                                             SPRITE_PIXELS = SPRITE_PIXELS + 1;
                                                             ZBUF[zi] = d;
                                                         }
@@ -390,7 +393,7 @@ fn render_things() {
 
 pub fn frame() -> bool {
     if !READY { return false; }
-    platform_qemu.clear_frame();
+    platform.clear_frame();
     SPRITE_PIXELS = 0;
     let i: u32 = 0;
     while i < 8192 {

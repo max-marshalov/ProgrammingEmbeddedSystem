@@ -1,6 +1,7 @@
 package luch.firmware
 
 import luch.CompileResult
+import luch.CfgConfig
 import luch.Compiler
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -24,16 +25,17 @@ class DoomExampleTest {
         return process.exitValue() to Files.readString(log)
     }
 
-    private fun compile(path: Path): CompileResult.Success {
+    private fun compile(path: Path, config: CfgConfig): CompileResult.Success {
         val source = Files.readAllBytes(path)
-        return assertInstanceOf(CompileResult.Success::class.java, Compiler.compileProgram(path.toString(), source))
+        return assertInstanceOf(CompileResult.Success::class.java, Compiler.compileProgram(path.toString(), source, config))
     }
 
     @Test fun `autopilot completes E1M1 and E1M2 in QEMU`() {
         val llvm = System.getenv("LUCH_LLVM_BIN")
         val qemu = System.getenv("LUCH_QEMU")
         assumeTrue(!llvm.isNullOrBlank() && !qemu.isNullOrBlank(), "Set LUCH_LLVM_BIN and LUCH_QEMU")
-        val program = compile(example.resolve("src/probe_walk/main.luch"))
+        val program = compile(example.resolve("src/main.luch"),
+            CfgConfig.forProfile("qemu", setOf("probe", "probe_walk")))
         val built = FirmwareBuilder.build(program.llvmIr, FirmwareProfile.QEMU, Path.of("runtime"), Path.of(checkNotNull(llvm)))
         val image = assertInstanceOf(FirmwareResult.Success::class.java, built, built.toString())
         val bin = temp.resolve("walk.bin"); val elf = temp.resolve("walk.elf"); val dump = temp.resolve("walk.out")
@@ -53,7 +55,7 @@ class DoomExampleTest {
     @Test fun `flash image fits and builds`() {
         val llvm = System.getenv("LUCH_LLVM_BIN")
         assumeTrue(!llvm.isNullOrBlank(), "Set LUCH_LLVM_BIN")
-        val program = compile(example.resolve("src/doom_flash/main.luch"))
+        val program = compile(example.resolve("src/main.luch"), CfgConfig.forProfile("flash"))
         val built = FirmwareBuilder.build(program.llvmIr, FirmwareProfile.FLASH, Path.of("runtime"), Path.of(checkNotNull(llvm)))
         val image = assertInstanceOf(FirmwareResult.Success::class.java, built, built.toString())
         assertTrue(image.binary.size < 512 * 1024, "firmware ${image.binary.size} bytes")

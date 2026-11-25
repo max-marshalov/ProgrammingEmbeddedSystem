@@ -1,6 +1,9 @@
 import fixed;
 import map;
-import platform_qemu;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
+import platform_qemu as platform;
 
 fn line(x0: i32, y0: i32, x1: i32, y1: i32) {
     let dx: i32 = fixed.abs_i32(x1 - x0);
@@ -13,7 +16,7 @@ fn line(x0: i32, y0: i32, x1: i32, y1: i32) {
     let x: i32 = x0;
     let y: i32 = y0;
     while true {
-        platform_qemu.pixel(x, y, true);
+        platform.pixel(x, y, true);
         if x == x1 && y == y1 { return; }
         let e2: i32 = err * 2;
         if e2 >= dy { err = err + dy; x = x + sx; }
@@ -23,7 +26,7 @@ fn line(x0: i32, y0: i32, x1: i32, y1: i32) {
 
 // Draw the current map's linedefs as a wireframe scaled into the full frame.
 pub fn wireframe() {
-    platform_qemu.clear_frame();
+    platform.clear_frame();
     let min_x: i32 = 32767;
     let max_x: i32 = -32768;
     let min_y: i32 = 32767;

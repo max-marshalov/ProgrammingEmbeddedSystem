@@ -1,7 +1,6 @@
 // Host-only benchmark entry: one full renderer frame, no input/display.
 import actors;
 import asset;
-import platform_qemu;
 import render;
 
 pub fn run() -> u32 {

@@ -1,5 +1,8 @@
 // Minimal 128x64 status bar: health, ammo, keys, weapon. 3x5 digits.
-import platform_qemu;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
+import platform_qemu as platform;
 import player;
 
 const HUD_Y: i32 = 56;
@@ -9,7 +12,7 @@ static DIGITS: u8[150] = [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 
 fn draw_digit(x: i32, y: i32, digit: i32) {
     let i: i32 = 0;
     while i < 15 {
-        if DIGITS[digit * 15 + i] != 0u8 { platform_qemu.plot(x + (i % 3), y + (i / 3), true); }
+        if DIGITS[digit * 15 + i] != 0u8 { platform.plot(x + (i % 3), y + (i / 3), true); }
         i = i + 1;
     }
 }
@@ -31,7 +34,7 @@ pub fn draw() {
     let x: i32 = 0;
     while x < 128 {
         let y: i32 = HUD_Y;
-        while y < 64 { platform_qemu.plot(x, y, false); y = y + 1; }
+        while y < 64 { platform.plot(x, y, false); y = y + 1; }
         x = x + 1;
     }
     draw_num(2, player.health(), 3);

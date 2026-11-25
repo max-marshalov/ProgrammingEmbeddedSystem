@@ -3,14 +3,14 @@
 # frame into CCM, and check the result word.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
-luch="$root/compiler/dist/linux/luch/bin/luch"
+COMPILER=${COMPILER:-${LUCH:-$root/compiler/dist/linux/luch/bin/luch}}
 qemu="${LUCH_QEMU:-/usr/bin/qemu-system-arm}"
 llvm="${LUCH_LLVM_BIN:-/usr/bin}"
-src="$root/examples/doom/src/probe_assets/main.luch"
+src="$root/examples/doom/src/main.luch"
 assets="$root/examples/doom/assets/doom_assets.bin"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-"$luch" "$src" --profile qemu --llvm-bin "$llvm" -o "$tmp/probe.bin"
+"$COMPILER" "$src" --profile qemu --feature probe --feature probe_assets --llvm-bin "$llvm" -o "$tmp/probe.bin"
 python3 "$root/compiler/runtime/tests/qemu_probe.py" \
     --qemu "$qemu" --bin "$tmp/probe.bin" --elf "$tmp/probe.elf" --state 2 \
     --load "0x08040000:$assets" \

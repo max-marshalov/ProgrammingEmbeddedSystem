@@ -12,11 +12,12 @@ mkdir -p "$OUT"
 
 run() {
     name=$1
-    src=$2
-    "$COMPILER" "$src" --profile qemu --llvm-bin "$LLVM_BIN" -o "$OUT/$name.bin"
+    "$COMPILER" "$ROOT/src/main.luch" --profile qemu \
+        --feature probe --feature "probe_$name" \
+        --llvm-bin "$LLVM_BIN" -o "$OUT/$name.bin"
 }
 
-run player "$ROOT/src/probe_player/main.luch"
+run player
 python3 -c "import struct;open('$OUT/tape.bin','wb').write(struct.pack('<IIiI',0,20,8,0))"
 python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" \
     --bin "$OUT/player.bin" --elf "$OUT/player.elf" --state 2 \
@@ -31,7 +32,7 @@ assert v[4] == 20, v[4]
 print("movement ok")
 PY
 
-run actors "$ROOT/src/probe_actors/main.luch"
+run actors
 python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" \
     --bin "$OUT/actors.bin" --elf "$OUT/actors.elf" --state 2 \
     --load "0x08040000:$ASSET" --dump "0x10008460:8:$OUT/actors.out"
@@ -42,7 +43,7 @@ assert ammo == 68 and weapon == 2, (ammo, weapon)
 print("combat/pickup ok")
 PY
 
-run door "$ROOT/src/probe_door/main.luch"
+run door
 python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" \
     --bin "$OUT/door.bin" --elf "$OUT/door.elf" --state 2 \
     --load "0x08040000:$ASSET" --dump "0x10008460:4:$OUT/door.out"

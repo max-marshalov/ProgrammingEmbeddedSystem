@@ -1,0 +1,48 @@
+import actors;
+import asset;
+import autopilot;
+import platform_qemu;
+import player;
+import render;
+
+const COMPLETED: u32 = 0x10008460;
+const TICKS: u32 = 0x10008464;
+
+pub fn run() {
+    if !asset.init() { platform_qemu.fail(2); return; }
+    if !player.spawn(0) { platform_qemu.fail(3); return; }
+    actors.init();
+    if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0) {
+        platform_qemu.fail(4); return;
+    }
+    autopilot.reset(0);
+    let completed: u32 = 0;
+    let ticks: u32 = 0;
+    while ticks < 1400u32 {
+        autopilot.step();
+        player.pickup();
+        player.tick();
+        @write_volatile_u32(0x10008470, player.x() as u32);
+        @write_volatile_u32(0x10008474, player.y() as u32);
+        @write_volatile_u32(0x10008478, autopilot.index());
+        @write_volatile_u32(0x1000847C, autopilot.done() as u32);
+        if player.exit_requested() {
+            completed = completed + 1;
+            player.clear_exit();
+            if completed >= 2u32 {
+                @write_volatile_u32(COMPLETED, completed);
+                @write_volatile_u32(TICKS, ticks);
+                platform_qemu.set_state(3);
+                while true { }
+            }
+            if !player.spawn(1) { platform_qemu.fail(5); return; }
+            actors.init();
+            render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1);
+            autopilot.reset(1);
+        }
+        ticks = ticks + 1;
+    }
+    @write_volatile_u32(COMPLETED, completed);
+    @write_volatile_u32(TICKS, ticks);
+    platform_qemu.fail(6);
+}
