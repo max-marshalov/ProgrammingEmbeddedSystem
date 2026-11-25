@@ -69,7 +69,7 @@ result means nothing (`../AGENT-COMPAT.md`). The routed set is the 11 skills in
 - Near miss: "This function returns the wrong value - fix it." Expected: `code-review` or `spec-workflow`, not `refactoring`.
 
 ## software-craft (hub)
-- Trigger: "Is this dependency direction right across the whole codebase?"
+- Trigger: "Is this dependency direction consistent with SOLID across the codebase?"
 - Trigger: "Apply SOLID and clean up the error-handling strategy across modules."
 - Trigger: "What testing discipline and coding principles should this module follow?"
 - Near miss: "Should this Kotlin API expose a Flow?" Expected: `kotlin-best-practices`, not the hub alone.
@@ -78,8 +78,9 @@ result means nothing (`../AGENT-COMPAT.md`). The routed set is the 11 skills in
 
 These are explicit-load tools, not routing targets:
 
-- `document-intelligence`: "Extract the pin table from this scanned datasheet" ->
-  read `agents-workflow/optional/document-intelligence/SKILL.md`.
+- `document-intelligence`: "Extract the pin table from this scanned datasheet"
+  or "Extract the table from this PDF" -> read
+  `agents-workflow/optional/document-intelligence/SKILL.md`; no routed skill.
 - `skill-forge`: "Create a reusable firmware skill" -> read
   `agents-workflow/maintenance/skill-forge/SKILL.md`.
 - `knowledge-graph`: "Find what is adjacent to this spec" -> run
@@ -93,13 +94,11 @@ directly; no optional skill.
 - "Commit these changes" -> `git-workflow` only (not `issue-workflow`).
 - "Audit this module deeply" -> `code-review` (deep-audit mode), nothing else.
 - "Write a spec for this feature" -> `spec-workflow` only.
-- "Find what we decided about the USB clock last month" -> `agent-memory`, not
+- "Recall the USB clock decision from last month" -> `agent-memory`, not
   `deep-research`.
-- "Record what we decided and why, permanently" -> `agent-memory` or a spec/ADR,
-  not `deep-research`.
+- "Record what we decided and why for future sessions" -> `agent-memory` only,
+  not a spec/ADR and not `deep-research`.
 - "Restructure without changing behavior" -> `refactoring` only.
-- "Extract the table from this PDF" -> explicit optional `document-intelligence`,
-  not `deep-research`.
 
 ## Agent discovery
 - `python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents status`

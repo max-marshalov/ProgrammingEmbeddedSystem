@@ -45,7 +45,9 @@ python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents li
 It links `.claude/skills` and `.agents/skills` to the routed bundle and creates
 the root `CLAUDE.md` pointer (Claude Code loads `CLAUDE.md`; every other agent
 loads `AGENTS.md`; both point at the same contract). Run it once per clone, per
-machine. Relink after moving or deleting a skill directory.
+machine. Relink only after moving the bundle itself: each surface is an absolute
+link to `agents-workflow/skills/`, so adding or deleting a skill inside it is
+visible without relinking.
 
 Until those surfaces exist, no agent *discovers* these skills - it can only read
 them as files when told to.

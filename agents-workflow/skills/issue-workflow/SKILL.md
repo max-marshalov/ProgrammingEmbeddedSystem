@@ -39,7 +39,7 @@ the local fallback below instead of guessing.
 
 The FSM is the point; GitHub is only one way to store it. Keep the same states
 and the same artifacts in the project's task files and generated
-`tasks/INDEX.md` (`maintenance/scripts/task_index.py`):
+`tasks/INDEX.md` (`agents-workflow/maintenance/scripts/task_index.py`):
 
 | GitHub artifact | Local equivalent |
 |---|---|

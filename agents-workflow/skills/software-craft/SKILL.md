@@ -28,7 +28,7 @@ Settle principles here, then apply the branch skill for language/task specifics:
 | Compiler frontend, semantics, IR/CFG/SSA, passes | `compiler-engineering` |
 | Reviewing a diff / deep audit | `code-review` |
 | Structural change without behavior change | `refactoring` |
-| A language with no skill yet | `maintenance/skill-forge` (add as a branch) |
+| A language with no skill yet | read `agents-workflow/maintenance/skill-forge/SKILL.md`, then add as a branch |
 
 ## Default approach
 

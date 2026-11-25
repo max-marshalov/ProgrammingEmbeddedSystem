@@ -40,8 +40,9 @@ Rules when adding to the tree:
   then …"; add a row to the hub's branches table; add the `part-of` edge in
   `maintenance/knowledge-graph/scripts/graph_extract.py` and a line in `TREE.md`.
 - **Do not pre-create** speculative branches (every UI toolkit, every language).
-  Grow the tree on demand with `maintenance/skill-forge` when a project needs
-  it - each new top-level skill is preloaded metadata and a shadowing risk.
+  Grow the tree on demand by reading `maintenance/skill-forge/SKILL.md` (bundle
+  root) when a project needs it - each new top-level skill is preloaded metadata
+  and a shadowing risk.
 
 ## Where skills live and how agents discover them
 

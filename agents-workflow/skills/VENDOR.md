@@ -45,8 +45,8 @@ python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py vendor li
 
 The root `.gitmodules` registers `agents-workflow/vendor/...`; the manifest
 below uses paths relative to the bundle (`agents-workflow/`). The bundle is
-not a separate Git repository. Python commands using `skills/...` elsewhere
-in this document assume `cd agents-workflow`.
+not a separate Git repository. Python commands using `skills/...` or
+`maintenance/...` elsewhere in this document assume `cd agents-workflow`.
 
 To update a vendor, check out the selected revision under `agents-workflow/vendor/<src>`,
 update the manifest commit, and stage the gitlink in the project repository.
