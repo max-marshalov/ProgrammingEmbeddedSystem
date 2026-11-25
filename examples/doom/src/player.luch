@@ -216,6 +216,41 @@ fn point_left_of_line(l: map.Line, px: i32, py: i32) -> bool {
     return cross > 0;
 }
 
+fn trace_clear(px: i32, py: i32, tx: i32, ty: i32, skip: u32) -> bool {
+    let dx: i32 = tx - px;
+    let dy: i32 = ty - py;
+    let n: i32 = max32(abs32(dx), abs32(dy)) / 8 + 1;
+    let k: i32 = 1;
+    while k < n {
+        let x: i32 = px + (dx * k) / n;
+        let y: i32 = py + (dy * k) / n;
+        let i: u32 = 0;
+        while i < map.line_count() {
+            if i != skip && line_solid(i) {
+                let l: map.Line = map.line(i);
+                let x1: i32 = map.vertex_x(l.v1 as u32);
+                let y1: i32 = map.vertex_y(l.v1 as u32);
+                let x2: i32 = map.vertex_x(l.v2 as u32);
+                let y2: i32 = map.vertex_y(l.v2 as u32);
+                if point_seg_dist2(x, y, x1, y1, x2, y2) < 2 * 2 { return false; }
+            }
+            i = i + 1;
+        }
+        k = k + 1;
+    }
+    return true;
+}
+
+fn line_mid(li: u32) -> i32 {
+    let l: map.Line = map.line(li);
+    return (map.vertex_x(l.v1 as u32) + map.vertex_x(l.v2 as u32)) / 2;
+}
+
+fn line_mid_y(li: u32) -> i32 {
+    let l: map.Line = map.line(li);
+    return (map.vertex_y(l.v1 as u32) + map.vertex_y(l.v2 as u32)) / 2;
+}
+
 fn line_solid(li: u32) -> bool {
     let l: map.Line = map.line(li);
     if l.left == 0xFFFFu16 { return true; }
@@ -374,14 +409,25 @@ pub fn use_line(li: u32) -> bool {
     let x2: i32 = map.vertex_x(l.v2 as u32);
     let y2: i32 = map.vertex_y(l.v2 as u32);
     if point_seg_dist2(px, py, x1, y1, x2, y2) > USE_RANGE * USE_RANGE { return false; }
+    if !trace_clear(px, py, line_mid(li), line_mid_y(li), li) { return false; }
     let side: u32 = 0u32;
     if point_left_of_line(l, px, py) { side = 1u32; }
     return specials.use(li, side, P.keys, px, py);
 }
 
 pub fn fire_line(li: u32) -> bool {
-    if !P.ready { return false; }
-    return specials.fire(li, PX >> 16, PY >> 16);
+    if !P.ready || li >= map.line_count() { return false; }
+    let l: map.Line = map.line(li);
+    let px: i32 = PX >> 16;
+    let py: i32 = PY >> 16;
+    let x1: i32 = map.vertex_x(l.v1 as u32);
+    let y1: i32 = map.vertex_y(l.v1 as u32);
+    let x2: i32 = map.vertex_x(l.v2 as u32);
+    let y2: i32 = map.vertex_y(l.v2 as u32);
+    if point_seg_dist2(px, py, x1, y1, x2, y2) > 1024 * 1024 { return false; }
+    if point_left_of_line(l, px, py) { return false; }
+    if !trace_clear(px, py, line_mid(li), line_mid_y(li), li) { return false; }
+    return specials.fire(li, px, py);
 }
 
 pub fn can_stand_at(x16: i32, y16: i32) -> bool {
@@ -405,7 +451,10 @@ pub fn use() -> bool {
             if point_seg_dist2(px, py, ex1, ey1, ex2, ey2) <= USE_RANGE * USE_RANGE {
                 let side: u32 = 0u32;
                 if point_left_of_line(el, px, py) { side = 1u32; }
-                if side == 0u32 { specials.request_exit(); return true; }
+                if side == 0u32 && trace_clear(px, py, line_mid(e), line_mid_y(e), e) {
+                    specials.request_exit();
+                    return true;
+                }
             }
         }
         e = e + 1;
@@ -417,7 +466,8 @@ pub fn use() -> bool {
         let y1: i32 = map.vertex_y(l.v1 as u32);
         let x2: i32 = map.vertex_x(l.v2 as u32);
         let y2: i32 = map.vertex_y(l.v2 as u32);
-        if point_seg_dist2(px, py, x1, y1, x2, y2) <= USE_RANGE * USE_RANGE {
+        if point_seg_dist2(px, py, x1, y1, x2, y2) <= USE_RANGE * USE_RANGE
+            && trace_clear(px, py, line_mid(i), line_mid_y(i), i) {
             let side: u32 = 0u32;
             if point_left_of_line(l, px, py) { side = 1u32; }
             if specials.use(i, side, P.keys, px, py) { return true; }

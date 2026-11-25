@@ -38,6 +38,7 @@ static FLOOR_TARGET: i32[200] = [0; 200];
 
 static LIGHT_MODE: u8[200] = [0u8; 200];
 static LIGHT_BASE: u8[200] = [0u8; 200];
+static LIGHT_DARK: u8[200] = [0u8; 200];
 static LIGHT_DIR: i8[200] = [0i8; 200];
 
 static TICK: u32 = 0;
@@ -124,6 +125,29 @@ fn lowest_neighbor_floor(sec: u32) -> i32 {
     return low;
 }
 
+fn lowest_neighbor_light(sec: u32) -> u8 {
+    let low: u8 = 255u8;
+    let found: bool = false;
+    let i: u32 = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+            let a: u32 = map.side(l.right as u32).sector as u32;
+            let b: u32 = map.side(l.left as u32).sector as u32;
+            if a == sec {
+                let v: u8 = map.sector_light(b);
+                if !found || v < low { low = v; found = true; }
+            } else if b == sec {
+                let v: u8 = map.sector_light(a);
+                if !found || v < low { low = v; found = true; }
+            }
+        }
+        i = i + 1;
+    }
+    if !found { return map.sector_light(sec); }
+    return low;
+}
+
 fn highest_neighbor_floor(sec: u32) -> i32 {
     let high: i32 = 0;
     let found: bool = false;
@@ -168,6 +192,11 @@ pub fn init() {
         LIGHT_DIR[i] = -1i8;
         i = i + 1;
     }
+    i = 0;
+    while i < map.sector_count() {
+        LIGHT_DARK[i] = lowest_neighbor_light(i);
+        i = i + 1;
+    }
     TICK = 0;
     EXIT = false;
     CROSS_COUNT = 0u32;
@@ -175,11 +204,11 @@ pub fn init() {
     i = 0;
     while i < map.line_count() {
         let l: map.Line = map.line(i);
-        if l.special == 36u8 || l.special == 88u8 {
+        if (l.special == 36u8 || l.special == 88u8) && CROSS_COUNT < 32u32 {
             CROSS_LINES[CROSS_COUNT] = i;
             CROSS_COUNT = CROSS_COUNT + 1u32;
         }
-        if l.special == 48u8 {
+        if l.special == 48u8 && SCROLL_COUNT < 32u32 {
             SCROLL_LINES[SCROLL_COUNT] = i;
             SCROLL_COUNT = SCROLL_COUNT + 1u32;
         }
@@ -234,9 +263,8 @@ pub fn use(li: u32, side: u32, keys: u8, px: i32, py: i32) -> bool {
         return true;
     }
     if l.special == 1u8 || l.special == 26u8 || l.special == 27u8
-        || l.special == 28u8 || l.special == 31u8 || l.special == 103u8
-        || l.special == 46u8 {
-        let stay: bool = l.special == 31u8 || l.special == 103u8 || l.special == 46u8;
+        || l.special == 28u8 || l.special == 31u8 || l.special == 103u8 {
+        let stay: bool = l.special == 31u8 || l.special == 103u8;
         if l.tag != 0u8 { door_open_tag(l.tag, stay); }
         else {
             let sec: u32 = other_sector(l, px, py);
@@ -274,6 +302,7 @@ fn plat_sector(sec: u32) {
 }
 
 fn plat_tag(tag: u8) {
+    if tag == 0u8 { return; }
     let i: u32 = 0;
     while i < map.sector_count() {
         if map.sector_tag(i) == tag as u16 { plat_sector(i); }
@@ -292,6 +321,7 @@ fn floor_turbo_sector(sec: u32) {
 }
 
 fn floor_turbo_tag(tag: u8) {
+    if tag == 0u8 { return; }
     let i: u32 = 0;
     while i < map.sector_count() {
         if map.sector_tag(i) == tag as u16 { floor_turbo_sector(i); }
@@ -300,6 +330,7 @@ fn floor_turbo_tag(tag: u8) {
 }
 
 fn donut_tag(tag: u8) {
+    if tag == 0u8 { return; }
     // Doom donut: s1 tagged; s2 is the sector across s1's first line;
     // s3 is the first neighbor of s2 other than s1. Lower both to s3.
     let i: u32 = 0;
@@ -445,16 +476,17 @@ fn update_lights() {
         let mode: u8 = LIGHT_MODE[i];
         if mode != 0u8 {
             let base: u8 = LIGHT_BASE[i];
+            let dark: u8 = LIGHT_DARK[i];
             if mode == 2u8 || mode == 13u8 || mode == 4u8 {
                 if (TICK & 15u32) < 5u32 { map.set_light(i, base); }
-                else { map.set_light(i, 0u8); }
+                else { map.set_light(i, dark); }
             } else if mode == 3u8 || mode == 12u8 {
                 if (TICK & 31u32) < 5u32 { map.set_light(i, base); }
-                else { map.set_light(i, 0u8); }
+                else { map.set_light(i, dark); }
             } else if mode == 1u8 {
                 let n: u32 = (TICK * 7u32 + i * 13u32) & 31u32;
                 if n < 16u32 { map.set_light(i, base); }
-                else { map.set_light(i, 0u8); }
+                else { map.set_light(i, dark); }
             } else if mode == 8u8 {
                 let v: i32 = map.sector_light(i) as i32;
                 if LIGHT_DIR[i] < 0i8 { v = v - 8; if v <= base as i32 - 32 { v = base as i32 - 32; LIGHT_DIR[i] = 1i8; } }

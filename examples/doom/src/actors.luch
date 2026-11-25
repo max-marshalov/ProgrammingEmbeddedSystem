@@ -31,6 +31,9 @@ static PJ_KIND: u8[16] = [0u8; 16];
 static PJ_LIFE: u16[16] = [0u16; 16];
 static PJ_OWNER: u8[16] = [0u8; 16];
 static PJ_SRC: u16[16] = [0u16; 16];
+static BARREL_DAMAGE: i32 = 0;
+static BARREL_X: i32 = 0;
+static BARREL_Y: i32 = 0;
 
 fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
 
@@ -113,6 +116,7 @@ pub fn init() {
     while i < MAX_ACTORS { LIVE[i] = false; DEAD[i] = false; AHP[i] = 0; ACD[i] = 0; i = i + 1; }
     i = 0;
     while i < MAX_PROJECTILES { PJ_LIVE[i] = false; PJ_LIFE[i] = 0u16; i = i + 1; }
+    BARREL_DAMAGE = 0;
     i = 0;
     while i < map.thing_count() {
         let t: map.Thing = map.thing(i);
@@ -149,9 +153,12 @@ pub fn hit(i: u32, damage: i32) {
     if is_barrel(AKIND[i]) {
         LIVE[i] = false;
         DEAD[i] = true;
+        BARREL_X = AX[i];
+        BARREL_Y = AY[i];
+        BARREL_DAMAGE = 40;
         let b: u32 = 0;
         while b < map.thing_count() {
-            if LIVE[b] && is_monster(AKIND[b]) {
+            if b != i && LIVE[b] && (is_monster(AKIND[b]) || is_barrel(AKIND[b])) {
                 let dx: i32 = (AX[b] - AX[i]) >> 16;
                 let dy: i32 = (AY[b] - AY[i]) >> 16;
                 if dx * dx + dy * dy < 128 * 128 { hit(b, 40); }
@@ -281,6 +288,11 @@ fn update_projectiles(px: i32, py: i32) -> i32 {
     return damage;
 }
 
+pub fn projectile_live(i: u32) -> bool { if i >= MAX_PROJECTILES { return false; } return PJ_LIVE[i]; }
+pub fn projectile_x(i: u32) -> i32 { return PJ_X[i]; }
+pub fn projectile_y(i: u32) -> i32 { return PJ_Y[i]; }
+pub fn projectile_kind(i: u32) -> u8 { return PJ_KIND[i]; }
+
 pub fn spawn_player_projectile(kind: u8, px: i32, py: i32, angle: u32) {
     let c: i32 = fixed.cos_q8(angle);
     let s: i32 = fixed.sin_q8(angle);
@@ -352,6 +364,12 @@ pub fn update(px: i32, py: i32) -> i32 {
         }
         i = i + 1;
     }
+    if BARREL_DAMAGE > 0 {
+        let dx: i32 = (px - BARREL_X) >> 16;
+        let dy: i32 = (py - BARREL_Y) >> 16;
+        if dx * dx + dy * dy < 128 * 128 { damage = damage + BARREL_DAMAGE; }
+        BARREL_DAMAGE = 0;
+    }
     return damage;
 }
 
@@ -387,7 +405,10 @@ pub fn pickup(px: i32, py: i32) -> u32 {
                 if k == 13u16 || k == 38u16 { return 12; }
                 if k == 2005u16 { return 13u32; }
                 if k >= 2001u16 && k <= 2004u16 { return 6u32 + ((k - 2001u16) as u32); }
-                return 5;
+                // Unknown pickups stay in the world instead of being consumed
+                // for no effect.
+                LIVE[i] = true;
+                return 0u32;
             }
         }
         i = i + 1;

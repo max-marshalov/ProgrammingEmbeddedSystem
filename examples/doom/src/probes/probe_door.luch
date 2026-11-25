@@ -15,6 +15,7 @@ pub fn run() {
     let i: u32 = 0;
     while i < map.sector_count() { BEFORE[i] = map.ceiling_height(i); i = i + 1; }
     if !player.use() { platform_qemu.fail(3); return; }
+    i = 0;
     while i < 100 { player.update_doors(); i = i + 1; }
     let changed: u32 = 0;
     i = 0;
