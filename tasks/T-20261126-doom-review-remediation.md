@@ -416,3 +416,40 @@ middle-span инвертирован; oracle повторяет ошибку.
   `docs/vendor/SDK_cLAB/Core/Src/main.c:153-194`.
 - Doomwiki: https://doomwiki.org/wiki/Lighting_effects,
   https://doomwiki.org/wiki/Sector.
+
+## Remaining tasks (2026-11-26)
+
+These are the only open items after R1–R6 and the targeted re-review.
+
+### P1.8 acceptance
+
+- [ ] `test_lifts`: E1M2 L178/L715/L869 — floor descends, waits 105 ticks,
+  returns; exact target sectors.
+- [ ] `test_floor`: E1M1 L308 special 36 — floor reaches highest neighbour +8
+  and does not pump on repeat crossing.
+- [ ] `test_effects`: sector 7 damage 5 HP per 32 ticks; 8/13 light only;
+  secret 9 counts once; light blink returns to neighbour minimum.
+- [ ] `test_weapons`: pistol/shotgun/chaingun/rocket/plasma/chainsaw ammo and
+  fallback; manual switch input; chainsaw range 64.
+- [ ] `test_combat`: projectile owner, rocket wall splash, barrel chain,
+  lost soul HP, monster HP table.
+- [ ] `test_hud`: decode 1/10/100/200/999, armor, keys R/Y/B, weapon 1–7,
+  secret counter.
+- [ ] `test_transition`: E1M1→E1M2 carries health/armor/weapons/ammo, resets
+  keys/secrets, death restarts.
+- [ ] `test_specials`: every line/sector special in E1M1/E1M2 has a test or a
+  written N/A; 9 donut, 46 GR, 48 scroll, 62/88/103 must be exercised.
+
+### Gameplay follow-ups
+
+- [ ] Manual weapon switch: input bit, keypad mapping, probe and README.
+- [ ] Barrel chain: accumulate multiple barrel hits per tick instead of one
+  `BARREL_X/Y/DAMAGE` slot.
+- [ ] Door close: reverse when the player circle or any monster overlaps the
+  leaf, not only when the player's center is in the door sector.
+- [ ] `actors.point_seg`: add the `len2 >= 65536` shift guard used by
+  `player.point_seg_dist2`.
+- [ ] Route validator: front-side/LOS/key assertions matching
+  `use_line`/`fire_line`; front-side-only action fallback.
+- [ ] Test hardening: non-default style/FOV camera; non-empty reference frames;
+  flash register pins already added.
