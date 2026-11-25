@@ -1,4 +1,4 @@
-// Minimal 128x64 status bar: health, ammo, keys, weapon. 3x5 digits.
+// Minimal 128x64 status bar: health, ammo, keys, weapon. 5x7 digits.
 #[cfg(profile = "flash")]
 import platform_flash as platform;
 #[cfg(not(profile = "flash"))]
@@ -8,6 +8,17 @@ import player;
 const HUD_Y: i32 = 56;
 
 static DIGITS: u8[150] = [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1];
+static DIGITS5: u8[70] = [
+    0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E,
+    0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E,
+    0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F,
+    0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E,
+    0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02,
+    0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E,
+    0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E,
+    0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08,
+    0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E,
+    0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C];
 
 fn draw_digit(x: i32, y: i32, digit: i32) {
     let i: i32 = 0;
@@ -17,15 +28,26 @@ fn draw_digit(x: i32, y: i32, digit: i32) {
     }
 }
 
-fn draw_num(x: i32, value: i32, digits: i32) {
-    let v: i32 = value;
+fn draw_digit5(x: i32, y: i32, digit: i32) {
+    let r: i32 = 0;
+    while r < 7 {
+        let bits: u8 = DIGITS5[digit * 7 + r];
+        let c: i32 = 0;
+        while c < 5 {
+            if (bits & (1u8 << (4 - c))) != 0u8 { platform.plot(x + c, y + r, true); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+}
+
+fn draw_num5(x: i32, value: i32, digits: i32) {
     let d: i32 = digits - 1;
     while d >= 0 {
         let p: i32 = 1;
         let k: i32 = 0;
         while k < d { p = p * 10; k = k + 1; }
-        let n: i32 = (v / p) % 10;
-        draw_digit(x + d * 4, HUD_Y + 1, n);
+        draw_digit5(x + d * 6, HUD_Y + 1, (value / p) % 10);
         d = d - 1;
     }
 }
@@ -37,8 +59,8 @@ pub fn draw() {
         while y < 64 { platform.plot(x, y, false); y = y + 1; }
         x = x + 1;
     }
-    draw_num(2, player.health(), 3);
-    draw_num(20, player.ammo(), 2);
+    draw_num5(2, player.health(), 3);
+    draw_num5(22, player.ammo(), 2);
     if player.keys() != 0u8 { draw_digit(36, HUD_Y + 1, 7); }
     if player.weapon() == 2u8 { draw_digit(44, HUD_Y + 1, 9); }
 }
