@@ -95,6 +95,7 @@ COMPILER=../../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_doors.sh`, `test_exit.sh` | дверь special 1 и exit-переключатель |
 | `test_flash_build.sh` | flash-профиль, PLL/I2C register pins |
+| `test_specials.sh` | лифт 62, floor 36, damage, GR 46, scroll 48, donut 9 |
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
 | `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
 | `test_video.sh` | запись 8 кадров QEMU → GIF, проверка буфера и размеров |

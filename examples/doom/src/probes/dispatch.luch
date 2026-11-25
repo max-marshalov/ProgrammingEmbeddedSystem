@@ -1,6 +1,8 @@
 // Select exactly one probe program; --feature probe enables probe mode.
 #[cfg(feature = "probe_m0")]
 import probe_m0 as probe;
+#[cfg(feature = "probe_accept")]
+import probe_accept as probe;
 #[cfg(feature = "probe_actors")]
 import probe_actors as probe;
 #[cfg(feature = "probe_assets")]
