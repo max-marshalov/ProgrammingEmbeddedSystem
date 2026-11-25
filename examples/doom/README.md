@@ -83,6 +83,23 @@ python3 tools/route.py --check --out src/route.luch
 В `compiler/src/test` Doom-специфичных тестов нет: walkthrough проверяется
 только `test_walkthrough.sh`.
 
+## Снимки экрана
+
+`tools/capture_frames.py` собирает `probe_render`, передаёт камере tape
+`(x, y, angle, map, repeat)`, забирает из QEMU CCM-кадр `0x10008000`
+(128×64, 1 бит) и сохраняет PNG. PNG — только представление; исходный кадр
+остаётся 1-битным. Скрипт использует стандартную библиотеку Python, без
+Pillow и ImageMagick.
+
+```bash
+python3 tools/capture_frames.py
+python3 tools/capture_frames.py --scene e1m1-spawn --scale 1
+```
+
+Сцены: `e1m1-spawn`, `e1m1-room`, `e1m1-exit`, `e1m2-spawn`, `e1m2-room`.
+По умолчанию PNG масштабируется ×4; `--scale 1` даёт точные 128×64.
+Результат пишется в `captures/`, каталог в `.gitignore` и не коммитится.
+
 ## Раскладка
 
 ```
