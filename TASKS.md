@@ -71,6 +71,9 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-26: создана T-20261126-doom-weapon-sprite: отображение
+  небольшого оружия от первого лица с отдачей и вспышкой; задача в backlog,
+  реализация не начата.
 - 2026-11-26: выполнена T-20261126-doom-hud-groups: HUD разделён на
   `H`/`A`/`B` (HP/Armor/Bullets), 3×5 цифры, промежутки 5 px, открытая `B`; добавлены
   `probe_hud`/`test_hud.sh`; firmware 84,560 B, data+bss 35,232 B.
