@@ -1,0 +1,10 @@
+// Profile-selected platform import; inactive import must not be resolved.
+#[cfg(profile = "qemu")]
+import platform_qemu as platform;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+
+fn main() {
+    platform.clear_frame();
+    platform.set_state(1);
+}
