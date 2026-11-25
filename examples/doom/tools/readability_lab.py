@@ -97,9 +97,9 @@ def capture_variant(
         raise RuntimeError(f"{variant.label}/{scene_name}: empty frame")
     directory = out_dir / variant.label.lower()
     directory.mkdir(parents=True, exist_ok=True)
-    cf.write_png(directory / f"{scene_name}.png", pixels, 1)
-    if args.scale > 1:
-        cf.write_png(directory / f"{scene_name}-{args.scale}x.png", pixels, args.scale)
+    cf.write_png(directory / f"{scene_name}-{args.scale}x.png", pixels, args.scale)
+    if args.scale == 1:
+        cf.write_png(directory / f"{scene_name}.png", pixels, 1)
     return {
         "variant": variant.label,
         "scene": scene_name,

@@ -4,6 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 COMPILER=${COMPILER:-$ROOT/../../compiler/dist/linux/luch/bin/luch}
 LLVM_BIN=${LUCH_LLVM_BIN:-/usr/bin}
+LLVM_SIZE=${LLVM_SIZE:-llvm-size}
 OUT=${TMPDIR:-/tmp}/doom-size-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
@@ -14,7 +15,7 @@ fw, assets, elf = sys.argv[1:4]
 fs, a = os.path.getsize(fw), os.path.getsize(assets)
 assert fs <= 0x00040000, (fs, "firmware overlaps asset region")
 assert 0x08040000 + a <= 0x08200000, (a, "assets exceed flash")
-out = subprocess.check_output(["llvm-size", "-A", elf], text=True)
+out = subprocess.check_output([os.environ.get("LLVM_SIZE", "llvm-size"), "-A", elf], text=True)
 sec = {}
 for line in out.splitlines():
     p = line.split()

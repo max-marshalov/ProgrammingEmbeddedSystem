@@ -182,12 +182,16 @@ def main() -> int:
 
     if not 1 <= args.frames <= MAX_FRAMES:
         parser.error(f"--frames must be 1..{MAX_FRAMES}")
+    if args.start_tick is not None and args.start_tick < 0:
+        parser.error("--start-tick must be non-negative")
     if args.stride < 1:
         parser.error("--stride must be positive")
     if args.fps <= 0:
         parser.error("--fps must be positive")
     if args.scale < 1:
         parser.error("--scale must be positive")
+    if shutil.which(args.ffmpeg) is None:
+        parser.error(f"ffmpeg not found: {args.ffmpeg}")
     for label, path in (("compiler", args.compiler), ("asset", args.asset),
                         ("qemu", args.qemu), ("probe", args.probe)):
         if not path.exists():

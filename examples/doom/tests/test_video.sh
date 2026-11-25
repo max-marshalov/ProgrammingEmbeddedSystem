@@ -7,6 +7,8 @@ COMPILER=${COMPILER:-$ROOT/../../compiler/dist/linux/luch/bin/luch}
 LLVM_BIN=${LUCH_LLVM_BIN:-/usr/bin}
 QEMU=${LUCH_QEMU:-/usr/bin/qemu-system-arm}
 FFMPEG=${FFMPEG:-ffmpeg}
+LLVM_NM=${LLVM_NM:-llvm-nm}
+FFPROBE=${FFPROBE:-ffprobe}
 OUT=${TMPDIR:-/tmp}/doom-video-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
@@ -14,7 +16,7 @@ mkdir -p "$OUT"
 "$COMPILER" "$ROOT/src/main.luch" --profile qemu --feature probe \
     --feature probe_video --llvm-bin "$LLVM_BIN" -o "$OUT/video.bin"
 
-end=$(llvm-nm "$OUT/video.elf" | awk '$3 == "_ebss" { print $1 }')
+end=$("$LLVM_NM" "$OUT/video.elf" | awk '$3 == "_ebss" { print $1 }')
 [ -n "$end" ] || { echo "FAIL: _ebss not found" >&2; exit 1; }
 python3 - "$end" <<'PY'
 import sys
@@ -42,7 +44,7 @@ for i, frame in enumerate(frames):
         raise SystemExit(f"FAIL: frame {i} is blank ({pixels} pixels)")
 PY
 
-info=$(ffprobe -v error -select_streams v:0 \
+info=$("$FFPROBE" -v error -select_streams v:0 \
     -show_entries stream=width,height,nb_frames -of csv=p=0 "$OUT/e1m1-spawn.gif")
 [ "$info" = "512,256,8" ] || {
     echo "FAIL: unexpected GIF stream: $info" >&2
