@@ -164,3 +164,6 @@ P2 зависит от путей P1; порядок обязателен.
 - 2026-11-25 — created — план переноса `compiler/examples/tetris` →
   `examples/tetris` на ветке от `main`: инвентарь правок, перенос проверки из
   сьюта компилятора в пример, порядок коммитов и verification.
+- 2026-11-25 — implemented — дерево перенесено в `examples/tetris/`;
+  `TetrisExampleTest` заменён на `examples/tetris/tests/engine-check.sh`
+  (host O0/O2, ARM/QEMU, flash).
