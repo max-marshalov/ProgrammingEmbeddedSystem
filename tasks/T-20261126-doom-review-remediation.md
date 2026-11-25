@@ -1,6 +1,6 @@
 # T-20261126-doom-review-remediation - исправление review-находок Doom
 
-- **Status:** backlog (план; реализация не начата)
+- **Status:** in progress (2026-11-26): R1–R4 done; R5.1–R5.3 + sprite map done; R5.4 tag/mask/WAD, R5.5, R6–R8 open
 - **Spec:** R-DOOM-1
 - **Parent:** T-20261125-doom-port, T-20261125-doom-m5
 - **Review:** knowledge-base/doom-review-branch-2026-11-26.md
@@ -227,7 +227,7 @@ middle-span инвертирован; oracle повторяет ошибку.
   `ffmpeg` проверять до запуска QEMU.
 - `readability_lab --scale 1` и HTML naming; buffer/count — одна
   константа, проверка `_ebss + frames*1024 + stack < 0x20020000`.
-- `test_video.sh`: default path, tape signedness, 16 frames,
+- `test_video.sh`: default path, tape signedness, 12 frames,
   `--format gif`/`mp4`.
 
 Коммит: `fix(doom): align video capture limits and tape format`.
