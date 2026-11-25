@@ -6,7 +6,7 @@ import actors;
 const RADIUS: i32 = 16;
 static RADIUS_NOW: i32 = 16;
 const STEP: i32 = 24;
-const USE_RANGE: i32 = 96;
+const USE_RANGE: i32 = 64;
 
 pub struct Player {
     x: i32;
@@ -26,6 +26,8 @@ static PX: i32 = 0;
 static PY: i32 = 0;
 static DOOR_TARGET: i32[200] = [0; 200];
 static DOOR_ACTIVE: bool[200] = [false; 200];
+static FLOOR_TARGET: i32[200] = [0; 200];
+static FLOOR_ACTIVE: bool[200] = [false; 200];
 static EXIT_REQ: bool = false;
 
 fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
@@ -50,7 +52,11 @@ pub fn spawn(map_index: u32) -> bool {
             EXIT_REQ = false;
             P.ready = true;
             let s: u32 = 0;
-            while s < map.sector_count() { DOOR_ACTIVE[s] = false; DOOR_TARGET[s] = 0; s = s + 1; }
+            while s < map.sector_count() {
+                DOOR_ACTIVE[s] = false; DOOR_TARGET[s] = 0;
+                FLOOR_ACTIVE[s] = false; FLOOR_TARGET[s] = 0;
+                s = s + 1;
+            }
             return true;
         }
         i = i + 1;
@@ -277,6 +283,122 @@ pub fn pickup() -> u32 {
     return code;
 }
 
+fn other_sector(l: map.Line, px: i32, py: i32) -> u32 {
+    if l.tag != 0u8 { return door_sector_for(l); }
+    let back: u16 = l.left;
+    if point_left_of_line(l, px, py) { back = l.right; }
+    if back == 0xFFFFu16 { return 0xFFFFFFFFu32; }
+    return map.side(back as u32).sector as u32;
+}
+
+fn open_door_sector(sec: u32) {
+    if sec == 0xFFFFFFFFu32 || sec >= map.sector_count() { return; }
+    let f: i32 = map.floor_height(sec);
+    if map.ceiling_height(sec) <= f + 4 {
+        DOOR_TARGET[sec] = f + 72;
+    } else {
+        DOOR_TARGET[sec] = f;
+    }
+    DOOR_ACTIVE[sec] = true;
+}
+
+fn open_door_tag(tag: u8) {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if map.sector_tag(i) == tag as u16 {
+            let f: i32 = map.floor_height(i);
+            DOOR_TARGET[i] = f + 72;
+            DOOR_ACTIVE[i] = true;
+        }
+        i = i + 1;
+    }
+}
+
+fn lowest_neighbor_floor(sec: u32) -> i32 {
+    let low: i32 = map.floor_height(sec);
+    let i: u32 = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+            let a: u32 = map.side(l.right as u32).sector as u32;
+            let b: u32 = map.side(l.left as u32).sector as u32;
+            if a == sec && map.floor_height(b) < low { low = map.floor_height(b); }
+            if b == sec && map.floor_height(a) < low { low = map.floor_height(a); }
+        }
+        i = i + 1;
+    }
+    return low;
+}
+
+fn lower_floor_sector(sec: u32) {
+    if sec == 0xFFFFFFFFu32 || sec >= map.sector_count() { return; }
+    let low: i32 = lowest_neighbor_floor(sec);
+    if low < map.floor_height(sec) {
+        FLOOR_TARGET[sec] = low;
+        FLOOR_ACTIVE[sec] = true;
+    }
+}
+
+fn lower_floor_tag(tag: u8) {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if map.sector_tag(i) == tag as u16 { lower_floor_sector(i); }
+        i = i + 1;
+    }
+}
+
+fn trigger_line(li: u32, px: i32, py: i32) -> bool {
+    if li >= map.line_count() { return false; }
+    let l: map.Line = map.line(li);
+    let x1: i32 = map.vertex_x(l.v1 as u32);
+    let y1: i32 = map.vertex_y(l.v1 as u32);
+    let x2: i32 = map.vertex_x(l.v2 as u32);
+    let y2: i32 = map.vertex_y(l.v2 as u32);
+    if point_seg_dist2(px, py, x1, y1, x2, y2) > USE_RANGE * USE_RANGE { return false; }
+    let mx: i32 = (x1 + x2) / 2;
+    let my: i32 = (y1 + y2) / 2;
+    if !trace_clear(px, py, mx, my) { return false; }
+    if l.special == 11u8 {
+        EXIT_REQ = true;
+        return true;
+    }
+    if l.special == 26u8 && !has_key(1u8) { return false; }
+    if l.special == 27u8 && !has_key(2u8) { return false; }
+    if l.special == 28u8 && !has_key(4u8) { return false; }
+    let sec: u32 = other_sector(l, px, py);
+    if sec == 0xFFFFFFFFu32 { return false; }
+    if l.special == 1u8 || l.special == 26u8 || l.special == 27u8 || l.special == 28u8 {
+        open_door_sector(sec);
+        return true;
+    }
+    if l.special == 31u8 || l.special == 103u8 {
+        if l.tag != 0u8 { open_door_tag(l.tag); }
+        else { open_door_sector(sec); }
+        return true;
+    }
+    if l.special == 46u8 {
+        if l.tag != 0u8 { open_door_tag(l.tag); }
+        else { open_door_sector(sec); }
+        return true;
+    }
+    if l.special == 62u8 || l.special == 88u8 || l.special == 36u8 {
+        if l.tag != 0u8 { lower_floor_tag(l.tag); }
+        else { lower_floor_sector(sec); }
+        return true;
+    }
+    return false;
+}
+
+pub fn use_line(li: u32) -> bool {
+    if !P.ready { return false; }
+    return trigger_line(li, PX >> 16, PY >> 16);
+}
+
+pub fn fire_line(li: u32) -> bool {
+    if !P.ready { return false; }
+    return trigger_line(li, PX >> 16, PY >> 16);
+}
+
 pub fn use() -> bool {
     if !P.ready { return false; }
     let px: i32 = PX >> 16;
@@ -349,6 +471,13 @@ pub fn update_doors() {
             if c < t { map.set_ceiling(i, min32(t, c + 2)); }
             else if c > t { map.set_ceiling(i, max32(t, c - 2)); }
             if map.ceiling_height(i) == t { DOOR_ACTIVE[i] = false; }
+        }
+        if FLOOR_ACTIVE[i] {
+            let f: i32 = map.floor_height(i);
+            let t: i32 = FLOOR_TARGET[i];
+            if f < t { map.set_floor(i, min32(t, f + 4)); }
+            else if f > t { map.set_floor(i, max32(t, f - 4)); }
+            if map.floor_height(i) == t { FLOOR_ACTIVE[i] = false; }
         }
         i = i + 1;
     }

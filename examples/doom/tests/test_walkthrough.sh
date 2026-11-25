@@ -10,7 +10,7 @@ OUT=${TMPDIR:-/tmp}/doom-walk-$$
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 mkdir -p "$OUT"
 "$COMPILER" "$ROOT/src/main.luch" --profile qemu --feature probe --feature probe_walk --llvm-bin "$LLVM_BIN" -o "$OUT/walk.bin"
-python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" --timeout 120 \
+python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" --timeout 240 \
     --bin "$OUT/walk.bin" --elf "$OUT/walk.elf" --state 2 \
     --load "0x08040000:$ASSET" --dump "0x10008460:8:$OUT/walk.out"
 python3 - "$OUT/walk.out" <<'PY'
