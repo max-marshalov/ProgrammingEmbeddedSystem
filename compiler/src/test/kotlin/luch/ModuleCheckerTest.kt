@@ -193,6 +193,14 @@ class ModuleCheckerTest {
         bad("import hal.events;", "INVALID_IRQ_ENUM")
     }
 
+    @Test fun `imports resolve relative to the importing module`() {
+        file("pkg/two.luch", "pub const N: u8 = 7;")
+        file("pkg/one.luch", "import two; pub const N: u8 = two.N;")
+        // A root-level two.luch would win under the old root-relative resolver.
+        file("two.luch", "pub fn unrelated() {}")
+        ok("import pkg.one; fn f() -> u8 { return one.N; }")
+    }
+
     @Test fun `filesystem module identity preserves single storage and IRQ validation on Windows case aliases`() {
         file("stdlib.luch", "pub enum Irq { SysTick = 15 } pub static WORD: u32 = 0;")
         // Case-sensitive hosts use two ordinary aliases; Windows also exercises the

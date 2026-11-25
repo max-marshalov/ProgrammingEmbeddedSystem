@@ -23,10 +23,11 @@ internal object ModuleResolver {
     private class Module(val id: String, val file: String, val source: Program, val root: Boolean = false) {
         val members = linkedMapOf<String, Member>()
         val imports = linkedMapOf<String, Module>()
+        val directory: Path = Path.of(file).toAbsolutePath().normalize().parent
     }
 
     private class Loader(file: String, source: Program) {
-        private val directory = Path.of(file).toAbsolutePath().normalize().parent
+        private val rootDirectory = Path.of(file).toAbsolutePath().normalize().parent
         private val root = Module(Path.of(file).fileName.toString().removeSuffix(".luch"), file, source, true)
         private val modules = linkedMapOf(root.id to root)
         private val files = mutableMapOf(runCatching { Path.of(file).toRealPath() }
@@ -59,7 +60,10 @@ internal object ModuleResolver {
                 }
                 var target = modules[declaration.module]
                 if (target == null) {
-                    val path = directory.resolve(declaration.module.replace('.', '/') + ".luch")
+                    // stdlib is a program-level module; all other imports are relative
+                    // to the file that declares them.
+                    val base = if (declaration.module == "stdlib") rootDirectory else module.directory
+                    val path = base.resolve(declaration.module.replace('.', '/') + ".luch")
                     val canonical = try { path.toRealPath() } catch (e: IOException) {
                         error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
                         continue
@@ -103,7 +107,7 @@ internal object ModuleResolver {
                     error("INVALID_MAIN_MODULE", it.nameSpan, "Function main must be declared only in the main module")
                 }
             }
-            val stdlib = runCatching { files[directory.resolve("stdlib.luch").toRealPath()] }.getOrNull()?.takeUnless { it.root }
+            val stdlib = runCatching { files[rootDirectory.resolve("stdlib.luch").toRealPath()] }.getOrNull()?.takeUnless { it.root }
             if (stdlib != null) {
                 val irq = IrqModule.validate(stdlib.source, SourceSpan(stdlib.file, 0, 0))
                 diagnostics.addAll(irq.diagnostics)
