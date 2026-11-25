@@ -34,8 +34,8 @@
 | Область | Адрес | Размер | Содержимое |
 |---|---:|---:|---|
 | Flash, векторы+код | `0x08000000` | до `0x08040000` | startup, код, rodata |
-| Flash, ассеты | `0x08040000` | `0x080C0000` | `doom_assets.bin`, read-only |
-| Flash, запас | `0x080C0000` | до `0x08100000` | резерв/второй банк |
+| Flash, ассеты | `0x08040000` | `0x00080000` | `doom_assets.bin`, read-only |
+| Flash, запас | `0x080C0000` | `0x00040000` | резерв/второй банк |
 | SRAM | `0x20000000` | 128 КиБ | стек, `.data/.bss`, кадр, z-buffer, состояние |
 | CCM | `0x10000000` | 64 КиБ | hot-код, таблицы, QEMU tape/frame/state |
 
@@ -88,13 +88,13 @@ switch, picked items) — отдельные RAM-массивы.
 - Back-to-front обход оригинального BSP: nodes → subsectors → segs.
 - Для каждого seg: near/far plane clip, projected top/bottom, wall texture
   column, flat spans; z-buffer `u16[8192]` (128×64) для спрайтов и границ.
-- 16.16 fixed point, `FOCAL=52`; `viewx=128`, `viewy=20`, `viewz=41`.
+- 16.16 fixed point, `FOCAL=52`; `CENTER_X=64`, `CENTER_Y=32`, `viewz=floor+41`.
 - Sky — отдельный слой; горизонт и потолки без texture-mapped плоскостей
   (как Doom8088), полы — flat color/light level; это ограничение записано.
-- Освещение: sector light + distance falloff, 4 уровня, Atkinson-порог;
-  без colormap.
+- Освещение: sector light + distance falloff; стиль H — 5 плоских тонов,
+  контраст 20/16 и глубинные полосы стен; без colormap и Atkinson-порога.
 - Спрайты: billboard, clip по z-buffer, 1-bit маски.
-- HUD: 1–2 строки внизу кадра, не 32-пиксельный status bar.
+- HUD: 8-пиксельная полоса внизу кадра, шрифт 5×7, не 32-пиксельный status bar.
 
 ## 7. Данные карт
 

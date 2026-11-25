@@ -6,13 +6,13 @@ Branch: `feature/doom-port`.
 ## Verified
 
 - M0 compiler probe: structs, nested arrays, static aggregate init, `@addr_of`, `@read_volatile_u32`, QEMU loader.
-- M1 asset converter: 436,014 B / 443,386 B budget; 65 textures, 34 flats, 483 sprites, two maps; posts, masks, sector fields, blockmap; 16/16 unit tests; independent M1 review PASS.
+- M1 asset converter: 436,014 B / 443,386 B budget; 65 textures, 34 flats, 483 sprites, two maps; posts, masks, sector fields, blockmap; 16/16 unit tests; independent M1 review initially FAIL; fixes applied; re-review not run.
 - M2 runtime: asset container, map view, fixed point, QEMU/host frame equality; independent M2 review PASS.
-- M3 renderer: BSP walls, flats, sky, sprites with per-pixel z-buffer; near-clip fixed with `ratio16`/`interp16`; four-camera wall oracle diff 0/0/29/0 bits (E1M2 spawn 0.354%, within 1%); independent M3 re-review PASS. Default 1-bit style is H: 5-level flat tones, contrast 20/16, distance-banded wall shading and a darker back side; legacy style remains behind style bit 16.
+- M3 renderer: BSP walls, flats, sky, sprites with per-pixel z-buffer; near-clip fixed with `ratio16`/`interp16`; four-camera wall oracle diff 0/0/0/0 bits; independent M3 re-review PASS. Default 1-bit style is H: 5-level flat tones, contrast 20/16, distance-banded wall shading and a darker back side; legacy style remains behind style bit 16.
 - M4: movement, collision, doors, QEMU tape tests. `wall_between` overflow fixed by converting 16.16 deltas to map units before the cross products; `test_m4.sh` now passes movement/combat/door, `test_keys.sh` passes red key + red door.
-- M6 verified: stateful radius-16 route for E1M1/E1M2 (202/437 waypoints), doors/lifts/key/exit actions; QEMU `test_walk` and `test_walkthrough` pass 2 levels in 3336 ticks, end `(-311,2337)`.
-- M5/P1 core: `specials.luch` dispatcher for doors 1/28/31/103/46, lifts 62/88, floor 36, donut 9, scroll 48, sector damage/light/secrets; player z/step/ceiling and floor carry; ammo pools, weapons 1–7, chainsaw, HUD health/armor/ammo/keys/secrets; E1M1→E1M2 carry; projectile update for imp/rocket/plasma with wall/monster collision (simplified, no projectile sprites). `test_m4`, `test_keys`, `test_doors`, `test_exit`, `test_render`, `test_reference`, `test_runtime`, `test_determinism`, `test_map`, `test_size`, `test_video`, `test_walk`, `test_walkthrough` green.
-- M7: host render 0.441 ms/frame; flash image 82,240 B; assets 436,014 B; data+bss 35,296 B. Video buffer moved to `0x2001C000`, 12 frames (`_ebss=0x2001b01c`).
+- M6: stateful radius-16 route for E1M1/E1M2 (202/437 waypoints), doors/lifts/key/exit actions; QEMU `test_walk` and `test_walkthrough` pass 2 levels in 3336 ticks, end `(-311,2337)`; independent M6 re-review not run.
+- M5/P1 core (initial M5 review FAIL; P1.8 acceptance and re-review pending): `specials.luch` dispatcher for doors 1/28/31/103/46, lifts 62/88, floor 36, donut 9, scroll 48, sector damage/light/secrets; player z/step/ceiling and floor carry; ammo pools, weapons 1–7, chainsaw, HUD health/armor/ammo/keys/secrets; E1M1→E1M2 carry; projectile update for imp/rocket/plasma with wall/monster collision (simplified, no projectile sprites). `test_m4`, `test_keys`, `test_doors`, `test_exit`, `test_render`, `test_reference`, `test_runtime`, `test_determinism`, `test_map`, `test_size`, `test_video`, `test_walk`, `test_walkthrough` green.
+- M7: host render 0.441 ms/frame; flash image 82,576 B; assets 436,014 B; data+bss 35,296 B. Video buffer moved to `0x2001C000`, 12 frames (`_ebss=0x2001b01c`).
 - Current layout: one `src/main.luch`; `entry_qemu`/`entry_flash` and
   `platform_qemu`/`platform_flash` selected by `--profile`; probes live in
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
@@ -22,7 +22,7 @@ Branch: `feature/doom-port`.
 
 ## Open blockers
 
-1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: `Line.tag` u16, asset mask alignment, `map.select` commit ordering, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
+1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: asset mask alignment, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
 2. No board verification; display/keypad/timing remain QEMU-only assumptions.
 
 ## Tests

@@ -32,9 +32,8 @@ sh compiler/tools/build-app.sh
 
 ### Ассеты
 
-`assets/doom_assets.bin` — сгенерированный контейнер, а не исходник. Он уже
-лежит в репозитории, но после изменения конвертера его нужно пересобрать из
-`DOOM1.WAD` v1.9:
+`assets/doom_assets.bin` — сгенерированный контейнер, а не исходник. Он
+не хранится в Git; перед QEMU-тестами его нужно собрать из `DOOM1.WAD` v1.9:
 
 ```bash
 WAD=${WAD:-/tmp/wadpkg/usr/share/games/doom/doom1.wad}
@@ -167,7 +166,7 @@ python3 tools/capture_video.py --scene e1m2-key --start-tick 600
 | `e1m2-key` | E1M2 | 600 |
 | `e1m2-exit` | E1M2 | 1600 |
 
-`--frames 1..16`, `--stride` задаёт прореживание, `--start-tick` — начало
+`--frames 1..12`, `--stride` задаёт прореживание, `--start-tick` — начало
 сегмента. Стартовый тик должен оставлять в маршруте не меньше `frames * stride`
 тиков; иначе `probe_video` завершится ошибкой. Файлы пишутся в `captures/` и
 не коммитятся.
