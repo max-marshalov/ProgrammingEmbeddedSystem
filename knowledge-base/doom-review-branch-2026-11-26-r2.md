@@ -374,3 +374,26 @@ Do not merge until:
    performed on the resulting head.
 
 No push or PR was made during this review.
+
+## Targeted re-review (2026-11-26)
+
+Four reviewers re-checked the remediation slices at `abf4394`:
+
+- Renderer/oracle: **approve**. Live heights/light, backface cull, middle span,
+  0-bit oracle budget, sprite FOV and thing 48 verify. Two latent P2 oracle
+  inequivalences remain (near-clip u interpolation and the clipped-endpoint
+  column); neither manifests at the shipped cameras.
+- Flash: request changes, then fixed. `i2c_clear_flags()` now writes SR1 to
+  clear AF; `i2c_read_byte()` returns `0xFFFFFFFF` on timeout and the keypad
+  scan fails closed. `test_flash_build.sh` pins the PLL/I2C registers and
+  `luch_main`.
+- Docs/capture: request changes, then fixed. README route regeneration,
+  0.8 s video duration, action masks, test names, A–H variants and target SRAM
+  size corrected; WAD sector/seg validation added.
+- Gameplay: request changes. Fixed melee range, projectile spawn offset,
+  rocket wall splash, decoration HP, special 36 target, and route-action
+  retry. Still open: manual weapon switching, barrel chain accumulation,
+  door-close circle/monster check, and dedicated tests for these paths.
+
+The full remediation verdict remains **request changes** until P1.8 acceptance
+and the gameplay items above are closed.
