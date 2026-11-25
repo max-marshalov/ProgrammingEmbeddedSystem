@@ -59,13 +59,13 @@ fn draw_glyph3(x: i32, glyph: i32) {
 }
 
 fn draw_num5(x: i32, value: i32, digits: i32) {
-    let d: i32 = digits - 1;
-    while d >= 0 {
+    let d: i32 = 0;
+    while d < digits {
         let p: i32 = 1;
         let k: i32 = 0;
-        while k < d { p = p * 10; k = k + 1; }
+        while k < (digits - 1 - d) { p = p * 10; k = k + 1; }
         draw_digit5(x + d * 6, HUD_Y + 1, (value / p) % 10);
-        d = d - 1;
+        d = d + 1;
     }
 }
 
