@@ -332,7 +332,7 @@ def cmd_export_cards(a: argparse.Namespace) -> int:
 
 def _render_topic_dot(slug: str, d: Path, meta: dict) -> None:
     try:
-        sys.path.insert(0, str(REPO_ROOT / "skills" / "knowledge-graph" / "scripts"))
+        sys.path.insert(0, str(REPO_ROOT / "agents-workflow" / "maintenance" / "knowledge-graph" / "scripts"))
         from graph_core import write_dot  # type: ignore
         content = (
             f'digraph "kb-{slug}" {{\n'

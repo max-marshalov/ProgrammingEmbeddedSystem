@@ -75,7 +75,7 @@ def emit_router(g: Graph) -> str:
         "# Skills Router (Fast Path)",
         "",
         "> GENERATED from the knowledge graph by "
-        "`python skills/knowledge-graph/scripts/graph_build.py --emit-router`.",
+        "`python agents-workflow/maintenance/knowledge-graph/scripts/graph_build.py --emit-router`.",
         "> Do not edit by hand; edit the source tables in `AGENTS.md` / skill frontmatter "
         "and regenerate.",
         "",
@@ -95,7 +95,7 @@ def emit_router(g: Graph) -> str:
     lines += [
         "",
         "## Tool-Heavy Skills",
-        "- `knowledge-graph`: `python skills/knowledge-graph/scripts/graph_query.py ...`",
+        "- `knowledge-graph`: `python agents-workflow/maintenance/knowledge-graph/scripts/graph_query.py ...`",
         "- `deep-research`: `python skills/deep-research/scripts/deep_research.py ...`",
         "- `git-workflow`: `git ...`, `gh ...`",
         "",

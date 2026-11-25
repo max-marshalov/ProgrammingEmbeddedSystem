@@ -9,6 +9,9 @@ metadata:
 
 # Knowledge Graph
 
+Maintenance tool: this directory is not routed or discovered. Use it only for
+graph build/query operations.
+
 Materializes the relationships the repo already encodes implicitly (PR footers `Fixes #n` /
 `Spec: R-XXX` / `Tasks Log:`, spec/tag indexes, ROUTER combinations, FSM order, code imports)
 into one queryable typed graph. Spec: R-KG1.
@@ -24,9 +27,9 @@ stdlib-only Python; JSON cache at `agent-memory/.cache/graph.json`; DOT under
 
 ## Build / refresh
 ```
-python skills/knowledge-graph/scripts/graph_build.py            # all corpora -> cache + stats
-python skills/knowledge-graph/scripts/graph_build.py --no-code  # skip costly code corpus
-python skills/knowledge-graph/scripts/graph_build.py --dot      # whole graph -> DOT
+python maintenance/knowledge-graph/scripts/graph_build.py            # all corpora -> cache + stats
+python maintenance/knowledge-graph/scripts/graph_build.py --no-code  # skip costly code corpus
+python maintenance/knowledge-graph/scripts/graph_build.py --dot      # whole graph -> DOT
 ```
 Queries auto-build/refresh the cache when sources are newer (mtime), so explicit build is
 optional. Use `--no-cache` to force a rebuild.

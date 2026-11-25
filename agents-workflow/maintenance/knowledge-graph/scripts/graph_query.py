@@ -200,7 +200,7 @@ def cmd_route(g: Graph, a) -> int:
             if e.type in ("combines-with", "precedes", "gates"):
                 required.add(e.dst)
     print(f"# route for intent: '{a.intent}'")
-    print("baseline: prompt-archive + agent-memory")
+    print("baseline: agent-memory")
     print("primary:")
     for nid, s in scored[: a.top]:
         _print_node(g, nid, f"[{s:.1f}]")
