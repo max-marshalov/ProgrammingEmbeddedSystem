@@ -101,6 +101,30 @@ python3 tools/capture_frames.py --scene e1m1-spawn --scale 1
 По умолчанию PNG масштабируется ×4; `--scale 1` даёт точные 128×64.
 Результат пишется в `captures/`, каталог в `.gitignore` и не коммитится.
 
+## Видео
+
+`tools/capture_video.py` делает короткий клип из настоящего QEMU: `probe_video`
+записывает 32 кадра по 1024 байта в SRAM `0x20016000`, один `pmemsave`
+забирает буфер, а `ffmpeg` кодирует GIF/MP4. Один запуск QEMU на клип; при
+15 fps это 2,1 секунды.
+
+```bash
+python3 tools/capture_video.py --scene e1m1-spawn --format both
+python3 tools/capture_video.py --scene e1m2-key --start-tick 600
+```
+
+| Сцена | Карта | `--start-tick` |
+|---|---|---|
+| `e1m1-spawn` | E1M1 | 0 |
+| `e1m1-exit` | E1M1 | 600 |
+| `e1m2-key` | E1M2 | 600 |
+| `e1m2-exit` | E1M2 | 1600 |
+
+`--frames 1..32`, `--stride` задаёт прореживание, `--start-tick` — начало
+сегмента. Стартовый тик должен оставлять в маршруте не меньше `frames * stride`
+тиков; иначе `probe_video` завершится ошибкой. Файлы пишутся в `captures/` и
+не коммитятся.
+
 ## Раскладка
 
 ```
