@@ -104,7 +104,7 @@ fn monster_hp(kind: u16) -> i16 {
     if kind == 3004u16 { return 20; }
     if kind == 9u16 { return 30; }
     if kind == 3005u16 { return 400; }
-    if kind == 3006u16 { return 50; }
+    if kind == 3006u16 { return 100; }
     if kind == 58u16 { return 150; }
     if kind == 3003u16 { return 1000; }
     if kind == 16u16 { return 4000; }
@@ -151,6 +151,9 @@ pub fn health(i: u32) -> i16 { return AHP[i]; }
 pub fn hit(i: u32, damage: i32) {
     if i >= MAX_ACTORS || !LIVE[i] { return; }
     if is_barrel(AKIND[i]) {
+        let bhp: i32 = AHP[i] as i32 - damage;
+        if bhp > 0 { AHP[i] = bhp as i16; return; }
+        AHP[i] = 0;
         LIVE[i] = false;
         DEAD[i] = true;
         BARREL_X = AX[i];
@@ -275,6 +278,8 @@ fn update_projectiles(px: i32, py: i32) -> i32 {
                     let pdx: i32 = (px - nx) >> 16;
                     let pdy: i32 = (py - ny) >> 16;
                     if pdx * pdx + pdy * pdy < 96 * 96 { damage = damage + 40; }
+                } else if PJ_KIND[i] == 2u8 {
+                    splash(nx, ny, 128);
                 }
                 PJ_LIVE[i] = false;
             } else {
