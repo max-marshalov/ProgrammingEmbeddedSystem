@@ -17,12 +17,18 @@ sealed interface CompileResult {
 
 /** Compile a source module and its reachable imports to one checked LLVM unit. */
 object Compiler {
-    fun compile(file: String, bytes: ByteArray): CompileResult = compileInternal(file, bytes, false)
+    fun compile(file: String, bytes: ByteArray): CompileResult = compile(file, bytes, CfgConfig.HOST)
+
+    fun compile(file: String, bytes: ByteArray, config: CfgConfig): CompileResult =
+        compileInternal(file, bytes, false, config)
 
     /** Проверяет контракт входа однопроходной программы перед компоновкой прошивки. */
-    fun compileProgram(file: String, bytes: ByteArray): CompileResult = compileInternal(file, bytes, true)
+    fun compileProgram(file: String, bytes: ByteArray): CompileResult = compileProgram(file, bytes, CfgConfig.HOST)
 
-    private fun compileInternal(file: String, bytes: ByteArray, programMode: Boolean): CompileResult {
+    fun compileProgram(file: String, bytes: ByteArray, config: CfgConfig): CompileResult =
+        compileInternal(file, bytes, true, config)
+
+    private fun compileInternal(file: String, bytes: ByteArray, programMode: Boolean, config: CfgConfig): CompileResult {
         if (programMode && Path.of(file).fileName.toString() != "main.luch") {
             return CompileResult.Failure(listOf(CompileDiagnostic(
                 "INVALID_MAIN_MODULE", SourceSpan(file, 0, 0), "The program module must be named 'main.luch'"
@@ -34,8 +40,11 @@ object Compiler {
             })
             is ParseResult.Success -> parsed.program
         }
+        val cfged = CfgFilter.filter(program, config)
+        if (cfged.diagnostics.isNotEmpty()) return CompileResult.Failure(cfged.diagnostics)
+        val filtered = cfged.program
         if (programMode) {
-            val entries = program.functions.filter { it.name == "main" }
+            val entries = filtered.functions.filter { it.name == "main" }
             if (entries.size != 1) return CompileResult.Failure(listOf(CompileDiagnostic(
                 "MISSING_MAIN", entries.firstOrNull()?.nameSpan ?: SourceSpan(file, 0, 0),
                 "The program must contain exactly one 'main' function"
@@ -46,7 +55,7 @@ object Compiler {
                     "INVALID_MAIN", main.nameSpan, "'main' must have no parameters and return void"
                 )))
         }
-        val modules = ModuleResolver.resolve(file, program)
+        val modules = ModuleResolver.resolve(file, filtered)
         if (modules.diagnostics.isNotEmpty()) return CompileResult.Failure(modules.diagnostics)
         return when (val checked = Checker.check(modules.program, modules.irqAliases)) {
             is CheckResult.Failure -> CompileResult.Failure(checked.diagnostics.map {

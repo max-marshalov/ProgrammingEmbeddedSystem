@@ -1,0 +1,91 @@
+package luch
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import luch.frontend.Frontend
+import luch.frontend.ParseResult
+
+class CfgTest {
+    private fun parse(source: String) = assertInstanceOf(
+        ParseResult.Success::class.java, Frontend.parse("test.luch", source.toByteArray()), source,
+    ).program
+
+    @Test fun `inactive declarations and imports are removed`() {
+        val program = parse(
+            """
+            #[cfg(profile = "qemu")]
+            import missing;
+            #[cfg(profile = "flash")]
+            fn flash_only() {}
+            #[cfg(profile = "qemu")]
+            fn qemu_only() {}
+            fn main() {}
+            """.trimIndent(),
+        )
+        val host = CfgFilter.filter(program, CfgConfig.HOST)
+        assertTrue(host.diagnostics.isEmpty())
+        assertEquals(listOf("main"), host.program.functions.map { it.name })
+        assertTrue(host.program.imports.isEmpty())
+        val qemu = CfgFilter.filter(program, CfgConfig.forProfile("qemu"))
+        assertEquals(listOf("qemu_only", "main"), qemu.program.functions.map { it.name })
+        assertEquals(1, qemu.program.imports.size)
+        val flash = CfgFilter.filter(program, CfgConfig.forProfile("flash"))
+        assertEquals(listOf("flash_only", "main"), flash.program.functions.map { it.name })
+    }
+
+    @Test fun `cfg keeps other attributes and supports all any not features`() {
+        val program = parse(
+            """
+            #[cfg(all(profile = "event", feature = "x"))]
+            #[isr(stdlib.Irq::SysTick)]
+            fn tick() {}
+            #[cfg(not(profile = "host"))]
+            fn event_only() {}
+            fn main() {}
+            """.trimIndent(),
+        )
+        val config = CfgConfig("event", "host", setOf("x"))
+        val result = CfgFilter.filter(program, config)
+        assertTrue(result.diagnostics.isEmpty())
+        assertEquals(listOf("tick", "event_only", "main"), result.program.functions.map { it.name })
+        assertEquals(listOf("isr"), result.program.functions.first().attributes.map { it.name })
+        assertEquals(listOf("main"), CfgFilter.filter(program, CfgConfig.HOST).program.functions.map { it.name })
+    }
+
+    @Test fun `invalid predicates are reported`() {
+        for ((source, code) in listOf(
+            "#[cfg] fn main() {}" to "INVALID_CFG",
+            "#[cfg(color = \"red\")] fn main() {}" to "UNKNOWN_CFG_KEY",
+            "#[cfg(nope(profile = \"host\"))] fn main() {}" to "UNKNOWN_CFG_KEY",
+            "#[cfg(not())] fn main() {}" to "INVALID_CFG",
+            "#[cfg(profile)] fn main() {}" to "INVALID_CFG_ARGUMENT",
+        )) {
+            val result = CfgFilter.filter(parse(source), CfgConfig.HOST)
+            assertTrue(result.diagnostics.any { it.code == code }, "$source: ${result.diagnostics}")
+        }
+    }
+
+    @Test fun `inactive imports are not resolved by the compiler`() {
+        val source = """
+            #[cfg(profile = "qemu")]
+            import missing;
+            fn main() {}
+        """.trimIndent().toByteArray()
+        assertInstanceOf(CompileResult.Success::class.java, Compiler.compile("test.luch", source, CfgConfig.HOST))
+        val qemu = assertInstanceOf(CompileResult.Failure::class.java, Compiler.compile("test.luch", source, CfgConfig.forProfile("qemu")))
+        assertTrue(qemu.diagnostics.any { it.code == "MISSING_MODULE" }, qemu.diagnostics.toString())
+    }
+
+    @Test fun `inactive declarations do not resolve their types`() {
+        val source = """
+            #[cfg(profile = "qemu")]
+            static X: DoesNotExist = 1;
+            fn main() {}
+        """.trimIndent().toByteArray()
+        assertInstanceOf(CompileResult.Success::class.java, Compiler.compile("test.luch", source, CfgConfig.HOST))
+        val qemu = assertInstanceOf(CompileResult.Failure::class.java, Compiler.compile("test.luch", source, CfgConfig.forProfile("qemu")))
+        assertTrue(qemu.diagnostics.any { it.code == "UNKNOWN_TYPE" }, qemu.diagnostics.toString())
+    }
+}
