@@ -39,8 +39,10 @@ pub fn step() {
         if act == 1u8 || act == 2u8 || act == 3u8 {
             player.set_angle(route.angle(MAP, RI) as u32);
             let li: u32 = route.arg(MAP, RI) as u32;
-            if act == 3u8 { player.fire_line(li); }
-            else { player.use_line(li); }
+            let acted: bool = false;
+            if act == 3u8 { acted = player.fire_line(li); }
+            else { acted = player.use_line(li); }
+            if !acted { player.use(); }
             WAIT = route.wait(MAP, RI) as u32;
             RI = RI + 1u32;
             return;

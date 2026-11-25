@@ -314,9 +314,7 @@ fn floor_turbo_sector(sec: u32) {
     if sec == NONE || sec >= map.sector_count() { return; }
     if FLOOR_STATE[sec] != FLOOR_IDLE { return; }
     let high: i32 = highest_neighbor_floor(sec);
-    let target: i32 = high;
-    if high != map.floor_height(sec) { target = high + 8; }
-    FLOOR_TARGET[sec] = target;
+    FLOOR_TARGET[sec] = high + 8;
     FLOOR_STATE[sec] = FLOOR_MOVING;
 }
 

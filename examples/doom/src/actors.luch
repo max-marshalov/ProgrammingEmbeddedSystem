@@ -79,7 +79,6 @@ pub fn is_monster(kind: u16) -> bool {
     if kind == 3001u16 || kind == 3002u16 || kind == 3004u16 { return true; }
     if kind == 3005u16 || kind == 3006u16 || kind == 9u16 { return true; }
     if kind == 58u16 || kind == 3003u16 || kind == 16u16 { return true; }
-    if kind == 68u16 || kind == 71u16 || kind == 66u16 { return true; }
     return false;
 }
 
@@ -275,6 +274,7 @@ fn update_projectiles(px: i32, py: i32) -> i32 {
             }
             if hitwall || hitactor {
                 if PJ_KIND[i] == 1u8 {
+                    splash(nx, ny, 80);
                     let pdx: i32 = (px - nx) >> 16;
                     let pdy: i32 = (py - ny) >> 16;
                     if pdx * pdx + pdy * pdy < 96 * 96 { damage = damage + 40; }
@@ -302,7 +302,34 @@ pub fn spawn_player_projectile(kind: u8, px: i32, py: i32, angle: u32) {
     let c: i32 = fixed.cos_q8(angle);
     let s: i32 = fixed.sin_q8(angle);
     let speed: i32 = 12;
-    spawn_projectile(kind, px, py, (c * (speed << 16)) >> 8, (s * (speed << 16)) >> 8, 0u8, 0xFFFFu16);
+    let ox: i32 = px + ((c * (16 << 8)) >> 8);
+    let oy: i32 = py + ((s * (16 << 8)) >> 8);
+    spawn_projectile(kind, ox, oy, (c * (speed << 16)) >> 8, (s * (speed << 16)) >> 8, 0u8, 0xFFFFu16);
+}
+
+// Damage the nearest monster within melee range. Returns 1 if something was hit.
+pub fn melee(px: i32, py: i32, angle: u32, damage: i32) -> bool {
+    let c: i32 = fixed.cos_q8(angle);
+    let s: i32 = fixed.sin_q8(angle);
+    let best: u32 = 0xFFFFFFFFu32;
+    let best_d: i32 = 0x7FFFFFFF;
+    let i: u32 = 0;
+    while i < map.thing_count() {
+        if LIVE[i] && (is_monster(AKIND[i]) || is_barrel(AKIND[i])) {
+            let dx: i32 = AX[i] - px;
+            let dy: i32 = AY[i] - py;
+            let forward: i32 = ((c * (dx >> 16)) + (s * (dy >> 16))) >> 8;
+            let side: i32 = ((c * (dy >> 16)) - (s * (dx >> 16))) >> 8;
+            let d2: i32 = (dx >> 16) * (dx >> 16) + (dy >> 16) * (dy >> 16);
+            if forward > 0 && forward < 64 && abs32(side) < 32
+                && d2 < best_d && !wall_between(px, py, AX[i], AY[i]) {
+                best = i; best_d = d2;
+            }
+        }
+        i = i + 1;
+    }
+    if best != 0xFFFFFFFFu32 { hit(best, damage); return true; }
+    return false;
 }
 
 // Damage the nearest monster in front of the player. Returns 1 if something was hit.

@@ -341,13 +341,13 @@ pub fn move(forward: i32, strafe: i32) -> bool {
 
 pub fn fire() -> bool {
     if !P.ready { return false; }
-    if P.weapon == 7u8 { return actors.fire(PX, PY, P.angle, 20); }
+    if P.weapon == 7u8 { return actors.melee(PX, PY, P.angle, 20); }
     if weapon_ammo(P.weapon) <= 0 {
         let next: u8 = fallback_weapon();
         if next == 0u8 { return false; }
         P.weapon = next;
     }
-    if P.weapon == 7u8 { return actors.fire(PX, PY, P.angle, 20); }
+    if P.weapon == 7u8 { return actors.melee(PX, PY, P.angle, 20); }
     if P.weapon == 4u8 {
         ROCKETS = ROCKETS - 1;
         actors.spawn_player_projectile(1u8, PX, PY, P.angle);
