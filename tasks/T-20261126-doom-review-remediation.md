@@ -1,6 +1,6 @@
 # T-20261126-doom-review-remediation - исправление review-находок Doom
 
-- **Status:** in progress (2026-11-26): R1–R4 done; R5.1–R5.3 + sprite map done; R5.4 tag/mask/WAD, R5.5, R6–R8 open
+- **Status:** in progress (2026-11-26): R1–R4 done; R5.1–R5.3, sprite map and blockmap commit ordering done; R5.4 tag/mask/WAD, R5.5, R6–R8 open
 - **Spec:** R-DOOM-1
 - **Parent:** T-20261125-doom-port, T-20261125-doom-m5
 - **Review:** knowledge-base/doom-review-branch-2026-11-26.md

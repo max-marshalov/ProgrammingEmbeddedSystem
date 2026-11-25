@@ -12,7 +12,7 @@ Branch: `feature/doom-port`.
 - M4: movement, collision, doors, QEMU tape tests. `wall_between` overflow fixed by converting 16.16 deltas to map units before the cross products; `test_m4.sh` now passes movement/combat/door, `test_keys.sh` passes red key + red door.
 - M6 verified: stateful radius-16 route for E1M1/E1M2 (202/437 waypoints), doors/lifts/key/exit actions; QEMU `test_walk` and `test_walkthrough` pass 2 levels in 3336 ticks, end `(-311,2337)`.
 - M5/P1 core: `specials.luch` dispatcher for doors 1/28/31/103/46, lifts 62/88, floor 36, donut 9, scroll 48, sector damage/light/secrets; player z/step/ceiling and floor carry; ammo pools, weapons 1–7, chainsaw, HUD health/armor/ammo/keys/secrets; E1M1→E1M2 carry; projectile update for imp/rocket/plasma with wall/monster collision (simplified, no projectile sprites). `test_m4`, `test_keys`, `test_doors`, `test_exit`, `test_render`, `test_reference`, `test_runtime`, `test_determinism`, `test_map`, `test_size`, `test_video`, `test_walk`, `test_walkthrough` green.
-- M7: host render 0.441 ms/frame; flash image 82,176 B; assets 436,014 B; data+bss 35,296 B. Video buffer moved to `0x2001C000`, 12 frames (`_ebss=0x2001b01c`).
+- M7: host render 0.441 ms/frame; flash image 82,240 B; assets 436,014 B; data+bss 35,296 B. Video buffer moved to `0x2001C000`, 12 frames (`_ebss=0x2001b01c`).
 - Current layout: one `src/main.luch`; `entry_qemu`/`entry_flash` and
   `platform_qemu`/`platform_flash` selected by `--profile`; probes live in
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
