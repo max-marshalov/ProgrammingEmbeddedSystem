@@ -119,8 +119,8 @@ def find_sector(m: MapData, x: int, y: int) -> int:
     node = len(m.nodes) - 1
     for _ in range(256):
         n = m.nodes[node]
-        dx = (x << 16) - n.x
-        dy = (y << 16) - n.y
+        dx = x - n.x
+        dy = y - n.y
         side = 0 if dx * n.dy - dy * n.dx > 0 else 1
         child = n.children[side]
         if child & 0x8000:
@@ -883,6 +883,9 @@ def main() -> None:
         validate(m, gates, pts)
         print(f"{name}: {len(pts)} waypoints, {len(edges)} steps, {len(gates)} gates")
         routes[mi] = pts
+    if args.check:
+        print(f"checked {args.out}")
+        return
     emit(routes, args.out)
     print(f"wrote {args.out}")
 
