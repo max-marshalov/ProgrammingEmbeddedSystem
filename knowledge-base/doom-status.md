@@ -13,6 +13,10 @@ Branch: `feature/doom-port`; no push.
 - M6 not verified: radius-1 route is invalid; radius-16 route/test still fails.
 - M5 partial: keys/red door, chainsaw, barrels, armor absorption, monster LOS/hitscan nearest; many specials/HUD/step/lift gaps remain; M5 review is FAIL but the M4 combat probe is green after the LOS fix.
 - M7: host render 1.061 ms/frame; flash image 60,752 B; assets 436,014 B; data+bss 29,836 B.
+- Current layout: one `src/main.luch`; `entry_qemu`/`entry_flash` and
+  `platform_qemu`/`platform_flash` selected by `--profile`; probes live in
+  `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
+  `examples/doom/src` has no symlinks.
 - Flash layer builds; hardware timing/display not verified.
 
 ## Open blockers
@@ -23,4 +27,14 @@ Branch: `feature/doom-port`; no push.
 
 ## Tests
 
-`examples/doom/tests/`: `test_wad.py`, `test_build.py`, `test_probe.sh`, `test_assets_qemu.sh`, `test_runtime.sh`, `test_render.sh`, `test_reference.sh`, `test_determinism.sh`, `test_m4.sh` (currently red), `test_walk.sh` (radius-1 era, must be rewritten), `test_size.sh`, `test_perf.sh`.
+`examples/doom/tests/`: `test_wad.py`, `test_build.py`,
+`test_probe.sh`, `test_assets_qemu.sh`, `test_runtime.sh`, `test_render.sh`,
+`test_reference.sh`, `test_determinism.sh`, `test_m4.sh`, `test_keys.sh`,
+`test_map.sh`, `test_size.sh`, `test_perf.sh` — зелёные; `test_walk.sh` и
+`test_walkthrough.sh` — известные M6-красные (радиус-16 маршрут). Игровые
+сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с
+`--profile qemu --feature probe --feature probe_<name>`. `test_m4.sh`,
+`test_keys.sh`, `test_map.sh`, `test_render.sh` и `test_determinism.sh`
+используют feature-выбор вместо каталогов `probe_*`.
+
+Раскладка и команды: [examples/doom/README.md](../examples/doom/README.md).

@@ -1,0 +1,87 @@
+# Doom на Luch
+
+Порт Doom для SDK-1.1M: два уровня E1M1/E1M2, 128×64 1-bit кадр, QEMU
+`netduinoplus2` и flash-профиль STM32F427. Общий движок лежит в `src/`, а вход
+и платформа выбираются `#[cfg]` по профилю; отдельных деревьев под QEMU и
+flash больше нет.
+
+Требования и статус: [knowledge-base/doom-status.md](../../knowledge-base/doom-status.md),
+план и приёмка: [R-DOOM-1](../../specs/2026-11-25-doom-port.md).
+
+## Сборка
+
+Из этого каталога:
+
+```bash
+LUCH=${LUCH:-../../compiler/dist/linux/luch/bin/luch}
+$LUCH src/main.luch --profile qemu --llvm-bin /usr/bin -o /tmp/doom-qemu.bin
+$LUCH src/main.luch --profile flash --llvm-bin /usr/bin -o /tmp/doom-flash.bin
+```
+
+`--profile qemu` выбирает `entry_qemu` и `platform_qemu`, `--profile flash` —
+`entry_flash` и `platform_flash`. Неактивная пара не загружается. Для `.bin`
+нужны `clang`, `ld.lld` и `llvm-objcopy` LLVM 23.1; путь передаётся через
+`--llvm-bin`.
+
+Если `compiler/dist` не содержит свежий пакет, пересоберите его из корня
+репозитория:
+
+```bash
+sh compiler/tools/build-app.sh
+```
+
+## Диагностические программы
+
+Каждый пробник — отдельный `run` в `src/probes/`, выбор идёт через feature:
+
+```bash
+$LUCH src/main.luch --profile qemu \
+    --feature probe --feature probe_render \
+    --llvm-bin /usr/bin -o /tmp/probe.bin
+```
+
+`--feature probe` включает режим пробника; `--feature probe_<имя>` выбирает
+ровно одну программу из `probes/dispatch.luch`. Список имён: `probe_m0`,
+`probe_actors`, `probe_assets`, `probe_blockmap`, `probe_door`, `probe_exit`,
+`probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_walk`,
+`probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
+конкретных пробника дают конфликт псевдонима.
+
+Игровые сборки добавляют `not(feature = "probe")` к выбранному входу, поэтому
+`--feature probe` не тащит `entry_qemu`/`entry_flash`.
+
+## Тесты
+
+Из `tests/`; `COMPILER` (или `LUCH`) указывает на `luch`:
+
+```bash
+COMPILER=../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
+```
+
+| Скрипт | Что проверяет |
+|---|---|
+| `test_probe.sh`, `test_assets_qemu.sh` | M0/QEMU, контейнер ассетов |
+| `test_runtime.sh` | совпадение QEMU и host-кадра |
+| `test_render.sh`, `test_reference.py` | рендер и эталонные камеры |
+| `test_determinism.sh` | повторяемость кадра |
+| `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
+| `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
+| `test_walk.sh`, `test_walkthrough.sh` | M6, сейчас красные: радиус-16 маршрут не найден |
+
+`test_walk*` остаются известными красными до исправления M6; остальные
+скрипты должны проходить. Полный `mvn test` содержит тот же известный
+walkthrough-тест `DoomExampleTest`; остальные тесты компилятора зелёные.
+
+## Раскладка
+
+```
+src/main.luch              выбор входа по профилю/feature
+src/entry_qemu.luch        tape loop, pub fn run
+src/entry_flash.luch       клавиатура/OLED, pub fn run
+src/platform_qemu.luch     MMIO QEMU
+src/platform_flash.luch    I2C/SSD1306/клавиатура
+src/probes/dispatch.luch   cfg-выбор пробника
+src/probes/probe_*.luch    диагностические программы
+src/*.luch                 общий движок
+assets/doom_assets.bin     контейнер ассетов
+```
