@@ -437,8 +437,9 @@ These are the only open items after R1–R6 and the targeted re-review.
   secret counter.
 - [ ] `test_transition`: E1M1→E1M2 carries health/armor/weapons/ammo, resets
   keys/secrets, death restarts.
-- [x] `test_specials`: lift 62, floor-36 dispatch, damage, GR 46, scroll 48
-  and donut 9 are exercised (`tests/test_specials.sh`).
+- [x] `test_specials`: lift 62/88, floor-36 dispatch, damage, GR 46, scroll
+  48, donut 9, secret and a basic transition check are exercised
+  (`tests/test_specials.sh`).
 
 ### Gameplay follow-ups
 

@@ -1,4 +1,5 @@
 import asset;
+import hud;
 import map;
 import platform_qemu;
 import player;
@@ -80,6 +81,39 @@ pub fn run() {
     if !player.spawn(1) { fail(16); return; }
     let dn: u32 = find_special(9u8);
     if dn == 0xFFFFFFFFu32 || !specials.use(dn, 0u32, 0u8, 0i32, 0i32) { fail(17); return; }
+
+    // M5.6: W1 lift 88 (L715) lowers and restores sector 137.
+    if !player.spawn(1) { fail(18); return; }
+    let lb: i32 = map.floor_height(137);
+    let ll: map.Line = map.line(715u32);
+    let lx1: i32 = map.vertex_x(ll.v1 as u32);
+    let ly1: i32 = map.vertex_y(ll.v1 as u32);
+    let lx2: i32 = map.vertex_x(ll.v2 as u32);
+    let ly2: i32 = map.vertex_y(ll.v2 as u32);
+    let lmx: i32 = (lx1 + lx2) / 2;
+    let lmy: i32 = (ly1 + ly2) / 2;
+    let lnx: i32 = ly2 - ly1;
+    let lny: i32 = -(lx2 - lx1);
+    specials.cross(lmx - lnx / 2, lmy - lny / 2, lmx + lnx / 2, lmy + lny / 2);
+    ticks(120);
+    if map.floor_height(137) >= lb { fail(19); return; }
+    ticks(300);
+    if map.floor_height(137) != lb { fail(20); return; }
+
+    // M5.7: secret sector is consumed once; transition carries stats and resets keys.
+    if !player.spawn(1) { fail(21); return; }
+    let se: u32 = 0;
+    let found: bool = false;
+    while se < map.sector_count() {
+        if map.sector_special(se) == 9u8 { found = specials.enter_secret(se); }
+        se = se + 1;
+    }
+    if !found { fail(22); return; }
+    if !player.spawn(0) { fail(23); return; }
+    player.damage(20);
+    if !player.next_level(1) { fail(24); return; }
+    if player.health() != 80 || player.keys() != 0 || player.secrets() != 0 { fail(25); return; }
+    hud.draw();
 
     @write_volatile_u32(0x10008460, 0u32);
     platform_qemu.set_state(2);
