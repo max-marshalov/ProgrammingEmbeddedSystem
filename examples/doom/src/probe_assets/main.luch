@@ -1,0 +1,48 @@
+import asset;
+
+const FRAME: u32 = 0x10008000;
+const RESULT: u32 = 0x10008400;
+
+fn put(x: u32, y: u32, value: bool) {
+    if !value { return; }
+    let index: u32 = (y >> 3) * 128 + x;
+    let old: u8 = @read_volatile_u8(FRAME + index);
+    @write_volatile_u8(FRAME + index, old | ((1u8 << (y & 7)) as u8));
+}
+
+fn fail(code: u32) {
+    @write_volatile_u32(RESULT, code);
+    @trap();
+}
+
+fn main() {
+    @write_volatile_u32(RESULT, 0);
+    if !asset.init() { fail(1); }
+    if asset.map_count() != 2 { fail(2); }
+    if asset.map_id(0) != 1 || asset.map_id(1) != 2 { fail(3); }
+    if asset.map_things(0) != 138 || asset.map_linedefs(0) != 475 { fail(4); }
+    if asset.map_things(1) != 262 || asset.map_sectors(1) != 200 { fail(5); }
+    if asset.texture_count() != 65 || asset.flat_count() != 34 || asset.sprite_count() != 483 { fail(6); }
+    if asset.texture_width(0) == 0 || asset.texture_height(0) == 0 { fail(7); }
+    if asset.texture_offset(0) == 0 || asset.texture_offset(0) >= asset.total_size() { fail(8); }
+    if asset.flat_width(0) != 64 || asset.flat_height(0) != 64 { fail(9); }
+    if asset.flat_offset(0) + 512 > asset.total_size() { fail(10); }
+    if asset.sprite_width(0) == 0 || asset.sprite_height(0) == 0 { fail(11); }
+    if asset.sprite_offset(0) + asset.sprite_size(0) > asset.total_size() { fail(12); }
+    if asset.sky_offset() + 1024 > asset.total_size() { fail(13); }
+
+    // Sample the first wall texture over the whole frame. This proves the
+    // column-major bit reader and gives the visual test a recognizable image.
+    let x: u32 = 0;
+    while x < 128 {
+        let y: u32 = 0;
+        while y < 64 {
+            let tx: u32 = x % (asset.texture_width(0) as u32);
+            let ty: u32 = y % (asset.texture_height(0) as u32);
+            put(x, y, asset.texture_bit(0, tx, ty));
+            y = y + 1;
+        }
+        x = x + 1;
+    }
+    @write_volatile_u32(RESULT, 0x600D);
+}

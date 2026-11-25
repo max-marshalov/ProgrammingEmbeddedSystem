@@ -1,0 +1,14 @@
+import asset;
+import debug;
+import map;
+import platform_qemu;
+
+const RESULT: u32 = 0x10008400;
+
+fn main() {
+    if !asset.init() { platform_qemu.fail(1); return; }
+    @write_volatile_u32(RESULT, 0);
+    if !map.select(0) { platform_qemu.fail(2); return; }
+    debug.wireframe();
+    @write_volatile_u32(RESULT, 0x600D);
+}

@@ -1,0 +1,13 @@
+import asset;
+import map;
+import platform_qemu;
+
+fn main() {
+    if !asset.init() { platform_qemu.fail(1); return; }
+    if !map.select(1) { platform_qemu.fail(2); return; }
+    if map.block_count(20, 10) != 6 { platform_qemu.fail(3); return; }
+    if map.block_line(20, 10, 0) != 8 { platform_qemu.fail(4); return; }
+    if map.block_line(20, 10, 1) != 101 { platform_qemu.fail(5); return; }
+    if map.block_count(0, 0) != 0 { platform_qemu.fail(6); return; }
+    platform_qemu.set_state(2);
+}
