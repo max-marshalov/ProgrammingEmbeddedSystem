@@ -252,6 +252,10 @@ fn demo_only() {}
 ```
 
 Сборка: `luch main.luch --profile qemu --feature demo -o firmware.bin`.
+`--feature` принимает непустую строку, которая не начинается с `-`; значение
+сравнивается точно. Неизвестное значение `profile`/`target` не является
+ошибкой: предикат ложен, поэтому опечатка молча выключает ветку. Проверяйте
+обе ветки тестами.
 
 Нормативный контракт: [EXT-CFG-1](../specs/extensions/EXT-CFG-1.md), реализация — [R-CFG-1](../specs/2026-11-25-conditional-compilation.md), фильтрация импортированных модулей — [R-CFG-2](../specs/2026-11-25-cfg-imported-modules.md).
 

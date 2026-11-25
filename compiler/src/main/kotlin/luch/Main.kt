@@ -27,7 +27,7 @@ object Main {
             if (key !in setOf("--profile", "--feature", "--llvm-bin", "--runtime", "-o")) return usage()
             val value = args.getOrNull(index + 1) ?: return usage()
             if (key == "--feature") {
-                if (value.isEmpty() || value.any { !it.isLetterOrDigit() && it != '_' && it != '-' }) return usage()
+                if (value.isEmpty() || value.startsWith('-')) return usage()
                 features += value
             } else if (options.putIfAbsent(key, value) != null) return usage()
             index += 2

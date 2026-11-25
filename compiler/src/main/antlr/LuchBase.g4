@@ -6,7 +6,7 @@ importDecl : attribute* IMPORT modulePath (AS IDENT)? SEMI ;
 modulePath : IDENT (DOT IDENT)* ;
 functionDecl : attribute* PUB? FN IDENT LPAREN parameters? RPAREN (ARROW resultType)? block ;
 attribute : HASH LBRACKET IDENT (LPAREN attributeArgs? RPAREN)? RBRACKET ;
-attributeArgs : attributeArg (COMMA attributeArg)* ;
+attributeArgs : attributeArg (COMMA attributeArg)* COMMA? ;
 attributeArg
     : IDENT LPAREN attributeArgs? RPAREN
     | IDENT ASSIGN STRING

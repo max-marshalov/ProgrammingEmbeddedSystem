@@ -416,8 +416,11 @@ private class Analysis(private val program: Program, private val irqAliases: Map
     }
 
     private fun rejectAttributes(attributes: List<Attribute>, target: String) {
-        for (attribute in attributes)
-            report(CheckCode.INVALID_ATTRIBUTE_TARGET, attribute.span, "Attribute '${attribute.name}' is not allowed on $target")
+        for (attribute in attributes) {
+            if (attribute.name == "isr")
+                report(CheckCode.INVALID_ATTRIBUTE_TARGET, attribute.span, "Attribute 'isr' is not allowed on $target")
+            else report(CheckCode.UNKNOWN_ATTRIBUTE, attribute.span, "Unknown attribute '${attribute.name}'")
+        }
     }
 
     private fun checkFunction(function: FunctionDecl) {

@@ -3,7 +3,6 @@ package luch
 import luch.frontend.Attribute
 import luch.frontend.AttributeArgument
 import luch.frontend.Program
-import luch.semantics.SourceSpan
 
 /** Compile-time configuration. Profiles are fixed by the firmware target. */
 data class CfgConfig(val profile: String, val target: String, val features: Set<String> = emptySet()) {
@@ -39,7 +38,7 @@ object CfgFilter {
                     result = false
                     continue
                 }
-                result = evaluate(argument, attribute.span, config, diagnostics) && result
+                result = evaluate(argument, config, diagnostics) && result
             }
             return result
         }
@@ -63,7 +62,6 @@ object CfgFilter {
 
     private fun evaluate(
         argument: AttributeArgument,
-        span: SourceSpan,
         config: CfgConfig,
         diagnostics: MutableList<CompileDiagnostic>,
     ): Boolean = when (argument) {
@@ -77,13 +75,17 @@ object CfgFilter {
             }
         }
         is AttributeArgument.Call -> when (argument.name) {
-            "all" -> argument.arguments.all { evaluate(it, span, config, diagnostics) }
-            "any" -> argument.arguments.any { evaluate(it, span, config, diagnostics) }
+            "all" -> combine(argument.arguments, true, config, diagnostics) { left, right -> left && right }
+            "any" -> combine(argument.arguments, false, config, diagnostics) { left, right -> left || right }
             "not" -> {
                 if (argument.arguments.size != 1) {
                     diagnostics += CompileDiagnostic("INVALID_CFG", argument.span, "cfg not() requires exactly one argument")
                     false
-                } else !evaluate(argument.arguments.single(), span, config, diagnostics)
+                } else {
+                    val before = diagnostics.size
+                    val value = evaluate(argument.arguments.single(), config, diagnostics)
+                    if (diagnostics.size != before) false else !value
+                }
             }
             else -> {
                 diagnostics += CompileDiagnostic("UNKNOWN_CFG_KEY", argument.span, "Unknown cfg function '${argument.name}'")
@@ -91,12 +93,25 @@ object CfgFilter {
             }
         }
         is AttributeArgument.Text -> {
-            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", span, "cfg value must be key = \"value\"")
+            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", argument.span, "cfg value must be key = \"value\"")
             false
         }
         else -> {
-            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", span, "cfg value must be key = \"value\"")
+            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", argument.span, "cfg value must be key = \"value\"")
             false
         }
+    }
+
+    private fun combine(
+        arguments: List<AttributeArgument>,
+        identity: Boolean,
+        config: CfgConfig,
+        diagnostics: MutableList<CompileDiagnostic>,
+        operator: (Boolean, Boolean) -> Boolean,
+    ): Boolean {
+        val before = diagnostics.size
+        var result = identity
+        for (argument in arguments) result = operator(evaluate(argument, config, diagnostics), result)
+        return result && diagnostics.size == before
     }
 }

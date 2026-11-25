@@ -201,6 +201,26 @@ class ModuleCheckerTest {
         ok("import pkg.one; fn f() -> u8 { return one.N; }")
     }
 
+    @Test fun `the same module name from different directories is rejected`() {
+        file("pkg/two.luch", "pub const N: u8 = 1;")
+        file("pkg/one.luch", "import two; pub const N: u8 = two.N;")
+        file("two.luch", "pub const N: u8 = 2;")
+        val result = bad(
+            "import pkg.one; import two; fn f() -> u8 { return one.N + two.N; }",
+            "DUPLICATE_MODULE_NAME",
+        )
+        assertTrue(result.diagnostics.any { "resolves to both" in it.message }, result.toString())
+    }
+
+    @Test fun `a broken cfg module reports its diagnostics once in a diamond`() {
+        file("broken.luch", "#[cfg(color = \"red\")] fn f() {}")
+        file("a.luch", "import broken;")
+        file("b.luch", "import broken;")
+        val result = assertInstanceOf(CompileResult.Failure::class.java,
+            compile("import a; import b; fn main() {}"))
+        assertEquals(1, result.diagnostics.count { it.code == "UNKNOWN_CFG_KEY" }, result.toString())
+    }
+
     @Test fun `filesystem module identity preserves single storage and IRQ validation on Windows case aliases`() {
         file("stdlib.luch", "pub enum Irq { SysTick = 15 } pub static WORD: u32 = 0;")
         // Case-sensitive hosts use two ordinary aliases; Windows also exercises the

@@ -68,6 +68,68 @@ class CfgTest {
         }
     }
 
+    @Test fun `cfg reports invalid predicates in combinators even when another predicate decides`() {
+        for (source in listOf(
+            "#[cfg(all(profile = \"qemu\", color = \"red\"))] fn main() {}",
+            "#[cfg(any(profile = \"host\", color = \"red\"))] fn main() {}",
+            "#[cfg(profile = \"host\")] #[cfg(color = \"red\")] fn main() {}",
+            "#[cfg(not(color = \"red\"))] fn main() {}",
+        )) {
+            val result = CfgFilter.filter(parse(source), CfgConfig.HOST)
+            assertTrue(result.diagnostics.any { it.code == "UNKNOWN_CFG_KEY" }, source)
+            assertTrue(result.program.functions.isEmpty(), source)
+        }
+    }
+
+    @Test fun `cfg all and any use empty identities and target follows the profile`() {
+        val program = parse(
+            """
+            #[cfg(all())]
+            fn all_empty() {}
+            #[cfg(any())]
+            fn any_empty() {}
+            #[cfg(target = "f405")]
+            fn f405() {}
+            #[cfg(target = "f427")]
+            fn f427() {}
+            fn main() {}
+            """.trimIndent(),
+        )
+        assertEquals(listOf("all_empty", "f405", "main"),
+            CfgFilter.filter(program, CfgConfig.forProfile("qemu")).program.functions.map { it.name })
+        assertEquals(listOf("all_empty", "f427", "main"),
+            CfgFilter.filter(program, CfgConfig.forProfile("flash")).program.functions.map { it.name })
+    }
+
+    @Test fun `cfg filters every supported top-level declaration kind`() {
+        val program = parse(
+            """
+            #[cfg(profile = "qemu")]
+            static S: u8 = 1;
+            #[cfg(profile = "qemu")]
+            const C: u8 = 2;
+            #[cfg(profile = "qemu")]
+            struct T { x: u8 }
+            #[cfg(profile = "qemu")]
+            enum E { A }
+            fn main() {}
+            """.trimIndent(),
+        )
+        val host = CfgFilter.filter(program, CfgConfig.HOST)
+        assertTrue(host.program.statics.isEmpty())
+        assertTrue(host.program.constants.isEmpty())
+        assertTrue(host.program.structs.isEmpty())
+        assertTrue(host.program.enums.isEmpty())
+    }
+
+    @Test fun `cfg argument diagnostics use the argument span`() {
+        val program = parse("#[cfg(profile)] fn main() {}")
+        val argument = program.functions.single().attributes.single().arguments.single()
+        val diagnostic = CfgFilter.filter(program, CfgConfig.HOST).diagnostics.single()
+        assertEquals("INVALID_CFG_ARGUMENT", diagnostic.code)
+        assertEquals(argument.span, diagnostic.span)
+    }
+
     @Test fun `cli selects profile and features for ir`() {
         val dir = Files.createTempDirectory("cfg-cli")
         val source = dir.resolve("main.luch")
@@ -88,6 +150,17 @@ class CfgTest {
         val hostIr = Files.readString(hostOutput)
         assertTrue(!hostIr.contains("qemu_only"), hostIr)
         assertTrue(!hostIr.contains("feature_only"), hostIr)
+        assertEquals(2, Main.run(arrayOf(source.toString(), "--feature", "--profile", "-o", output.toString())))
+        assertEquals(2, Main.run(arrayOf(source.toString(), "--feature", "", "-o", output.toString())))
+        val dotted = dir.resolve("dotted.luch")
+        Files.writeString(dotted, """
+            #[cfg(feature = "extra.value")]
+            fn dotted_only() {}
+            fn main() {}
+        """.trimIndent())
+        val dottedOutput = dir.resolve("dotted.ll")
+        assertEquals(0, Main.run(arrayOf(dotted.toString(), "--feature", "extra.value", "-o", dottedOutput.toString())))
+        assertTrue(Files.readString(dottedOutput).contains("dotted_only"))
     }
 
     @Test fun `imported modules filter their own cfg imports`() {

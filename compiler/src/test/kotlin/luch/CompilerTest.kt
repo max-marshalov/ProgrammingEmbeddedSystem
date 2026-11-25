@@ -91,6 +91,13 @@ class CompilerTest {
         assertInstanceOf(CompileResult.Success::class.java, Compiler.compileProgram("main.luch", "fn main() {}".toByteArray()))
     }
 
+    @Test fun `unknown attributes on non-functions are not target errors`() {
+        val result = assertInstanceOf(CompileResult.Failure::class.java,
+            Compiler.compile("test.luch", "#[foo] struct S { x: u8 } fn main() {}".toByteArray()))
+        assertTrue(result.diagnostics.any { it.code == "UNKNOWN_ATTRIBUTE" }, result.diagnostics.toString())
+        assertTrue(result.diagnostics.none { it.code == "INVALID_ATTRIBUTE_TARGET" }, result.diagnostics.toString())
+    }
+
     @Test fun `failure before publication preserves existing artifacts`() {
         val source = temp.resolve("main.luch")
         val binary = temp.resolve("existing.bin")

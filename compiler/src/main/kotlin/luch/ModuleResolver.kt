@@ -30,8 +30,13 @@ internal object ModuleResolver {
         private val rootDirectory = Path.of(file).toAbsolutePath().normalize().parent
         private val root = Module(Path.of(file).fileName.toString().removeSuffix(".luch"), file, source, true)
         private val modules = linkedMapOf(root.id to root)
-        private val files = mutableMapOf(runCatching { Path.of(file).toRealPath() }
-            .getOrElse { Path.of(file).toAbsolutePath().normalize() } to root)
+        // The root program can arrive as bytes without a file on disk, so keep
+        // its normalized path as the identity used by self-import detection.
+        private val rootPath = runCatching { Path.of(file).toRealPath() }
+            .getOrElse { Path.of(file).toAbsolutePath().normalize() }
+        private val files = mutableMapOf(rootPath to root)
+        private val failed = mutableSetOf<Path>()
+        private var loadFailed = false
         private val diagnostics = mutableListOf<CompileDiagnostic>()
         private val irqAliases = linkedMapOf<String, Map<String, Int>>()
         private val displayNames = linkedMapOf<String, String>()
@@ -64,55 +69,68 @@ internal object ModuleResolver {
                     error("DUPLICATE_MODULE_NAME", declaration.span, "Duplicate module alias '${declaration.alias}'")
                     continue
                 }
-                var target = modules[declaration.module]
-                if (target == null) {
-                    // stdlib is a program-level module. Other imports prefer the
-                    // declaring module's directory and fall back to the program
-                    // directory, so both relative and legacy root-relative imports work.
-                    val relative = declaration.module.replace('.', '/') + ".luch"
-                    val bases = if (declaration.module == "stdlib") listOf(rootDirectory) else
-                        listOf(module.directory, rootDirectory).distinct()
-                    val path = bases.map { it.resolve(relative) }.firstOrNull { Files.exists(it) }
-                        ?: bases.first().resolve(relative)
-                    val canonical = try { path.toRealPath() } catch (e: IOException) {
-                        error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
-                        continue
-                    }
-                    // A module is a file, even when the host resolves two paths to it.
-                    files[canonical]?.let { existing ->
-                        module.imports[declaration.alias] = existing
-                        if (existing.id in active) error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${existing.id}'")
-                    }
-                    if (canonical in files) continue
-                    val bytes = try { Files.readAllBytes(path) } catch (e: IOException) {
-                        error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
-                        continue
-                    }
-                    val parsed = when (val result = Frontend.parse(path.toString(), bytes)) {
-                        is ParseResult.Failure -> {
-                            diagnostics.addAll(result.diagnostics.map { CompileDiagnostic(it.code.name, it.span, it.message) })
-                            continue
-                        }
-                        is ParseResult.Success -> result.program
-                    }
-                    val cfged = CfgFilter.filter(parsed, config)
-                    if (cfged.diagnostics.isNotEmpty()) {
-                        diagnostics.addAll(cfged.diagnostics)
-                        continue
-                    }
-                    val filtered = cfged.program
-                    target = Module(declaration.module, path.toString(), filtered)
-                    modules[target.id] = target
-                    files[canonical] = target
-                    module.imports[declaration.alias] = target
-                    active.add(target.id)
-                    stack.addLast(target to filtered.imports.iterator())
-                } else {
-                    module.imports[declaration.alias] = target
-                    if (target.id in active)
-                        error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${target.id}'")
+                // stdlib is a program-level module. Other imports prefer the
+                // declaring module's directory and fall back to the program
+                // directory, so both relative and legacy root-relative imports work.
+                val relative = declaration.module.replace('.', '/') + ".luch"
+                val bases = if (declaration.module == "stdlib") listOf(rootDirectory) else
+                    listOf(module.directory, rootDirectory).distinct()
+                val path = bases.map { it.resolve(relative) }.firstOrNull { Files.exists(it) }
+                    ?: bases.first().resolve(relative)
+                val absolute = path.toAbsolutePath().normalize()
+                val canonical = if (absolute == rootPath) rootPath else try { path.toRealPath() } catch (e: IOException) {
+                    error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
+                    continue
                 }
+                if (canonical in failed) continue
+                // A module is a file, even when the host resolves two paths to it.
+                val existing = files[canonical]
+                if (existing != null) {
+                    val named = modules[declaration.module]
+                    if (named != null && named !== existing) {
+                        error("DUPLICATE_MODULE_NAME", declaration.span,
+                            "Module '${declaration.module}' resolves to both '${named.file}' and '${existing.file}'")
+                        continue
+                    }
+                    module.imports[declaration.alias] = existing
+                    if (existing.id in active) error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${existing.id}'")
+                    continue
+                }
+                val named = modules[declaration.module]
+                if (named != null) {
+                    error("DUPLICATE_MODULE_NAME", declaration.span,
+                        "Module '${declaration.module}' resolves to both '${named.file}' and '$path'")
+                    continue
+                }
+                val bytes = try { Files.readAllBytes(path) } catch (e: IOException) {
+                    error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
+                    continue
+                }
+                val parsed = when (val result = Frontend.parse(path.toString(), bytes)) {
+                    is ParseResult.Failure -> {
+                        failed.add(canonical)
+                        loadFailed = true
+                        diagnostics.addAll(result.diagnostics.map { CompileDiagnostic(it.code.name, it.span, it.message) })
+                        continue
+                    }
+                    is ParseResult.Success -> result.program
+                }
+                val cfged = CfgFilter.filter(parsed, config)
+                if (cfged.diagnostics.isNotEmpty()) {
+                    failed.add(canonical)
+                    loadFailed = true
+                    diagnostics.addAll(cfged.diagnostics)
+                    continue
+                }
+                val filtered = cfged.program
+                val target = Module(declaration.module, path.toString(), filtered)
+                modules[target.id] = target
+                files[canonical] = target
+                module.imports[declaration.alias] = target
+                active.add(target.id)
+                stack.addLast(target to filtered.imports.iterator())
             }
+            if (loadFailed) return Resolution(root.source, irqAliases, diagnostics)
             for (module in modules.values) collect(module)
             for (module in modules.values) {
                 for (declaration in module.source.imports) {

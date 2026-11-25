@@ -68,6 +68,12 @@ class AttributeFrontendTest {
         assertEquals("a\"b\\c", value)
     }
 
+    @Test fun `attribute argument lists allow a trailing comma`() {
+        val program = parse("#[cfg(any(profile = \"qemu\", feature = \"x\",))] fn main() {}")
+        val call = program.functions.single().attributes.single().arguments.single() as AttributeArgument.Call
+        assertEquals(2, call.arguments.size)
+    }
+
     @Test fun `malformed attributes fail to parse`() {
         for (source in listOf(
             "#[cfg(profile = \"qemu\"] fn main() {}",
