@@ -159,8 +159,8 @@ fn ssd1306_flush() {
 }
 
 fn keypad_init() -> bool {
-    if !write_reg(PCA, 0x03u8, 0x00u8) { return false; }
-    return write_reg(KEYPAD, 0x03u8, 0xF0u8);
+    if !write_reg(KEYPAD, 0x03u8, 0xF0u8) { return false; }
+    return write_reg(KEYPAD, 0x01u8, 0x0Fu8);
 }
 
 pub fn init() -> bool {
@@ -172,8 +172,8 @@ pub fn init() -> bool {
     let moder: u32 = @read_volatile_u32(GPIOB + 0x00);
     @write_volatile_u32(GPIOB + 0x00, moder & 0xFFF0FFFFu32 | 0x000A0000u32);
     @write_volatile_u32(GPIOB + 0x04, @read_volatile_u32(GPIOB + 0x04) | 0x00000300u32);
-    @write_volatile_u32(GPIOB + 0x08, @read_volatile_u32(GPIOB + 0x08) | 0x00000300u32);
-    @write_volatile_u32(GPIOB + 0x0C, @read_volatile_u32(GPIOB + 0x0C) | 0x00000300u32);
+    @write_volatile_u32(GPIOB + 0x08, @read_volatile_u32(GPIOB + 0x08) | 0x000A0000u32);
+    @write_volatile_u32(GPIOB + 0x0C, @read_volatile_u32(GPIOB + 0x0C) | 0x00050000u32);
     @write_volatile_u32(GPIOB + 0x24, (@read_volatile_u32(GPIOB + 0x24) & 0xFFFFFF00u32) | 0x00000044u32);
     // I2C1 400 kHz at 42 MHz APB1: FREQ=42, CCR=0x8023, TRISE=14.
     @write_volatile_u16(I2C1 + 0x00, 0u16);
@@ -210,27 +210,53 @@ pub fn plot(x: i32, y: i32, value: bool) {
 }
 pub fn flush() { if READY { ssd1306_flush(); } }
 
-pub fn scan() -> u32 {
-    if !i2c_start(KEYPAD) { i2c_end(); return 0; }
-    if !i2c_send(0x00u8) { i2c_end(); return 0; }
-    i2c_end();
-    if !i2c_start_read(KEYPAD) { i2c_end(); return 0; }
-    let v: u8 = i2c_read_byte();
-    i2c_end();
-    return v as u32;
+fn keypad_rest() {
+    write_reg(KEYPAD, 0x03u8, 0xF0u8);
+    write_reg(KEYPAD, 0x01u8, 0x0Fu8);
 }
 
+// 4 rows x 3 columns, active low. Return one bit per key (row*3+col),
+// or 0xFFFFFFFF on an I2C error so the caller can fail safe.
+pub fn scan() -> u32 {
+    let mask: u32 = 0;
+    let row: u32 = 0;
+    while row < 4 {
+        let cfg: u8 = (0xF0u32 | (0x0Fu32 & (~(1u32 << row)))) as u8;
+        if !write_reg(KEYPAD, 0x03u8, cfg) { keypad_rest(); return 0xFFFFFFFFu32; }
+        if !write_reg(KEYPAD, 0x01u8, 0x00u8) { keypad_rest(); return 0xFFFFFFFFu32; }
+        wait_cycles(2000);
+        if !i2c_start(KEYPAD) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
+        if !i2c_send(0x00u8) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
+        i2c_end();
+        if !i2c_start_read(KEYPAD) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
+        let v: u8 = i2c_read_byte();
+        i2c_end();
+        let col: u32 = 0;
+        while col < 3 {
+            if (v & ((1u8 << (4u32 + col)) as u8)) == 0u8 {
+                mask = mask | (1u32 << (row * 3u32 + col));
+            }
+            col = col + 1;
+        }
+        row = row + 1;
+    }
+    keypad_rest();
+    return mask;
+}
+
+// Keypad layout: 1 2 3 / 4 5 6 / 7 8 9 / * 0 #.
+// 2 up, 8 down, 4 left, 6 right, 5 fire, 0 use.
 // Bit 0 up, 1 down, 2 left, 3 right, 4 fire, 5 use.
 pub fn input() -> u32 {
     let raw: u32 = scan();
-    let bits: u32 = (~raw) & 0x7Fu32;
+    if raw == 0xFFFFFFFFu32 { return 0; }
     let out: u32 = 0;
-    if (bits & 0x01u32) != 0 { out = out | 1u32; }
-    if (bits & 0x02u32) != 0 { out = out | 2u32; }
-    if (bits & 0x04u32) != 0 { out = out | 4u32; }
-    if (bits & 0x08u32) != 0 { out = out | 8u32; }
-    if (bits & 0x10u32) != 0 { out = out | 16u32; }
-    if (bits & 0x20u32) != 0 { out = out | 32u32; }
+    if (raw & (1u32 << 1u32)) != 0 { out = out | 1u32; }
+    if (raw & (1u32 << 7u32)) != 0 { out = out | 2u32; }
+    if (raw & (1u32 << 3u32)) != 0 { out = out | 4u32; }
+    if (raw & (1u32 << 5u32)) != 0 { out = out | 8u32; }
+    if (raw & (1u32 << 4u32)) != 0 { out = out | 16u32; }
+    if (raw & (1u32 << 10u32)) != 0 { out = out | 32u32; }
     return out;
 }
 
