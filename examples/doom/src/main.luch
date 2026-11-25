@@ -1,6 +1,11 @@
-// Probe entry selection; the game entries arrive with the renderer milestone.
+// Game entry for QEMU, selected by profile; probes by feature.
+#[cfg(all(profile = "qemu", not(feature = "probe")))]
+import entry_qemu as entry;
 #[cfg(feature = "probe")]
 import probes.dispatch as probe;
+
+#[cfg(all(any(profile = "qemu", profile = "flash"), not(feature = "probe")))]
+fn main() { entry.run(); }
 
 #[cfg(feature = "probe")]
 fn main() { probe.run(); }

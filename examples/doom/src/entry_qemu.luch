@@ -1,0 +1,61 @@
+// QEMU game loop. Tape: map, frames, then (forward, strafe, action, turn) per frame.
+import asset;
+import actors;
+import hud;
+import platform_qemu as platform;
+import player;
+import render;
+
+pub fn run() {
+    if !asset.init() { platform.fail(2); return; }
+    let map_index: u32 = platform.tape_u32(0);
+    let completed: u32 = 0;
+    let frames: u32 = platform.tape_u32(1);
+    if !player.spawn(map_index) { platform.fail(1); return; }
+    actors.init();
+    if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), map_index) {
+        platform.fail(3); return;
+    }
+    let i: u32 = 0;
+    while i < frames {
+        let base: u32 = 2 + i * 4;
+        let forward: i32 = (platform.tape_u32(base) as i32) << 16;
+        let strafe: i32 = (platform.tape_u32(base + 1) as i32) << 16;
+        let action: u32 = platform.tape_u32(base + 2);
+        let turn: i32 = platform.tape_u32(base + 3) as i32;
+        if turn != 0 {
+            let a: i32 = player.angle() as i32 + turn;
+            player.set_angle(a as u32);
+        }
+        player.move(forward, strafe);
+        if (action & 1u32) != 0 { player.use(); }
+        if (action & 2u32) != 0 { player.fire(); }
+        if (action & 4u32) != 0 { player.pickup(); }
+        player.tick();
+        if player.dead() {
+            if !player.spawn(map_index) { platform.fail(4); return; }
+            actors.init();
+            render.init(player.x() >> 16, player.y() >> 16, player.angle(), map_index);
+        }
+        render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
+        if render.frame() { hud.draw(); }
+        if player.exit_requested() {
+            completed = completed + 1;
+            player.clear_exit();
+            if map_index == 0u32 {
+                map_index = 1;
+                if player.spawn(1) { actors.init(); render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1); }
+            } else {
+                @write_volatile_u32(0x1000846C, completed);
+                platform.set_state(3);
+                return;
+            }
+        }
+        i = i + 1;
+    }
+    @write_volatile_u32(0x10008460, player.health() as u32);
+    @write_volatile_u32(0x10008464, player.ammo() as u32);
+    @write_volatile_u32(0x10008468, player.keys() as u32);
+    @write_volatile_u32(0x1000846C, completed);
+    platform.set_state(2);
+}
