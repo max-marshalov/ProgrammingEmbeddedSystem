@@ -35,4 +35,5 @@ crossing it. String-pulling is capped at 32 units; clearance margin is 22.
 
 P0 implements the route subset: doors 1/28/31/103, lifts 62/88, W1 36/88,
 GR 46, exit 11, key pickup. Door auto-close/wait timing, full lift timing,
-HUD, sector damage and flash transition remain P1. `use` is 64 units, not 96.
+HUD, sector damage and flash transition remain P1. `use_line` is 64 units and targeted; the legacy scanning `use()` remains 96 for
+tape probes only.
