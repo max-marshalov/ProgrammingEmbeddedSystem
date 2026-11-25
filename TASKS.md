@@ -71,6 +71,12 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-26: создана T-20261126-doom-review-remediation: план
+  исправления review `main...feature/doom-port` — R0 review-gate,
+  R1 flash clock/I2C/GPIO, R2 live renderer/oracle, R3 weapon/HUD/
+  projectile/36, R4 capture, R5–R6 should-fix, R7 P1.8, R8 re-review.
+  Код не менялся.
+
 - 2026-11-25: создана T-20261125-doom-m5: подробный план P1 —
   trigger matrix, двери 1/28/31/103/46, лифты 62/88, 36 turboLower,
   48 scroll, 9 donut, пол/камера, свет/урон/секреты, оружие/патроны,
