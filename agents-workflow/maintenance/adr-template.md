@@ -67,7 +67,7 @@ hardware realities, timeline pressure, existing infrastructure. Value-neutral â€
 uncommitted `adrs/INDEX.md`:
 
 ```sh
-python3 agents-workflow/skills/adr-audit/scripts/adr_index.py
+python3 agents-workflow/maintenance/scripts/adr_index.py
 ```
 
 New files use `adrs/ADR-YYYYMMDD-<slug>.md` with H1

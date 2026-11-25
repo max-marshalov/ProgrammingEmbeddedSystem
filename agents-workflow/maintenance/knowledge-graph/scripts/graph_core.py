@@ -4,7 +4,7 @@
 stdlib-only. Shared by graph_build.py, graph_query.py, graph_trace.py.
 
 Node id convention: "<type>:<key>"  e.g. "spec:R-KG1", "skill:spec-workflow",
-"file:skills/knowledge-graph/scripts/graph_core.py", "session:2026-06-03-...".
+"file:maintenance/knowledge-graph/scripts/graph_core.py", "session:2026-06-03-...".
 """
 
 from __future__ import annotations

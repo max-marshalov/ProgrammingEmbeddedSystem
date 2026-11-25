@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 ADRS_ROOT = REPO_ROOT / "adrs"
 INDEX_PATH = ADRS_ROOT / "INDEX.md"
 ADR_FILE = re.compile(r"^(?:\d{4}-.*|ADR-.+)\.md$")

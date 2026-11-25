@@ -18,8 +18,8 @@ Before any web search, check whether prior sessions already answered this:
 ```bash
 python skills/deep-research/scripts/deep_research.py local-first "question"
 # or directly in the graph:
-python skills/knowledge-graph/scripts/graph_query.py seed "keywords" --type knowledge
-python skills/knowledge-graph/scripts/graph_query.py related "keywords" --hops 2
+python maintenance/knowledge-graph/scripts/graph_query.py seed "keywords" --type knowledge
+python maintenance/knowledge-graph/scripts/graph_query.py related "keywords" --hops 2
 ```
 - Exit 0 (score ≥ threshold): local knowledge is sufficient — skip or minimise web search.
 - Exit 1: no/partial local knowledge — proceed with steps below, then store findings.
@@ -62,13 +62,13 @@ because 19 surfaces consumed 49% of the preloaded routing budget while never
 running here).
 
 A user who asks for `hyperresearch` by name is asking for something this repo no
-longer ships. Say so once, offer this skill plus `document-intelligence` over
-`docs/vendor/`, and proceed with those rather than blocking on a vendoring
-decision.
+longer ships. Say so once, offer this skill plus the optional
+`agents-workflow/optional/document-intelligence/` over `docs/vendor/`, and
+proceed with those rather than blocking on a vendoring decision.
 
 `deep-research` is sufficient for every requirement in `docs/requirements.md`:
 protocol and register evidence comes from the datasheets and RM0090 in
-`docs/vendor/`, which `document-intelligence` reads directly.
+`docs/vendor/`, which the optional `document-intelligence` skill reads directly.
 
 ## Handling Conflicting Sources
 

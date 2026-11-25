@@ -33,17 +33,21 @@ specification, are accepted everywhere, and carry no behavior - they are safe.
 | Codex | `.agents/skills/<name>/SKILL.md` (cwd upward, then `$HOME/.agents/skills`) | `$<name>` |
 | GLM coding agents (Z.ai) | whatever the host harness uses - Claude Code, OpenCode, OpenClaw all read `.claude/skills/` | `/<name>` on Claude Code |
 
-This bundle lives at `agents-workflow/skills/`, which is none of those paths. One
-command creates every surface as a local, gitignored link:
+This bundle lives at `agents-workflow/skills/`, which is none of those paths.
+`agents-workflow/optional/` and `agents-workflow/maintenance/` are intentionally
+not linked. One command creates every routed surface as a local, gitignored link:
 
 ```bash
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents status
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents status
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents link
 ```
 
-It links `.claude/skills` and `.agents/skills` to the bundle and creates the
-root `CLAUDE.md` pointer (Claude Code loads `CLAUDE.md`; every other agent loads
-`AGENTS.md`; both point at the same contract). Run it once per clone, per machine.
+It links `.claude/skills` and `.agents/skills` to the routed bundle and creates
+the root `CLAUDE.md` pointer (Claude Code loads `CLAUDE.md`; every other agent
+loads `AGENTS.md`; both point at the same contract). Run it once per clone, per
+machine. Relink only after moving the bundle itself: each surface is an absolute
+link to `agents-workflow/skills/`, so adding or deleting a skill inside it is
+visible without relinking.
 
 Until those surfaces exist, no agent *discovers* these skills - it can only read
 them as files when told to.
@@ -73,8 +77,9 @@ warns when a host extension appears.
   a numbered procedure with exact commands more reliably than a paragraph.
 - **One default plus an escape hatch**, never a menu of options.
 - **Stay inside the token budget.** Skill metadata is preloaded on every turn for
-  every installed skill; bodies load on trigger. The bundle currently surfaces
-  ~45 skills, so descriptions are a standing cost in every session on every host.
+  every installed skill; bodies load on trigger. The routed bundle currently
+  surfaces 11 skills, so descriptions are a standing cost in every session on
+  every host; optional skills stay outside discovery.
 - **No agent names in the body.** The body is agent-neutral; Codex presentation
   lives in `agents/openai.yaml`, and host-specific notes live in this file.
 
@@ -89,7 +94,7 @@ GLM-specific skill format exists and none is needed**: GLM reads the same
 What genuinely differs:
 
 - **Context budget.** GLM-4.6/4.7 carry a 200K-token context. The preloaded
-  descriptions of ~45 skills plus a 500-line body plus repo files take a larger
+  descriptions of 11 routed skills plus a 500-line body plus repo files take a larger
   share of that than of a larger window, so description and body economy matter
   more here, not less. Prefer references over inline detail.
 - **Host extensions are ignored** when the harness is not Claude Code, so a skill

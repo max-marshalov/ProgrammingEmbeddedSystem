@@ -37,10 +37,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILLS_ROOT = REPO_ROOT / "skills"
+MAINTENANCE_ROOT = REPO_ROOT / "maintenance"
 ROUTER_MD = SKILLS_ROOT / "ROUTER.md"
 VENDOR_MD = SKILLS_ROOT / "VENDOR.md"
 GITIGNORE = REPO_ROOT / ".gitignore"
-TEMPLATE_PATH = SKILLS_ROOT / "skill-forge" / "references" / "skill-template.md"
+TEMPLATE_PATH = MAINTENANCE_ROOT / "skill-forge" / "references" / "skill-template.md"
 
 VENDOR_GI_BEGIN = "# >>> managed by skill_forge.py vendor >>> (do not edit)"
 VENDOR_GI_END = "# <<< managed by skill_forge.py vendor <<<"
@@ -260,9 +261,9 @@ def cmd_check(a: argparse.Namespace) -> int:
     print(f"  1. python skills/deep-research/scripts/deep_research.py local-first \"{a.tech} best practices\"")
     print(f"  2. python skills/deep-research/scripts/deep_research.py plan \"{a.tech} best practices\"")
     print(f"  3. python skills/deep-research/scripts/deep_research.py search \"{a.tech} idioms patterns\"")
-    print(f"  4. python skills/skill-forge/scripts/skill_forge.py scaffold {suggested}")
+    print(f"  4. python maintenance/skill-forge/scripts/skill_forge.py scaffold {suggested}")
     print(f"     (fill in the SKILL.md template with research findings)")
-    print(f"  5. python skills/skill-forge/scripts/skill_forge.py register {suggested}")
+    print(f"  5. python maintenance/skill-forge/scripts/skill_forge.py register {suggested}")
     return 1
 
 
@@ -314,8 +315,8 @@ def cmd_scaffold(a: argparse.Namespace) -> int:
               "## Testing Expectations", "## Review Checklist"]:
         print(f"  {s}")
     print()
-    print(f"When done: python skills/skill-forge/scripts/skill_forge.py validate {name}")
-    print(f"Then:      python skills/skill-forge/scripts/skill_forge.py register {name}")
+    print(f"When done: python maintenance/skill-forge/scripts/skill_forge.py validate {name}")
+    print(f"Then:      python maintenance/skill-forge/scripts/skill_forge.py register {name}")
     return 0
 
 
@@ -623,7 +624,7 @@ def cmd_register(a: argparse.Namespace) -> int:
     # 2 — rebuild knowledge-graph cache
     if not a.no_graph:
         try:
-            sys.path.insert(0, str(SKILLS_ROOT / "knowledge-graph" / "scripts"))
+            sys.path.insert(0, str(MAINTENANCE_ROOT / "knowledge-graph" / "scripts"))
             from graph_build import load_graph  # type: ignore
             g = load_graph(no_cache=True)
             changed.append(f"knowledge-graph ({len(g.nodes)} nodes)")

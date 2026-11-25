@@ -9,6 +9,9 @@ metadata:
 
 # Document Intelligence
 
+Optional skill: this directory is not part of automatic discovery. Read this
+file explicitly when a document needs extraction beyond the built-in reader.
+
 Use when the answer lives inside a file, not in memory or code.
 
 ## Format Coverage

@@ -10,7 +10,7 @@ The local index `adrs/INDEX.md` is generated from ADR files; never edit or commi
 Run from the repository root:
 
 ```sh
-python3 agents-workflow/skills/adr-audit/scripts/adr_index.py
+python3 agents-workflow/maintenance/scripts/adr_index.py
 ```
 
 ADR-0001 to ADR-0003 concern the compiler runtime and its interaction
@@ -26,10 +26,10 @@ On collision, append `-2`, `-3`, … to the slug and ID.
 
 ## How to add a new ADR
 
-1. Copy the template from `agents-workflow/skills/adr-audit/references/adr-templates.md`.
+1. Copy the template from `agents-workflow/maintenance/adr-template.md`.
 2. Name the file `ADR-YYYYMMDD-<slug>.md` and the H1
    `# ADR-YYYYMMDD-<slug>: Title`.
 3. Fill in all sections.
-4. Run `python3 agents-workflow/skills/adr-audit/scripts/adr_index.py`; do not
-   edit the generated `adrs/INDEX.md`.
+4. Run `python3 agents-workflow/maintenance/scripts/adr_index.py`; do not edit
+   the generated `adrs/INDEX.md`.
 5. Commit with message: `docs(adr): add ADR-YYYYMMDD-<slug> <title>`

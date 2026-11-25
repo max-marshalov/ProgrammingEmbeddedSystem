@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 TASKS_ROOT = REPO_ROOT / "tasks"
 INDEX_PATH = TASKS_ROOT / "INDEX.md"
 TASK_FILE = re.compile(r"^(T-.+)\.md$")

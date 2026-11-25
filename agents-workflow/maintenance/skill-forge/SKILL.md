@@ -9,6 +9,9 @@ metadata:
 
 # Skill Forge
 
+Maintenance tool: this directory is not routed or discovered. Use it only when
+the task is to create, validate, register, or surface a skill.
+
 Use when the task requires a technology or framework for which no skill exists yet.
 Do not improvise best practices from memory — forge a proper, evidence-backed skill first.
 
@@ -23,7 +26,7 @@ Do not improvise best practices from memory — forge a proper, evidence-backed 
 ### Step 0 — Check existence (always first)
 
 ```bash
-python skills/skill-forge/scripts/skill_forge.py check "Go"
+python maintenance/skill-forge/scripts/skill_forge.py check "Go"
 # exit 0 → skill exists, use it; exit 1 → forge it
 ```
 
@@ -31,7 +34,7 @@ python skills/skill-forge/scripts/skill_forge.py check "Go"
 
 ```bash
 python skills/deep-research/scripts/deep_research.py local-first "Go best practices"
-python skills/knowledge-graph/scripts/graph_query.py seed "Go" --type knowledge
+python maintenance/knowledge-graph/scripts/graph_query.py seed "Go" --type knowledge
 ```
 If local KB has sufficient evidence → skip web search; use findings directly in Step 3.
 
@@ -67,23 +70,23 @@ written to pass them, not the other way round.
 ### Step 4 — Scaffold the skill
 
 ```bash
-python skills/skill-forge/scripts/skill_forge.py scaffold go-best-practices
+python maintenance/skill-forge/scripts/skill_forge.py scaffold go-best-practices
 ```
 Opens `skills/go-best-practices/SKILL.md` with the canonical template.
 **Fill every placeholder** using the research findings from Steps 2–3.
-Follow the section guidance in `skills/skill-forge/references/skill-template.md`.
+Follow the section guidance in `maintenance/skill-forge/references/skill-template.md`.
 
 ### Step 5 — Validate (before registering)
 
 ```bash
-python skills/skill-forge/scripts/skill_forge.py validate go-best-practices
+python maintenance/skill-forge/scripts/skill_forge.py validate go-best-practices
 # must exit 0; fix any remaining <!-- placeholders -->
 ```
 
 ### Step 6 — Register
 
 ```bash
-python skills/skill-forge/scripts/skill_forge.py register go-best-practices \
+python maintenance/skill-forge/scripts/skill_forge.py register go-best-practices \
   --intent "Go implementation"
 ```
 This automatically:
@@ -135,8 +138,8 @@ A skill that no agent can discover is a file, not a skill. After adding one,
 make sure the discovery surfaces exist:
 
 ```bash
-python skills/skill-forge/scripts/skill_forge.py agents status   # which surfaces exist
-python skills/skill-forge/scripts/skill_forge.py agents link     # create them
+python maintenance/skill-forge/scripts/skill_forge.py agents status   # which surfaces exist
+python maintenance/skill-forge/scripts/skill_forge.py agents link     # create them
 ```
 
 This links the bundle into `.claude/skills/` (Claude Code, GLM coding agents,
@@ -178,7 +181,7 @@ skill_forge.py vendor link                # surface vendored submodule skills
 
 ## Template reference
 
-Canonical template: `skills/skill-forge/references/skill-template.md`
+Canonical template: `maintenance/skill-forge/references/skill-template.md`
 Authoring rules (format, descriptions, tools): `skills/AUTHORING.md`
 
 Domain skill layout:

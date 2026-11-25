@@ -48,7 +48,7 @@ Use the cheapest tool that answers the question, in this order:
 - **Recency**: `python skills/agent-memory/scripts/repo_search.py recent --corpus all --top 8`
   when you need a ranked "what happened lately" list, not a keyword match.
 - **Typed adjacency** (things *related to* a spec/session/issue, not textually
-  similar): `python skills/knowledge-graph/scripts/graph_query.py related "keywords" --hops 2`
+  similar): `python maintenance/knowledge-graph/scripts/graph_query.py related "keywords" --hops 2`
   or `neighbors session:<name>`.
 - Read only the most relevant returned files.
 - Use `LATEST.md` directly only when the user clearly means the most recent task.
