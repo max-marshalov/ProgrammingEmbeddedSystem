@@ -16,6 +16,15 @@ const CENTER_Y: i32 = 32;
 const SKY_FLAT: u16 = 0xFFFE;
 const NO_TEXTURE: u16 = 0xFFFF;
 const DITHER: u8[16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const DITHER2: u8[4] = [0, 2, 3, 1];
+const STYLE_NO_WALL_DITHER: u32 = 1;
+const STYLE_FLAT_TONES: u32 = 2;
+const STYLE_CONTRAST: u32 = 4;
+
+static STYLE: u32 = 0;
+static CONTRAST: i32 = 16;
+static BRIGHTNESS: i32 = 0;
+static FOCAL: i32 = fixed.FOCAL;
 
 static CAMX: i32 = 0;
 static CAMY: i32 = 0;
@@ -99,13 +108,13 @@ fn project_x(lat: i32, depth: i32) -> i32 {
     if depth <= 0 { return 0; }
     let z: i32 = depth >> 8;
     if z == 0 { return 0; }
-    return CENTER_X + (((lat >> 8) * fixed.FOCAL) / z);
+    return CENTER_X + (((lat >> 8) * FOCAL) / z);
 }
 
 fn screen_y(z: i32, depth: i32) -> i32 {
     let d: i32 = depth >> 16;
     if d < 1 { d = 1; }
-    return CENTER_Y - (((z - VIEWZ) * fixed.FOCAL) / d);
+    return CENTER_Y - (((z - VIEWZ) * FOCAL) / d);
 }
 
 fn sky_at(x: i32, y: i32) -> bool {
@@ -132,9 +141,25 @@ fn ratio16(num: i32, den: i32) -> i32 {
     return (n << 16) / d;
 }
 
+fn adjust_light(light: u8) -> i32 {
+    let l: i32 = light as i32;
+    if (STYLE & STYLE_CONTRAST) == 0u32 { return l; }
+    let c: i32 = ((l - 128) * CONTRAST) >> 4;
+    let v: i32 = c + 128 + BRIGHTNESS;
+    if v < 0 { return 0; }
+    if v > 255 { return 255; }
+    return v;
+}
+
 fn flat_on(x: i32, y: i32, light: u8, floor: bool) -> bool {
+    let l: i32 = adjust_light(light);
+    if (STYLE & STYLE_FLAT_TONES) != 0u32 {
+        let q: i32 = (l * 5) >> 8;
+        let th: i32 = DITHER2[(((y & 1) * 2) + (x & 1)) as u32] as i32;
+        return th < q;
+    }
     let th: i32 = dither(x, y) as i32;
-    return th < ((light as i32) >> 4);
+    return th < (l >> 4);
 }
 
 fn isqrt(n: i32) -> i32 {
@@ -166,7 +191,7 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
     let y1: i32 = min32(63, ybot - 1);
     if y0 > y1 { return; }
     let span: i32 = ybot - ytop;
-    let shade: i32 = (light as i32) - ((depth >> 16) >> 3);
+    let shade: i32 = adjust_light(light) - ((depth >> 16) >> 3);
     if shade < 0 { shade = 0; }
     if shade > 255 { shade = 255; }
     let y: i32 = y0;
@@ -180,7 +205,7 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
             if d16 < ZBUF[zi] { ZBUF[zi] = d16; }
             let on: bool = asset.texture_bit(tex as u32, u as u32, v as u32);
             let thd: i32 = dither(x, y) as i32;
-            let lit: bool = FULLBRIGHT || thd < (shade >> 4);
+            let lit: bool = FULLBRIGHT || (STYLE & STYLE_NO_WALL_DITHER) != 0u32 || thd < (shade >> 4);
             platform.plot(x, y, on && lit);
         }
         y = y + 1;
@@ -403,6 +428,13 @@ pub fn frame() -> bool {
     render_node(map.node_count() - 1);
     if !WALLS_ONLY { render_things(); }
     return true;
+}
+
+pub fn configure(style: u32, contrast: i32, brightness: i32, focal: i32) {
+    STYLE = style;
+    if contrast > 0 { CONTRAST = contrast; }
+    BRIGHTNESS = brightness;
+    if focal > 0 { FOCAL = focal; }
 }
 
 pub fn set_walls_only(v: bool) { WALLS_ONLY = v; }

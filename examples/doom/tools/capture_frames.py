@@ -43,6 +43,13 @@ class Scene(NamedTuple):
     repeat: int = 1
 
 
+class View(NamedTuple):
+    style: int = 0
+    contrast: int = 0
+    brightness: int = 0
+    focal: int = 0
+
+
 # Keep these cameras aligned with tests/test_render.py. The extra exit view
 # exercises the E1M1 exit sector without adding a new probe.
 SCENES: dict[str, Scene] = {
@@ -118,10 +125,12 @@ def build_probe(args: argparse.Namespace, build_dir: Path) -> tuple[Path, Path]:
 
 
 def run_probe(args: argparse.Namespace, binary: Path, elf: Path,
-              build_dir: Path, scene: Scene, frame: Path) -> None:
+              build_dir: Path, scene: Scene, frame: Path,
+              view: View = View()) -> None:
     tape = build_dir / "frame.tape"
-    tape.write_bytes(struct.pack("<iiIII", scene.x, scene.y, scene.angle,
-                                 scene.map_index, scene.repeat))
+    tape.write_bytes(struct.pack("<iiIIIiiiI", scene.x, scene.y, scene.angle,
+                                 scene.map_index, scene.repeat, view.style,
+                                 view.contrast, view.brightness, view.focal))
     command = [
         sys.executable, str(args.probe),
         "--qemu", str(args.qemu),
@@ -148,6 +157,14 @@ def main() -> int:
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--scale", type=int, default=4,
                         help="nearest-neighbour PNG scale (default: 4)")
+    parser.add_argument("--style", type=int, default=0,
+                        help="renderer style bits (default: 0)")
+    parser.add_argument("--contrast", type=int, default=0,
+                        help="contrast in 1/16 units; 0 keeps default")
+    parser.add_argument("--brightness", type=int, default=0,
+                        help="brightness offset (default: 0)")
+    parser.add_argument("--focal", type=int, default=0,
+                        help="focal length; 0 keeps fixed.FOCAL")
     parser.add_argument("--compiler", type=Path,
                         default=REPO / "compiler/dist/linux/luch/bin/luch")
     parser.add_argument("--llvm-bin", type=Path, default=Path("/usr/bin"))
@@ -166,6 +183,7 @@ def main() -> int:
 
     selected = args.scene or list(SCENES)
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    view = View(args.style, args.contrast, args.brightness, args.focal)
 
     with tempfile.TemporaryDirectory(prefix="doom-capture-") as tmp:
         build_dir = Path(tmp)
@@ -173,7 +191,7 @@ def main() -> int:
         for name in selected:
             scene = SCENES[name]
             frame = build_dir / f"{name}.frame"
-            run_probe(args, binary, elf, build_dir, scene, frame)
+            run_probe(args, binary, elf, build_dir, scene, frame, view)
             pixels = frame_pixels(frame.read_bytes())
             count, bbox = stats(pixels)
             if count == 0:
