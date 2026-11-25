@@ -115,10 +115,8 @@ P2. `doom_qemu/main.luch` → `entry_qemu.luch` (`fn main` → `pub fn run`,
 
 P3. Перенести `probe_*/main.luch` в `src/probes/probe_*.luch`, переименовать
 `main` → `run`; `src/probe/main.luch` → `probes/probe_m0.luch`; создать
-`probes/dispatch.luch`; удалить `probe_*/`. Обновить все `tests/test_*.sh`,
-`test_reference.py`, `DoomExampleTest`: `--profile qemu --feature probe
---feature probe_<name>`. `DoomExampleTest` для walkthrough — `CfgConfig.forProfile("qemu",
-setOf("probe", "probe_walk"))`.
+`probes/dispatch.luch`; удалить `probe_*/`. Обновить все `tests/test_*.sh` и
+`test_reference.py`: `--profile qemu --feature probe --feature probe_<name>`.
 
 P4. Проверка: см. Verification.
 
@@ -140,10 +138,9 @@ P5. Документация: `examples/doom/README.md` (создать, есл�
   `test_keys.sh`, `test_map.sh`, `test_size.sh`, `test_perf.sh` — зелёные;
   `test_walk.sh` и `test_walkthrough.sh` остаются красными по M6 и
   фиксируются как известные.
-- `mvn -q test -Dtest=CfgTest,DoomCfgTest,ModuleExecutionTest`; полный
-  `mvn test` без `DoomExampleTest` — зелёный. `DoomExampleTest` остаётся
-  красным на walkthrough M6; flash-size тест внутри него собирает
-  `entry_flash` через `CfgConfig.forProfile("flash")`.
+- `mvn -q test -Dtest=CfgTest,ModuleExecutionTest`; полный `mvn test` —
+  зелёный. Flash-образ собирает и измеряет `test_size.sh`; в
+  `compiler/src/test` нет Doom-специфичных тестов.
 - `test_assets_qemu.sh`, `test_probe.sh`, `test_runtime.sh` читают
   `COMPILER`/`LUCH`; при обновлении компилятора не нужно пересобирать
   `compiler/dist/linux/luch`.
@@ -158,7 +155,7 @@ P5. Документация: `examples/doom/README.md` (создать, есл�
    содержит game entry.
 4. Существующие QEMU/host тесты дают прежние результаты; M5/M6 не ухудшены.
 5. `test_size.sh` проходит; flash image + assets < 2 MiB, data+bss < 160 KiB.
-6. `mvn test` без известного M6-красного `DoomExampleTest` зелёный; новый
+6. `mvn test` зелёный; в `compiler/src/test` нет Doom-специфичных тестов;
    `CfgTest` для импортированных модулей зелёный.
 7. README порта описывает сборку/тесты по профилям и features; R-DOOM-1
    changelog обновлён.
@@ -174,8 +171,8 @@ P5. Документация: `examples/doom/README.md` (создать, есл�
   `test_size.sh` и `test_perf.sh`.
 - `doom_flash` не имеет перехода E1M1→E1M2 (M5); перенос не должен его
   имитировать. Сохранить текущее поведение и оставить блокер.
-- Полный `mvn test` содержит известный красный `DoomExampleTest`; не
-  маскировать его и не ослаблять проверки.
+- M6-красный walkthrough фиксируется только `test_walk.sh`/
+  `test_walkthrough.sh`; не маскировать его и не ослаблять проверки.
 
 ## Alternatives
 
@@ -188,6 +185,9 @@ P5. Документация: `examples/doom/README.md` (создать, есл�
 
 ## Changelog
 
+- 2026-11-25 — tests — Doom-специфичные тесты удалены из `compiler/src/test`
+  (`DoomCfgTest`, `DoomExampleTest`); проверки остаются в
+  `examples/doom/tests/`, cfg-покрытие — в `CfgTest`.
 - 2026-11-25 — implemented — единый `src/main.luch`, cfg-выбор entry и
   платформы, probes в `src/probes/` через `--feature`, удалены 92 symlink.
   QEMU/host-тесты, `test_size.sh`, `test_perf.sh`, `CfgTest`, `DoomCfgTest`,

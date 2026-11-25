@@ -69,8 +69,8 @@ COMPILER=../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_walk.sh`, `test_walkthrough.sh` | M6, сейчас красные: радиус-16 маршрут не найден |
 
 `test_walk*` остаются известными красными до исправления M6; остальные
-скрипты должны проходить. Полный `mvn test` содержит тот же известный
-walkthrough-тест `DoomExampleTest`; остальные тесты компилятора зелёные.
+скрипты должны проходить. В `compiler/src/test` Doom-специфичных тестов нет:
+walkthrough проверяется только `test_walkthrough.sh`.
 
 ## Раскладка
 
