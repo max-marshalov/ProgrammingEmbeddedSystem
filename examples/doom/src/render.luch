@@ -383,7 +383,7 @@ fn render_things() {
                 let z: i32 = map.floor_height(sec) + (actors.z(i) >> 16);
                 let depth16: i32 = v.depth >> 16;
                 if depth16 > 0 {
-                    let scale: i32 = (fixed.FOCAL << 16) / depth16;
+                    let scale: i32 = (FOCAL << 16) / depth16;
                     let sw: i32 = asset.sprite_width(idx) as i32;
                     let sh: i32 = asset.sprite_height(idx) as i32;
                     if sw > 0 && sh > 0 {

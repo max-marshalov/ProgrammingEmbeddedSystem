@@ -14,6 +14,7 @@ pub const S_35: u32 = 422;
 pub const S_38: u32 = 445;
 pub const S_39: u32 = 447;
 pub const S_40: u32 = 449;
+pub const S_48: u32 = 444;
 pub const S_2001: u32 = 424;
 pub const S_2002: u32 = 0;
 pub const S_2003: u32 = 426;
@@ -55,6 +56,7 @@ pub fn for_thing(kind: u16) -> u32 {
         38u16 => { return S_38; }
         39u16 => { return S_39; }
         40u16 => { return S_40; }
+        48u16 => { return S_48; }
         2001u16 => { return S_2001; }
         2002u16 => { return S_2002; }
         2003u16 => { return S_2003; }
