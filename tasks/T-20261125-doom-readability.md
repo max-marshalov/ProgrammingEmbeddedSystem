@@ -305,9 +305,10 @@
 - [x] R2: матрица A–H, решение по двойному дизерингу/тонам/контрасту;
   выбран H (плоские тона + контраст 20/16 + глубинные тона стен).
 - [x] R3: FOV оставлен 101.7°; HUD переведён на 5×7 цифры в чёрной полосе.
-- [ ] R4: спрайты/дизеринг проверены, лишнее отклонено.
-- [ ] R5: before/after PNG/GIF, все тесты, README/status/changelog.
-- [ ] Ни один этап не изменил геймплей/маршрут/карты.
+- [x] R4: H проверен на 5 сценах и 4 клипах; отдельный outline спрайтов
+  не добавлен — текущий контраст достаточен, лишний дизеринг отклонён.
+- [x] R5: before/after PNG/GIF, все тесты, README/status/changelog.
+- [x] Ни один этап не изменил геймплей/маршрут/карты.
 
 ## Changelog
 
@@ -323,3 +324,8 @@
 - 2026-11-25: R3 — HUD health/ammo переведены с 3×5 на 5×7 в той же
   чёрной полосе; FOV оставлен 101.7°. `test_video` и `test_size`
   проходят; firmware 62,800 B, data+bss 30,928 B.
+- 2026-11-25: R4/R5 — H проверен на 5 сценах, 4 GIF; PNG
+  `examples/doom/captures/*.png`, GIF `captures/*.gif`, сравнение
+  A/H в `captures/readability-lab/`. `test_render`, `test_reference`,
+  `test_video`, `test_walk`, `test_size`, `test_assets_qemu`,
+  `test_runtime` зелёные.
