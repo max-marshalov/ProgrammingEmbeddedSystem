@@ -121,6 +121,8 @@ class MapData:
                 raise WadError(f"{self.name}: seg {i} has a bad linedef")
             if seg.side > 1:
                 raise WadError(f"{self.name}: seg {i} has side {seg.side}")
+        if not self.subsectors:
+            raise WadError(f"{self.name}: no subsectors")
         first_seg = 0
         for i, sub in enumerate(self.subsectors):
             if sub.first != first_seg:
@@ -141,6 +143,12 @@ class MapData:
             raise WadError(f"{self.name}: blockmap is truncated")
 
 
+def _records(raw: bytes, size: int, lump: str) -> range:
+    if len(raw) % size:
+        raise WadError(f"{lump}: size {len(raw)} is not a multiple of {size}")
+    return range(0, len(raw), size)
+
+
 def _read_strings(data: bytes, offset: int) -> str:
     return data[offset : offset + 8].split(b"\0", 1)[0].decode("ascii", "replace").upper()
 
@@ -158,11 +166,11 @@ def parse_map(wad: Wad, name: str) -> MapData:
 
     things = tuple(
         Thing(*struct.unpack_from("<hhHHH", things_raw, offset))
-        for offset in range(0, len(things_raw), 10)
+        for offset in _records(things_raw, 10, "THINGS")
     )
     vertexes = tuple(
         Vertex(*struct.unpack_from("<hh", verts_raw, offset))
-        for offset in range(0, len(verts_raw), 4)
+        for offset in _records(verts_raw, 4, "VERTEXES")
     )
     sectors = tuple(
         Sector(
@@ -172,7 +180,7 @@ def parse_map(wad: Wad, name: str) -> MapData:
             _read_strings(sectors_raw, offset + 12),
             *struct.unpack_from("<HHH", sectors_raw, offset + 20),
         )
-        for offset in range(0, len(sectors_raw), 26)
+        for offset in _records(sectors_raw, 26, "SECTORS")
     )
     sidedefs = tuple(
         Sidedef(
@@ -183,19 +191,19 @@ def parse_map(wad: Wad, name: str) -> MapData:
             _read_strings(sides_raw, offset + 20),
             struct.unpack_from("<H", sides_raw, offset + 28)[0],
         )
-        for offset in range(0, len(sides_raw), 30)
+        for offset in _records(sides_raw, 30, "SIDEDEFS")
     )
     linedefs = tuple(
         Linedef(*struct.unpack_from("<HHHHHHH", lines_raw, offset))
-        for offset in range(0, len(lines_raw), 14)
+        for offset in _records(lines_raw, 14, "LINEDEFS")
     )
     segs = tuple(
         Seg(*struct.unpack_from("<HHhHHh", segs_raw, offset))
-        for offset in range(0, len(segs_raw), 12)
+        for offset in _records(segs_raw, 12, "SEGS")
     )
     subsectors = tuple(
         SubSector(*struct.unpack_from("<HH", subs_raw, offset))
-        for offset in range(0, len(subs_raw), 4)
+        for offset in _records(subs_raw, 4, "SSECTORS")
     )
     nodes = tuple(
         Node(
@@ -203,7 +211,7 @@ def parse_map(wad: Wad, name: str) -> MapData:
             tuple(struct.unpack_from("<8h", nodes_raw, offset + 8)),
             tuple(struct.unpack_from("<HH", nodes_raw, offset + 24)),
         )
-        for offset in range(0, len(nodes_raw), 28)
+        for offset in _records(nodes_raw, 28, "NODES")
     )
     data = MapData(
         name=name,

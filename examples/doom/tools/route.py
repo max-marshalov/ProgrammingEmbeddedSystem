@@ -788,6 +788,17 @@ def build_points(m: MapData, gates: dict[int, Gate], edges: list[Edge], start_xy
 
 
 def validate(m: MapData, gates: dict[int, Gate], pts: list[Point]) -> None:
+    for p in pts:
+        if p.action in (ACT_USE, ACT_FIRE, ACT_CROSS, ACT_EXIT):
+            if p.arg >= len(m.linedefs):
+                raise RouteError(f"action {p.action} at {p.x},{p.y} has bad line {p.arg}")
+            line = m.linedefs[p.arg]
+            v1 = m.vertexes[line.v1]
+            v2 = m.vertexes[line.v2]
+            if point_seg_dist2(p.x, p.y, v1.x, v1.y, v2.x, v2.y) > 64 * 64:
+                raise RouteError(f"action {p.action} at {p.x},{p.y} is too far from line {p.arg}")
+            if p.action == ACT_EXIT and line.special != 11:
+                raise RouteError(f"exit action points at line {p.arg} special {line.special}")
     open_mask = 0
     keys = sector_keys(m, find_sector(m, pts[0].x, pts[0].y))
     prev_sector = find_sector(m, pts[0].x, pts[0].y)

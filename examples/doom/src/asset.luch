@@ -140,7 +140,7 @@ pub fn texture_has_mask(index: u32) -> bool { return (texture_flags(index) & 1u1
 pub fn texture_mask_offset(index: u32) -> u32 {
     if index >= TEXTURES { return 0; }
     let bytes: u32 = (texture_width(index) as u32) * (texture_column_bytes(index) as u32);
-    return texture_offset(index) + bytes;
+    return (texture_offset(index) + bytes + 3u32) & 0xFFFFFFFCu32;
 }
 pub fn texture_mask_byte(index: u32, column: u32, row: u32) -> u8 {
     if index >= TEXTURES || !texture_has_mask(index) { return 0; }
