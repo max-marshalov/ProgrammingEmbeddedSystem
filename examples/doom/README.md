@@ -115,7 +115,9 @@ python3 tools/readability_lab.py --variant D-contrast --scene e1m1-room
 ```
 
 Параметры: `--style` (биты стиля), `--contrast` (1/16, 16 = без изменений),
-`--brightness` (смещение), `--focal` (0 = `fixed.FOCAL`).
+`--brightness` (смещение), `--focal` (0 = `fixed.FOCAL`). По умолчанию
+включён вариант H: плоские тона пола/потолка, контраст 20/16 и глубинные
+тона стен; `--style 16` возвращает прежний рендер.
 
 ## Видео
 

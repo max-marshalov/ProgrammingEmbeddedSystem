@@ -20,9 +20,13 @@ const DITHER2: u8[4] = [0, 2, 3, 1];
 const STYLE_NO_WALL_DITHER: u32 = 1;
 const STYLE_FLAT_TONES: u32 = 2;
 const STYLE_CONTRAST: u32 = 4;
+const STYLE_DEPTH_BANDS: u32 = 8;
+const STYLE_LEGACY: u32 = 16;
+const DEFAULT_STYLE: u32 = STYLE_FLAT_TONES | STYLE_CONTRAST | STYLE_DEPTH_BANDS;
+const DEFAULT_CONTRAST: i32 = 20;
 
-static STYLE: u32 = 0;
-static CONTRAST: i32 = 16;
+static STYLE: u32 = DEFAULT_STYLE;
+static CONTRAST: i32 = DEFAULT_CONTRAST;
 static BRIGHTNESS: i32 = 0;
 static FOCAL: i32 = fixed.FOCAL;
 
@@ -179,7 +183,19 @@ fn isqrt(n: i32) -> i32 {
     return r;
 }
 
-fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth: i32, light: u8) {
+fn wall_light(light: u8, depth: i32, side: u32) -> i32 {
+    let l: i32 = adjust_light(light);
+    if (STYLE & STYLE_DEPTH_BANDS) == 0u32 {
+        return l - ((depth >> 16) >> 3);
+    }
+    // Near walls keep some sector light; distant walls fall to a dark tone.
+    let far: i32 = 220 - ((depth >> 16) * 2);
+    let mixed: i32 = (l + far) / 2;
+    if side != 0u32 { return mixed - 24; }
+    return mixed;
+}
+
+fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth: i32, light: u8, side: u32) {
     if tex == NO_TEXTURE || top <= bottom { return; }
     let tw: i32 = asset.texture_width(tex as u32) as i32;
     let th: i32 = asset.texture_height(tex as u32) as i32;
@@ -191,7 +207,7 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
     let y1: i32 = min32(63, ybot - 1);
     if y0 > y1 { return; }
     let span: i32 = ybot - ytop;
-    let shade: i32 = adjust_light(light) - ((depth >> 16) >> 3);
+    let shade: i32 = wall_light(light, depth, side);
     if shade < 0 { shade = 0; }
     if shade > 255 { shade = 255; }
     let y: i32 = y0;
@@ -307,18 +323,18 @@ fn draw_seg(index: u32) {
         if back == 0xFFFFFFFFu32 {
             let tex: u16 = side.top;
             if side.middle != NO_TEXTURE { tex = side.middle; }
-            draw_band(tex, fsec.ceiling as i32, fsec.floor as i32, u, side.y_offset as i32, x, depth, fsec.light);
+            draw_band(tex, fsec.ceiling as i32, fsec.floor as i32, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
         } else {
             if bsec.ceiling < fsec.ceiling {
-                draw_band(side.top, fsec.ceiling as i32, bsec.ceiling as i32, u, side.y_offset as i32, x, depth, fsec.light);
+                draw_band(side.top, fsec.ceiling as i32, bsec.ceiling as i32, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
             }
             if bsec.floor > fsec.floor {
-                draw_band(side.bottom, bsec.floor as i32, fsec.floor as i32, u, side.y_offset as i32, x, depth, fsec.light);
+                draw_band(side.bottom, bsec.floor as i32, fsec.floor as i32, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
             }
             if side.middle != NO_TEXTURE {
                 let top: i32 = max32(fsec.ceiling as i32, bsec.ceiling as i32);
                 let bottom: i32 = min32(fsec.floor as i32, bsec.floor as i32);
-                draw_band(side.middle, top, bottom, u, side.y_offset as i32, x, depth, fsec.light);
+                draw_band(side.middle, top, bottom, u, side.y_offset as i32, x, depth, fsec.light, seg.side as u32);
             }
         }
         x = x + 1;
@@ -431,6 +447,20 @@ pub fn frame() -> bool {
 }
 
 pub fn configure(style: u32, contrast: i32, brightness: i32, focal: i32) {
+    if (style & STYLE_LEGACY) != 0u32 {
+        STYLE = 0;
+        CONTRAST = 16;
+        BRIGHTNESS = 0;
+        FOCAL = fixed.FOCAL;
+        return;
+    }
+    if style == 0u32 {
+        STYLE = DEFAULT_STYLE;
+        CONTRAST = DEFAULT_CONTRAST;
+        BRIGHTNESS = 0;
+        FOCAL = fixed.FOCAL;
+        return;
+    }
     STYLE = style;
     if contrast > 0 { CONTRAST = contrast; }
     BRIGHTNESS = brightness;

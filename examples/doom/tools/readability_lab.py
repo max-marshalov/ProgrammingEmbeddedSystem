@@ -27,32 +27,36 @@ class Variant(NamedTuple):
 
 VARIANTS = {
     "A-baseline": Variant(
-        "A-baseline", cf.View(0, 0, 0, 0),
-        "current renderer: Atkinson assets + Bayer 4x4 runtime dither",
+        "A-baseline", cf.View(16, 16, 0, 0),
+        "legacy renderer: Atkinson assets + Bayer 4x4 runtime dither",
     ),
     "B-no-wall-dither": Variant(
-        "B-no-wall-dither", cf.View(1, 0, 0, 0),
+        "B-no-wall-dither", cf.View(1, 16, 0, 0),
         "textured walls use the 1-bit asset directly; no runtime Bayer",
     ),
     "C-flat-tones": Variant(
-        "C-flat-tones", cf.View(3, 0, 0, 0),
+        "C-flat-tones", cf.View(3, 16, 0, 0),
         "B plus 5 quantized floor/ceiling tones on a 2x2 pattern",
     ),
     "D-contrast": Variant(
-        "D-contrast", cf.View(7, 22, 59, 0),
-        "C plus contrast 1.375 and brightness +59 before quantizing",
+        "D-contrast", cf.View(6, 20, 0, 0),
+        "flat tones plus contrast 1.25, no brightness offset",
     ),
     "E-fov90": Variant(
-        "E-fov90", cf.View(7, 22, 59, 64),
-        "D plus 90-degree horizontal FOV (focal 64)",
+        "E-fov90", cf.View(14, 20, 0, 64),
+        "H plus 90-degree horizontal FOV (focal 64)",
     ),
     "F-fov83": Variant(
-        "F-fov83", cf.View(7, 22, 59, 72),
-        "D plus ~83-degree horizontal FOV (focal 72)",
+        "F-fov83", cf.View(14, 20, 0, 72),
+        "H plus ~83-degree horizontal FOV (focal 72)",
     ),
     "G-fov77": Variant(
-        "G-fov77", cf.View(7, 22, 59, 80),
-        "D plus ~77-degree horizontal FOV (focal 80)",
+        "G-fov77", cf.View(14, 20, 0, 80),
+        "H plus ~77-degree horizontal FOV (focal 80)",
+    ),
+    "H-depth-bands": Variant(
+        "H-depth-bands", cf.View(14, 20, 0, 0),
+        "flat tones + contrast + distance-banded wall shading",
     ),
 }
 
