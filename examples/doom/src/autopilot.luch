@@ -1,0 +1,72 @@
+// Deterministic route follower for the two-level walkthrough. The route is a
+// list of (x, y, segment angle); it never computes atan2 at runtime.
+import player;
+import route;
+
+static RI: u32 = 0;
+static MAP: u32 = 0;
+static DONE: bool = false;
+
+pub fn reset(map_index: u32) {
+    MAP = map_index;
+    RI = 0;
+    DONE = false;
+}
+
+pub fn done() -> bool { return DONE; }
+pub fn index() -> u32 { return RI; }
+
+pub fn step() {
+    if DONE { return; }
+    let n: u32 = route.count(MAP);
+    if RI >= n {
+        // Final point: face/use the exit switch. Use range covers the 68-unit gap.
+        player.use();
+        if player.exit_requested() { DONE = true; }
+        return;
+    }
+    let tx: i32 = route.x(MAP, RI) << 16;
+    let ty: i32 = route.y(MAP, RI) << 16;
+    let dx: i32 = tx - player.x();
+    let dy: i32 = ty - player.y();
+    let adx: i32 = dx;
+    let ady: i32 = dy;
+    if adx < 0 { adx = -adx; }
+    if ady < 0 { ady = -ady; }
+    if adx < (4 << 16) && ady < (4 << 16) {
+        RI = RI + 1;
+        return;
+    }
+    // 8-way steering toward the point: camera forward is (cos, sin).
+    let a: u32 = 0;
+    if dx >= 0 && dy >= 0 {
+        if dx > dy * 2 { a = 0; }
+        else if dy > dx * 2 { a = 1024; }
+        else { a = 512; }
+    } else if dx >= 0 && dy < 0 {
+        if dx > (-dy) * 2 { a = 0; }
+        else if (-dy) > dx * 2 { a = 3072; }
+        else { a = 3584; }
+    } else if dx < 0 && dy >= 0 {
+        if (-dx) > dy * 2 { a = 2048; }
+        else if dy > (-dx) * 2 { a = 1024; }
+        else { a = 1536; }
+    } else {
+        if (-dx) > (-dy) * 2 { a = 2048; }
+        else if (-dy) > (-dx) * 2 { a = 3072; }
+        else { a = 2560; }
+    }
+    player.set_angle(a);
+    if player.move(8 << 16, 0) { return; }
+    // Slide around corners: try 45-degree deviations before using.
+    player.set_angle((a + 512u32) & 4095u32);
+    if player.move(8 << 16, 0) { return; }
+    player.set_angle((a + 3584u32) & 4095u32);
+    if player.move(8 << 16, 0) { return; }
+    player.set_angle((a + 1024u32) & 4095u32);
+    if player.move(8 << 16, 0) { return; }
+    player.set_angle((a + 3072u32) & 4095u32);
+    if player.move(8 << 16, 0) { return; }
+    player.set_angle(a);
+    player.use();
+}

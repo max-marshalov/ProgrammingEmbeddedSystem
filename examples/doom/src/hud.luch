@@ -1,4 +1,7 @@
 // Minimal 128x64 status bar: health, ammo, keys, weapon. 3x5 digits.
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
 import platform_qemu as platform;
 import player;
 

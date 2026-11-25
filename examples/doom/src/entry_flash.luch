@@ -1,0 +1,42 @@
+// SDK-1.1M game entry: keypad input, 400 kHz display flush, one frame per loop.
+import asset;
+import actors;
+import hud;
+import platform_flash as platform;
+import player;
+import render;
+
+pub fn run() {
+    if !platform.init() { platform.fail(2); return; }
+    if !asset.init() { platform.fail(3); return; }
+    if !player.spawn(0) { platform.fail(4); return; }
+    actors.init();
+    if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0) {
+        platform.fail(5); return;
+    }
+    while true {
+        let in: u32 = platform.input();
+        let turn: i32 = 0;
+        if (in & 4u32) != 0 { turn = turn - 32; }
+        if (in & 8u32) != 0 { turn = turn + 32; }
+        if turn != 0 {
+            let a: i32 = player.angle() as i32 + turn;
+            player.set_angle(a as u32);
+        }
+        let fwd: i32 = 0;
+        if (in & 1u32) != 0 { fwd = 12 << 16; }
+        if (in & 2u32) != 0 { fwd = -(12 << 16); }
+        player.move(fwd, 0);
+        if (in & 32u32) != 0 { player.use(); }
+        if (in & 16u32) != 0 { player.fire(); }
+        player.pickup();
+        player.tick();
+        if player.dead() {
+            player.spawn(0);
+            actors.init();
+            render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0);
+        }
+        render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
+        if render.frame() { hud.draw(); platform.flush(); }
+    }
+}

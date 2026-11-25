@@ -3,6 +3,9 @@
 import asset;
 import fixed;
 import map;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
 import platform_qemu as platform;
 import sprite_ids;
 import actors;

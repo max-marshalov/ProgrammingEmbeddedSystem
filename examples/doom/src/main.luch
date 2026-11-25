@@ -1,6 +1,8 @@
-// Game entry for QEMU, selected by profile; probes by feature.
+// Game entry selected by profile; probes by feature.
 #[cfg(all(profile = "qemu", not(feature = "probe")))]
 import entry_qemu as entry;
+#[cfg(all(profile = "flash", not(feature = "probe")))]
+import entry_flash as entry;
 #[cfg(feature = "probe")]
 import probes.dispatch as probe;
 

@@ -1,5 +1,8 @@
 import fixed;
 import map;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
 import platform_qemu as platform;
 
 fn line(x0: i32, y0: i32, x1: i32, y1: i32) {
