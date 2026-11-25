@@ -17,20 +17,29 @@ internal object ModuleResolver {
             .fold(message) { text, (internal, source) -> text.replace(internal, source) }
     }
 
-    fun resolve(file: String, program: Program): Resolution = Loader(file, program).run()
+    fun resolve(file: String, program: Program, config: CfgConfig): Resolution = Loader(file, program, config).run()
 
     private data class Member(val public: Boolean, val kind: String, val span: SourceSpan)
     private class Module(val id: String, val file: String, val source: Program, val root: Boolean = false) {
         val members = linkedMapOf<String, Member>()
         val imports = linkedMapOf<String, Module>()
+        val directory: Path = Path.of(file).toAbsolutePath().normalize().parent
     }
 
-    private class Loader(file: String, source: Program) {
-        private val directory = Path.of(file).toAbsolutePath().normalize().parent
+    private class Loader(file: String, source: Program, private val config: CfgConfig) {
+        private val rootDirectory = Path.of(file).toAbsolutePath().normalize().parent
         private val root = Module(Path.of(file).fileName.toString().removeSuffix(".luch"), file, source, true)
         private val modules = linkedMapOf(root.id to root)
-        private val files = mutableMapOf(runCatching { Path.of(file).toRealPath() }
-            .getOrElse { Path.of(file).toAbsolutePath().normalize() } to root)
+        // A module name can resolve to an already loaded file under a different
+        // name; keep that mapping separate from the visited-module set.
+        private val names = linkedMapOf(root.id to root)
+        // The root program can arrive as bytes without a file on disk, so keep
+        // its normalized path as the identity used by self-import detection.
+        private val rootPath = runCatching { Path.of(file).toRealPath() }
+            .getOrElse { Path.of(file).toAbsolutePath().normalize() }
+        private val files = mutableMapOf(rootPath to root)
+        private val failed = mutableSetOf<Path>()
+        private var loadFailed = false
         private val diagnostics = mutableListOf<CompileDiagnostic>()
         private val irqAliases = linkedMapOf<String, Map<String, Int>>()
         private val displayNames = linkedMapOf<String, String>()
@@ -43,6 +52,12 @@ internal object ModuleResolver {
             return internal
         }
         private fun irqAlias(module: Module, alias: String) = "__irq\$${symbol(module, alias)}"
+        private fun rewriteAttribute(module: Module, attribute: Attribute): Attribute {
+            if (attribute.name != "isr") return attribute
+            return attribute.copy(arguments = attribute.arguments.map { argument ->
+                if (argument is AttributeArgument.Path) argument.copy(alias = irqAlias(module, argument.alias)) else argument
+            })
+        }
 
         fun run(): Resolution {
             // Explicit DFS stack: long import chains cannot exhaust the JVM call stack.
@@ -57,45 +72,84 @@ internal object ModuleResolver {
                     error("DUPLICATE_MODULE_NAME", declaration.span, "Duplicate module alias '${declaration.alias}'")
                     continue
                 }
-                var target = modules[declaration.module]
-                if (target == null) {
-                    val path = directory.resolve(declaration.module.replace('.', '/') + ".luch")
-                    val canonical = try { path.toRealPath() } catch (e: IOException) {
-                        error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
-                        continue
+                // The root may exist only as in-memory bytes; recognize it by
+                // name before probing the filesystem so self-imports stay cycles.
+                if (declaration.module == root.id) {
+                    if (root.id in active) {
+                        error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${root.id}'")
+                    } else {
+                        module.imports[declaration.alias] = root
                     }
-                    // A module is a file, even when the host resolves two paths to it.
-                    files[canonical]?.let { existing ->
-                        module.imports[declaration.alias] = existing
-                        if (existing.id in active) error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${existing.id}'")
-                    }
-                    if (canonical in files) continue
-                    val bytes = try { Files.readAllBytes(path) } catch (e: IOException) {
-                        error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
-                        continue
-                    }
-                    val parsed = when (val result = Frontend.parse(path.toString(), bytes)) {
-                        is ParseResult.Failure -> {
-                            diagnostics.addAll(result.diagnostics.map { CompileDiagnostic(it.code.name, it.span, it.message) })
-                            continue
-                        }
-                        is ParseResult.Success -> result.program
-                    }
-                    target = Module(declaration.module, path.toString(), parsed)
-                    modules[target.id] = target
-                    files[canonical] = target
-                    module.imports[declaration.alias] = target
-                    active.add(target.id)
-                    stack.addLast(target to parsed.imports.iterator())
-                } else {
-                    module.imports[declaration.alias] = target
-                    if (target.id in active)
-                        error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${target.id}'")
+                    continue
                 }
+                // stdlib is a program-level module. Other imports prefer the
+                // declaring module's directory and fall back to the program
+                // directory, so both relative and legacy root-relative imports work.
+                val relative = declaration.module.replace('.', '/') + ".luch"
+                val bases = if (declaration.module == "stdlib") listOf(rootDirectory) else
+                    listOf(module.directory, rootDirectory).distinct()
+                val path = bases.map { it.resolve(relative) }.firstOrNull { Files.isRegularFile(it) }
+                    ?: bases.first().resolve(relative)
+                val absolute = path.toAbsolutePath().normalize()
+                val canonical = if (absolute == rootPath) rootPath else try { path.toRealPath() } catch (e: IOException) {
+                    error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
+                    continue
+                }
+                if (canonical in failed) continue
+                // A module is a file, even when the host resolves two paths to it.
+                val existing = files[canonical]
+                if (existing != null) {
+                    val named = names[declaration.module]
+                    if (named != null && named !== existing) {
+                        error("DUPLICATE_MODULE_NAME", declaration.span,
+                            "Module '${declaration.module}' resolves to both '${named.file}' and '${existing.file}'")
+                        continue
+                    }
+                    names.putIfAbsent(declaration.module, existing)
+                    module.imports[declaration.alias] = existing
+                    if (existing.id in active) error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${existing.id}'")
+                    continue
+                }
+                val named = names[declaration.module]
+                if (named != null) {
+                    error("DUPLICATE_MODULE_NAME", declaration.span,
+                        "Module '${declaration.module}' resolves to both '${named.file}' and '$path'")
+                    continue
+                }
+                val bytes = try { Files.readAllBytes(path) } catch (e: IOException) {
+                    error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
+                    continue
+                }
+                val parsed = when (val result = Frontend.parse(path.toString(), bytes)) {
+                    is ParseResult.Failure -> {
+                        failed.add(canonical)
+                        loadFailed = true
+                        diagnostics.addAll(result.diagnostics.map { CompileDiagnostic(it.code.name, it.span, it.message) })
+                        continue
+                    }
+                    is ParseResult.Success -> result.program
+                }
+                val cfged = CfgFilter.filter(parsed, config)
+                if (cfged.diagnostics.isNotEmpty()) {
+                    failed.add(canonical)
+                    loadFailed = true
+                    diagnostics.addAll(cfged.diagnostics)
+                    continue
+                }
+                val filtered = cfged.program
+                val target = Module(declaration.module, path.toString(), filtered)
+                modules[target.id] = target
+                names[target.id] = target
+                files[canonical] = target
+                module.imports[declaration.alias] = target
+                active.add(target.id)
+                stack.addLast(target to filtered.imports.iterator())
             }
+            if (loadFailed) return Resolution(root.source, irqAliases, diagnostics)
             for (module in modules.values) collect(module)
             for (module in modules.values) {
                 for (declaration in module.source.imports) {
+                    if (declaration.alias !in module.imports) continue
                     if (declaration.alias in module.members || declaration.module.substringAfterLast('.') in module.members)
                         error("DUPLICATE_MODULE_NAME", declaration.span, "Imported module name or alias collides with a member")
                 }
@@ -103,7 +157,7 @@ internal object ModuleResolver {
                     error("INVALID_MAIN_MODULE", it.nameSpan, "Function main must be declared only in the main module")
                 }
             }
-            val stdlib = runCatching { files[directory.resolve("stdlib.luch").toRealPath()] }.getOrNull()?.takeUnless { it.root }
+            val stdlib = runCatching { files[rootDirectory.resolve("stdlib.luch").toRealPath()] }.getOrNull()?.takeUnless { it.root }
             if (stdlib != null) {
                 val irq = IrqModule.validate(stdlib.source, SourceSpan(stdlib.file, 0, 0))
                 diagnostics.addAll(irq.diagnostics)
@@ -120,6 +174,14 @@ internal object ModuleResolver {
         }
 
         private fun collect(module: Module) {
+            // cfg is removed before resolution; any attribute left on an import
+            // is invalid and would otherwise disappear with the import list.
+            for (declaration in module.source.imports) for (attribute in declaration.attributes) {
+                val code = if (attribute.name == "isr") "INVALID_ATTRIBUTE_TARGET" else "UNKNOWN_ATTRIBUTE"
+                val message = if (attribute.name == "isr")
+                    "Attribute 'isr' is not allowed on import" else "Unknown attribute '${attribute.name}'"
+                error(code, attribute.span, message)
+            }
             fun member(name: String, public: Boolean, kind: String, span: SourceSpan) {
                 val previous = module.members.putIfAbsent(name, Member(public, kind, span))
                 if (previous != null) {
@@ -202,7 +264,7 @@ internal object ModuleResolver {
                         val body = block(fn.body)
                         locals.removeLast()
                         fn.copy(name = symbol(module, fn.name), parameters = parameters, returnType = result,
-                            body = body, attributes = fn.attributes.map { it.copy(alias = irqAlias(module, it.alias)) })
+                            body = body, attributes = fn.attributes.map { rewriteAttribute(module, it) })
                     },
                     statics = source.statics.map {
                         if (it.public) exposed(it.type, it.nameSpan)

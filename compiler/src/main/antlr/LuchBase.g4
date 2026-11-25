@@ -2,19 +2,27 @@ grammar LuchBase;
 
 // Подмножество для первого этапа. Семантические ограничения проверяются отдельно.
 program : importDecl* (functionDecl | staticDecl | constDecl | enumDecl | structDecl)* EOF ;
-importDecl : IMPORT modulePath (AS IDENT)? SEMI ;
+importDecl : attribute* IMPORT modulePath (AS IDENT)? SEMI ;
 modulePath : IDENT (DOT IDENT)* ;
 functionDecl : attribute* PUB? FN IDENT LPAREN parameters? RPAREN (ARROW resultType)? block ;
-attribute : HASH LBRACKET IDENT LPAREN IDENT DOT IDENT DOUBLE_COLON IDENT RPAREN RBRACKET ;
-structDecl : PUB? STRUCT IDENT LBRACE structFields? RBRACE SEMI? ;
+attribute : HASH LBRACKET IDENT (LPAREN attributeArgs? RPAREN)? RBRACKET ;
+attributeArgs : attributeArg (COMMA attributeArg)* COMMA? ;
+attributeArg
+    : IDENT LPAREN attributeArgs? RPAREN
+    | IDENT ASSIGN STRING
+    | IDENT DOT IDENT DOUBLE_COLON IDENT
+    | STRING
+    | IDENT
+    ;
+structDecl : attribute* PUB? STRUCT IDENT LBRACE structFields? RBRACE SEMI? ;
 structFields : structField (COMMA structField)* | (structField SEMI)+ ;
 structField : IDENT COLON scalarType ;
 structLiteral : IDENT (DOT IDENT)? LBRACE (fieldInitializer (COMMA fieldInitializer)*)? RBRACE ;
 fieldInitializer : IDENT COLON expression ;
-enumDecl : PUB? ENUM IDENT LBRACE enumVariant (COMMA enumVariant)* COMMA? RBRACE SEMI? ;
+enumDecl : attribute* PUB? ENUM IDENT LBRACE enumVariant (COMMA enumVariant)* COMMA? RBRACE SEMI? ;
 enumVariant : IDENT (ASSIGN INTEGER)? ;
-staticDecl : PUB? STATIC IDENT COLON (scalarType | ATOMIC_U32) ASSIGN expression SEMI ;
-constDecl : PUB? CONST IDENT COLON scalarType ASSIGN expression SEMI ;
+staticDecl : attribute* PUB? STATIC IDENT COLON (scalarType | ATOMIC_U32) ASSIGN expression SEMI ;
+constDecl : attribute* PUB? CONST IDENT COLON scalarType ASSIGN expression SEMI ;
 parameters : parameter (COMMA parameter)* ;
 parameter : IDENT COLON scalarType ;
 resultType : scalarType | VOID ;
@@ -103,6 +111,7 @@ fragment BINDIGIT : [01] ;
 fragment OCTDIGIT : [0-7] ;
 // Префикс и имя встроенной функции образуют единый токен.
 BUILTIN_NAME : '@' [a-zA-Z_] [a-zA-Z_0-9]* ;
+STRING : '"' ( '\\' ["\\] | ~["\\\r\n] )* '"' ;
 IDENT : [a-zA-Z_] [a-zA-Z_0-9]* ;
 LINE_COMMENT : '//' ~[\r\n]* -> skip ;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip ;

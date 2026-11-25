@@ -2,6 +2,8 @@ package luch.checker
 
 import java.math.BigInteger
 import java.util.IdentityHashMap
+import luch.frontend.Attribute
+import luch.frontend.AttributeArgument
 import luch.frontend.Expression
 import luch.frontend.FunctionDecl
 import luch.frontend.ConstDecl
@@ -29,7 +31,7 @@ enum class CheckCode {
     MISSING_RETURN, BREAK_OUTSIDE_LOOP, CONTINUE_OUTSIDE_LOOP,
     DIVISION_BY_ZERO, INVALID_CONSTANT_SHIFT, UNKNOWN_BUILTIN, UNALIGNED_ADDRESS,
     DUPLICATE_STATIC, DUPLICATE_MODULE_NAME, NON_CONSTANT_INITIALIZER,
-    UNKNOWN_ATTRIBUTE, INVALID_ISR, DUPLICATE_ISR, UNKNOWN_IRQ_VARIANT, INVALID_IRQ_VECTOR,
+    UNKNOWN_ATTRIBUTE, INVALID_ATTRIBUTE_TARGET, INVALID_ISR, DUPLICATE_ISR, UNKNOWN_IRQ_VARIANT, INVALID_IRQ_VECTOR,
     DIRECT_ISR_CALL, SHADOWED_MODULE, INVALID_ATOMIC_TARGET, ATOMIC_ACCESS,
     DUPLICATE_CONSTANT, CYCLIC_CONSTANT, ASSIGN_TO_CONSTANT,
     UNKNOWN_TYPE, INVALID_ENUM_VALUE, DUPLICATE_ENUM_VARIANT, UNKNOWN_ENUM_VARIANT,
@@ -121,6 +123,12 @@ private class Analysis(private val program: Program, private val irqAliases: Map
             if (diagnostics.size == before && constants[declaration.initializer] == null)
                 report(CheckCode.NON_CONSTANT_INITIALIZER, declaration.initializer.span, "Static initializer must be constant")
         }
+        // Only functions understand isr; cfg is removed before the checker runs.
+        for (declaration in program.imports) rejectAttributes(declaration.attributes, "import")
+        for (declaration in program.statics) rejectAttributes(declaration.attributes, "static")
+        for (declaration in program.constants) rejectAttributes(declaration.attributes, "const")
+        for (declaration in program.structs) rejectAttributes(declaration.attributes, "struct")
+        for (declaration in program.enums) rejectAttributes(declaration.attributes, "enum")
         val usedVectors = mutableSetOf<Int>()
         for (function in program.functions) {
             var isrCount = 0
@@ -136,8 +144,9 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 }
                 if (function.name == "main" || function.parameters.isNotEmpty() || function.returnType != null)
                     report(CheckCode.INVALID_ISR, attribute.span, "ISR must not be main and must have no parameters or return value")
-                val variants = irqAliases[attribute.alias]
-                val vector = if (attribute.enumName == "Irq") variants?.get(attribute.variant) else null
+                val path = attribute.arguments.singleOrNull() as? AttributeArgument.Path
+                val variants = path?.let { irqAliases[it.alias] }
+                val vector = if (path?.enumName == "Irq") variants?.get(path.variant) else null
                 if (vector == null) {
                     report(CheckCode.UNKNOWN_IRQ_VARIANT, attribute.span, "ISR requires a variant of imported stdlib.Irq")
                     continue
@@ -403,6 +412,14 @@ private class Analysis(private val program: Program, private val irqAliases: Map
                 active.remove(decl.name)
                 stack.removeLast()
             }
+        }
+    }
+
+    private fun rejectAttributes(attributes: List<Attribute>, target: String) {
+        for (attribute in attributes) {
+            if (attribute.name == "isr")
+                report(CheckCode.INVALID_ATTRIBUTE_TARGET, attribute.span, "Attribute 'isr' is not allowed on $target")
+            else report(CheckCode.UNKNOWN_ATTRIBUTE, attribute.span, "Unknown attribute '${attribute.name}'")
         }
     }
 
