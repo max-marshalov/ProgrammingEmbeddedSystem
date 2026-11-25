@@ -47,6 +47,11 @@ $LUCH src/main.luch --profile qemu \
 `probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
 конкретных пробника дают конфликт псевдонима.
 
+`probe_walls` — эталонный пробник стен: четыре 32-битных слова tape
+(`x`, `y`, `angle`, `map_index`, little-endian по адресу `0x10000000`)
+задают камеру и карту. `test_reference.sh` загружает tape и сравнивает
+кадр с Python-oracle; без загруженной tape все четыре слова нулевые.
+
 Игровые сборки добавляют `not(feature = "probe")` к выбранному входу, поэтому
 `--feature probe` не тащит `entry_qemu`/`entry_flash`.
 
