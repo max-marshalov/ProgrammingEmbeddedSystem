@@ -19,6 +19,8 @@ import probe_map as probe;
 import probe_player as probe;
 #[cfg(feature = "probe_render")]
 import probe_render as probe;
+#[cfg(feature = "probe_video")]
+import probe_video as probe;
 #[cfg(feature = "probe_walk")]
 import probe_walk as probe;
 #[cfg(feature = "probe_walls")]

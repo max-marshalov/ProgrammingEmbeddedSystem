@@ -43,8 +43,8 @@ $LUCH src/main.luch --profile qemu \
 `--feature probe` включает режим пробника; `--feature probe_<имя>` выбирает
 ровно одну программу из `probes/dispatch.luch`. Список имён: `probe_m0`,
 `probe_actors`, `probe_assets`, `probe_blockmap`, `probe_door`, `probe_exit`,
-`probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_walk`,
-`probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
+`probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_video`,
+`probe_walk`, `probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
 конкретных пробника дают конфликт псевдонима.
 
 `probe_walls` — эталонный пробник стен: четыре 32-битных слова tape
@@ -72,6 +72,7 @@ COMPILER=../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
 | `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
+| `test_video.sh` | запись 8 кадров QEMU → GIF, проверка буфера и размеров |
 
 `test_walk*` проходят: 2 уровня, 3788 тиков, конец `(-308,2338)`. Маршрут
 строится `tools/route.py`; при изменении карт или правил движения:
