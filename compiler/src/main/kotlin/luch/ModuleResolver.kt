@@ -44,6 +44,12 @@ internal object ModuleResolver {
             return internal
         }
         private fun irqAlias(module: Module, alias: String) = "__irq\$${symbol(module, alias)}"
+        private fun rewriteAttribute(module: Module, attribute: Attribute): Attribute {
+            if (attribute.name != "isr") return attribute
+            return attribute.copy(arguments = attribute.arguments.map { argument ->
+                if (argument is AttributeArgument.Path) argument.copy(alias = irqAlias(module, argument.alias)) else argument
+            })
+        }
 
         fun run(): Resolution {
             // Explicit DFS stack: long import chains cannot exhaust the JVM call stack.
@@ -206,7 +212,7 @@ internal object ModuleResolver {
                         val body = block(fn.body)
                         locals.removeLast()
                         fn.copy(name = symbol(module, fn.name), parameters = parameters, returnType = result,
-                            body = body, attributes = fn.attributes.map { it.copy(alias = irqAlias(module, it.alias)) })
+                            body = body, attributes = fn.attributes.map { rewriteAttribute(module, it) })
                     },
                     statics = source.statics.map {
                         if (it.public) exposed(it.type, it.nameSpan)

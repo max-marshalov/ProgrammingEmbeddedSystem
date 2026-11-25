@@ -13,14 +13,40 @@ data class Program(
     val structs: List<StructDecl> = emptyList(),
 )
 
-data class StructDecl(val name: String, val nameSpan: SourceSpan, val public: Boolean, val fields: List<FieldDecl>, val span: SourceSpan)
+data class StructDecl(
+    val name: String, val nameSpan: SourceSpan, val public: Boolean, val fields: List<FieldDecl>,
+    val span: SourceSpan, val attributes: List<Attribute> = emptyList(),
+)
 data class FieldDecl(val name: String, val nameSpan: SourceSpan, val type: ScalarType, val span: SourceSpan)
 data class FieldInitializer(val name: String, val nameSpan: SourceSpan, val value: Expression, val span: SourceSpan)
 
-data class ImportDecl(val module: String, val alias: String, val span: SourceSpan)
+data class ImportDecl(
+    val module: String, val alias: String, val span: SourceSpan,
+    val attributes: List<Attribute> = emptyList(),
+)
 data class EnumVariant(val name: String, val literal: String?, val span: SourceSpan)
-data class EnumDecl(val name: String, val public: Boolean, val variants: List<EnumVariant>, val span: SourceSpan)
-data class Attribute(val name: String, val alias: String, val enumName: String, val variant: String, val span: SourceSpan)
+data class EnumDecl(
+    val name: String, val public: Boolean, val variants: List<EnumVariant>,
+    val span: SourceSpan, val attributes: List<Attribute> = emptyList(),
+)
+
+/** Attribute arguments are deliberately a small tree; only cfg and isr are understood. */
+data class Attribute(val name: String, val arguments: List<AttributeArgument>, val span: SourceSpan)
+
+sealed interface AttributeArgument {
+    val span: SourceSpan
+
+    /** `alias.Enum::Variant`, used by isr. */
+    data class Path(val alias: String, val enumName: String, val variant: String, override val span: SourceSpan) : AttributeArgument
+    /** `key = "value"`, used by cfg. */
+    data class KeyValue(val key: String, val value: String, override val span: SourceSpan) : AttributeArgument
+    /** `any(...)`, `all(...)`, `not(...)` inside cfg. */
+    data class Call(val name: String, val arguments: List<AttributeArgument>, override val span: SourceSpan) : AttributeArgument
+    /** Bare identifier. */
+    data class Identifier(val value: String, override val span: SourceSpan) : AttributeArgument
+    /** Double-quoted compile-time text. */
+    data class Text(val value: String, override val span: SourceSpan) : AttributeArgument
+}
 
 /** Const обозначает значение, а не объект хранения. */
 data class ConstDecl(
@@ -30,6 +56,7 @@ data class ConstDecl(
     val initializer: Expression,
     val span: SourceSpan,
     val public: Boolean = false,
+    val attributes: List<Attribute> = emptyList(),
 )
 
 data class StaticDecl(
@@ -40,6 +67,7 @@ data class StaticDecl(
     val span: SourceSpan,
     val atomic: Boolean = false,
     val public: Boolean = false,
+    val attributes: List<Attribute> = emptyList(),
 )
 
 /** Отсутствующий возвращаемый тип обозначает void. */

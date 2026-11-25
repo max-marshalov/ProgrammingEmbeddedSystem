@@ -15,20 +15,29 @@ internal class AstBuilder(private val source: SourceMap) {
         imports = ctx.importDecl().associate { (it.IDENT()?.text ?: it.modulePath().IDENT().last().text) to it.modulePath().text }
         return Program(
             ctx.functionDecl().map(::function), ctx.staticDecl().map(::static),
-            ctx.importDecl().map { ImportDecl(it.modulePath().text, it.IDENT()?.text ?: it.modulePath().IDENT().last().text, span(it)) },
+            ctx.importDecl().map {
+                ImportDecl(
+                    it.modulePath().text,
+                    it.IDENT()?.text ?: it.modulePath().IDENT().last().text,
+                    span(it),
+                    attributes(it.attribute()),
+                )
+            },
             ctx.enumDecl().map { decl ->
                 EnumDecl(decl.IDENT().text, decl.PUB() != null,
-                    decl.enumVariant().map { EnumVariant(it.IDENT().text, it.INTEGER()?.text, span(it)) }, span(decl))
+                    decl.enumVariant().map { EnumVariant(it.IDENT().text, it.INTEGER()?.text, span(it)) },
+                    span(decl), attributes(decl.attribute()))
             },
             ctx.constDecl().map { decl ->
                 val name = decl.IDENT()
-                ConstDecl(name.text, token(name), scalarType(decl.scalarType()), expr(decl.expression()), span(decl), decl.PUB() != null)
+                ConstDecl(name.text, token(name), scalarType(decl.scalarType()), expr(decl.expression()), span(decl),
+                    decl.PUB() != null, attributes(decl.attribute()))
             },
             ctx.structDecl().map { decl ->
                 StructDecl(decl.IDENT().text, token(decl.IDENT()), decl.PUB() != null,
                     decl.structFields()?.structField()?.map { field ->
                         FieldDecl(field.IDENT().text, token(field.IDENT()), scalarType(field.scalarType()), span(field))
-                    } ?: emptyList(), span(decl))
+                    } ?: emptyList(), span(decl), attributes(decl.attribute()))
             },
         )
     }
@@ -37,7 +46,7 @@ internal class AstBuilder(private val source: SourceMap) {
         val name = ctx.IDENT()
         val atomic = ctx.ATOMIC_U32() != null
         return StaticDecl(name.text, token(name), if (atomic) ScalarType.U32 else scalarType(ctx.scalarType()),
-            expr(ctx.expression()), span(ctx), atomic, ctx.PUB() != null)
+            expr(ctx.expression()), span(ctx), atomic, ctx.PUB() != null, attributes(ctx.attribute()))
     }
 
     private fun function(ctx: P.FunctionDeclContext): FunctionDecl {
@@ -46,10 +55,46 @@ internal class AstBuilder(private val source: SourceMap) {
             val paramName = parameter.IDENT()
             Parameter(paramName.text, token(paramName), scalarType(parameter.scalarType()), span(parameter))
         } ?: emptyList()
-        val attributes = ctx.attribute().map {
-            Attribute(it.IDENT(0).text, it.IDENT(1).text, it.IDENT(2).text, it.IDENT(3).text, span(it))
+        return FunctionDecl(name.text, token(name), params, ctx.resultType()?.scalarType()?.let(::scalarType),
+            block(ctx.block()), span(ctx), attributes(ctx.attribute()), ctx.PUB() != null)
+    }
+
+    private fun attributes(ctx: List<P.AttributeContext>): List<Attribute> = ctx.map(::attribute)
+
+    private fun attribute(ctx: P.AttributeContext): Attribute {
+        val args = ctx.attributeArgs()?.attributeArg()?.map(::attributeArgument) ?: emptyList()
+        return Attribute(ctx.IDENT().text, args, span(ctx))
+    }
+
+    private fun attributeArgument(ctx: P.AttributeArgContext): AttributeArgument = when {
+        ctx.ASSIGN() != null -> AttributeArgument.KeyValue(
+            ctx.IDENT(0).text, unquote(ctx.STRING().text), span(ctx),
+        )
+        ctx.attributeArgs() != null -> AttributeArgument.Call(
+            ctx.IDENT(0).text, ctx.attributeArgs().attributeArg().map(::attributeArgument), span(ctx),
+        )
+        ctx.DOUBLE_COLON() != null -> AttributeArgument.Path(
+            ctx.IDENT(0).text, ctx.IDENT(1).text, ctx.IDENT(2).text, span(ctx),
+        )
+        ctx.STRING() != null -> AttributeArgument.Text(unquote(ctx.STRING().text), span(ctx))
+        else -> AttributeArgument.Identifier(ctx.IDENT(0).text, span(ctx))
+    }
+
+    private fun unquote(raw: String): String {
+        val body = raw.substring(1, raw.length - 1)
+        val result = StringBuilder(body.length)
+        var index = 0
+        while (index < body.length) {
+            val ch = body[index]
+            if (ch == '\\' && index + 1 < body.length) {
+                result.append(body[index + 1])
+                index += 2
+            } else {
+                result.append(ch)
+                index++
+            }
         }
-        return FunctionDecl(name.text, token(name), params, ctx.resultType()?.scalarType()?.let(::scalarType), block(ctx.block()), span(ctx), attributes, ctx.PUB() != null)
+        return result.toString()
     }
 
     private fun block(ctx: P.BlockContext): Statement.Block = Statement.Block(ctx.statement().map(::statement), span(ctx))

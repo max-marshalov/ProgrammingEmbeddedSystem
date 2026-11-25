@@ -1,0 +1,77 @@
+package luch.frontend
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class AttributeFrontendTest {
+    private fun parse(source: String): Program = assertInstanceOf(
+        ParseResult.Success::class.java, Frontend.parse("test.luch", source.toByteArray()), source,
+    ).program
+
+    @Test fun `cfg parses on every declaration kind`() {
+        val program = parse(
+            """
+            #[cfg(profile = "qemu")]
+            import stdlib as std;
+            #[cfg(profile = "qemu")]
+            static S: u32 = 1;
+            #[cfg(profile = "qemu")]
+            const C: u32 = 2;
+            #[cfg(profile = "qemu")]
+            enum E { A }
+            #[cfg(profile = "qemu")]
+            struct P { x: u32 }
+            fn main() {}
+            """.trimIndent(),
+        )
+        val declarations = listOf(
+            program.imports.single().attributes, program.statics.single().attributes,
+            program.constants.single().attributes, program.enums.single().attributes,
+            program.structs.single().attributes,
+        )
+        for (attributes in declarations) {
+            val cfg = attributes.single()
+            assertEquals("cfg", cfg.name)
+            val argument = cfg.arguments.single()
+            assertInstanceOf(AttributeArgument.KeyValue::class.java, argument)
+            assertEquals("profile", (argument as AttributeArgument.KeyValue).key)
+            assertEquals("qemu", argument.value)
+        }
+    }
+
+    @Test fun `isr path and nested cfg expressions parse`() {
+        val program = parse(
+            """
+            #[isr(stdlib.Irq::SysTick)]
+            fn tick() {}
+            #[cfg(any(profile = "qemu", feature = "x"))]
+            fn main() {}
+            """.trimIndent(),
+        )
+        val isr = program.functions.first().attributes.single()
+        assertEquals(
+            AttributeArgument.Path("stdlib", "Irq", "SysTick", isr.arguments.single().span),
+            isr.arguments.single(),
+        )
+        val cfg = program.functions.last().attributes.single()
+        val call = assertInstanceOf(AttributeArgument.Call::class.java, cfg.arguments.single())
+        assertEquals("any", call.name)
+        assertEquals(2, call.arguments.size)
+        assertTrue(call.arguments.all { it is AttributeArgument.KeyValue })
+    }
+
+    @Test fun `string escapes decode`() {
+        val program = parse("#[cfg(x = \"a\\\"b\\\\c\")] fn main() {}")
+        val value = (program.functions.single().attributes.single().arguments.single() as AttributeArgument.KeyValue).value
+        assertEquals("a\"b\\c", value)
+    }
+
+    @Test fun `malformed attributes fail to parse`() {
+        for (source in listOf(
+            "#[cfg(profile = \"qemu\"] fn main() {}",
+            "#[isr(stdlib.Irq::SysTick] fn tick() {}",
+        )) assertInstanceOf(ParseResult.Failure::class.java, Frontend.parse("test.luch", source.toByteArray()), source)
+    }
+}
