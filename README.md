@@ -40,6 +40,7 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
 | Путь | Назначение |
 |---|---|
 | `compiler/` | компилятор Luch, примеры, тесты, сборка дистрибутива |
+| `examples/` | прикладные программы на Luch: [тетрис](examples/tetris/README.md) |
 | `docs/` | исходные материалы: требования, спецификации языка и библиотеки, описание железа и инструментов. **Пишет только человек** |
 | `docs/vendor/` | PDF-первоисточники (Git LFS) и сторонний SDK_cLAB (подмодуль, GPL-3.0) |
 | `experiments/` | автономные проверки на стенде: [clab-probe](experiments/clab-probe/README.md), [sdk11m-probe](experiments/sdk11m-probe/README.md) |

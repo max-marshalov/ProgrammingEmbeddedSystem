@@ -38,6 +38,10 @@ research belong at the project root. The only Git submodule is
   stable, so cite them as a whole. If a document looks wrong, say so in the
   response or in `specs/`, and leave the file untouched. It is the primary source:
   once a model writes into it, nobody can tell the original from a hallucination.
+- **`examples/` holds programs built on Luch** - products such as the Tetris
+  game and their own build/check scripts, not compiler examples. Compiler tests
+  and tools must not depend on this tree's layout; `compiler/examples/` stays
+  reserved for compiler examples.
 - **The agent owns the generated layer and MUST create it** as the work requires
   it - do not ask the user to pre-create these, and do not skip them: `specs/`
   (`spec-workflow`), `adrs/` (template in
