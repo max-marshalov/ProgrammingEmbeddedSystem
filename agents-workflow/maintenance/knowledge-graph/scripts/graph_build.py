@@ -96,7 +96,7 @@ def emit_router(g: Graph) -> str:
         "",
         "## Tool-Heavy Skills",
         "- `knowledge-graph`: `python agents-workflow/maintenance/knowledge-graph/scripts/graph_query.py ...`",
-        "- `deep-research`: `python skills/deep-research/scripts/deep_research.py ...`",
+        "- `deep-research`: `python agents-workflow/skills/deep-research/scripts/deep_research.py ...`",
         "- `git-workflow`: `git ...`, `gh ...`",
         "",
     ]
