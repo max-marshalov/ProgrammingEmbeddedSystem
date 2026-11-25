@@ -67,7 +67,7 @@
 | 53–56 | `-o target/tetris/game-{flash,ram}.bin` | `-o compiler/target/tetris/game-{flash,ram}.bin` |
 | 72 | `../../../experiments/sdk11m-probe/README.md` | `../../experiments/sdk11m-probe/README.md` |
 | 74 | `dist/windows/luch/luch.exe` | `compiler/dist/windows/luch/luch.exe` |
-| 75 | `[README компилятора](../../README.md)` | `[README компилятора](../compiler/README.md)` |
+| 75 | `[README компилятора](../../README.md)` | `[README компилятора](../../compiler/README.md)` |
 | 83 | `program compiler/target/tetris/game-flash.bin` | без изменений |
 | 95–107 | инструкции `TetrisExampleTest` и `mvnw -Dtest=TetrisExampleTest` | `sh examples/tetris/tests/engine-check.sh`, переменные `LUCH_LLVM_BIN`/`LUCH_QEMU` |
 | 122 | `../../../research/2026-11-12-sdk-tetris.md` | `../../research/2026-11-12-sdk-tetris.md` |

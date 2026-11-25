@@ -72,7 +72,7 @@ GDB к `:3333`, выполните `monitor reset halt`, `load`, затем ус
 стенда приведены в [sdk11m-probe](../../experiments/sdk11m-probe/README.md).
 
 На Windows используется `compiler/dist/windows/luch/luch.exe` и Windows-сборка LLVM 23.1;
-пример команды и настройка окружения находятся в [README компилятора](../compiler/README.md).
+пример команды и настройка окружения находятся в [README компилятора](../../compiler/README.md).
 
 Для записи flash с подключённым FT2232 на исследованном стенде используйте
 OpenOCD 0.12 и сохраните предыдущую прошивку до стирания. После холодного
