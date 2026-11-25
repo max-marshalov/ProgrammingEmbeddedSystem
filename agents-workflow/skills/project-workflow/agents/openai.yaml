@@ -1,4 +1,0 @@
-interface:
-  display_name: "Project Workflow"
-  short_description: "Codebase scan + living project docs"
-  default_prompt: "Use $project-workflow to scan the codebase or update contracts, screens, mechanisms, and registries."
