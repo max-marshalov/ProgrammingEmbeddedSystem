@@ -1,0 +1,5 @@
+assets/doom_assets.bin
+assets/manifest.json
+assets/report.md
+__pycache__/
+*.pyc
