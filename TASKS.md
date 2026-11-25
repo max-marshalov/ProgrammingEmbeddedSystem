@@ -71,6 +71,10 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-25: создана T-20261125-doom-video: методика GIF/MP4 из
+  настоящего QEMU-кадра, один запуск на клип, буфер 48 кадров и явное
+  ограничение; покадровый запуск QEMU отклонён как O(N²).
+
 - 2026-11-25: создана T-20261125-doom-port по R-DOOM-1; GitHub issue #16
   переведён в `status:backlog` и дополнен Goal/DoD/Spec/Notes/Model.
   Scope — два полных уровня E1M1/E1M2, проверка на хосте и в QEMU.
