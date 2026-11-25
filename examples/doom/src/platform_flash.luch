@@ -30,52 +30,87 @@ fn clock_init() -> bool {
         guard = guard + 1;
     }
     if (@read_volatile_u32(RCC + 0x00) & 0x00020000u32) == 0u32 { return false; }
-    @write_volatile_u32(RCC + 0x08, 0x04405419u32);
+
+    // Stay on HSI, no prescalers, while changing the PLL.
+    @write_volatile_u32(RCC + 0x08, 0u32);
+    guard = 0;
+    while (guard < 200000u32) && ((@read_volatile_u32(RCC + 0x08) & 0x0000000Cu32) != 0u32) {
+        guard = guard + 1;
+    }
+
+    // PLLCFGR: M=25, N=336, P=/2, Q=4, HSE source.
+    @write_volatile_u32(RCC + 0x04, 0x04405419u32);
+    // 5 wait states before switching to 168 MHz.
+    @write_volatile_u32(FLASH_ACR, 0x00000705u32);
     @write_volatile_u32(RCC + 0x00, @read_volatile_u32(RCC + 0x00) | 0x01000000u32);
     guard = 0;
     while (guard < 200000u32) && ((@read_volatile_u32(RCC + 0x00) & 0x02000000u32) == 0u32) {
         guard = guard + 1;
     }
-    @write_volatile_u32(FLASH_ACR, 0x00000705u32);
-    @write_volatile_u32(RCC + 0x08, @read_volatile_u32(RCC + 0x08) | 0x00000002u32);
-    @write_volatile_u32(RCC + 0x04, 0x0000940au32);
+    if (@read_volatile_u32(RCC + 0x00) & 0x02000000u32) == 0u32 { return false; }
+
+    // CFGR: SW=PLL, APB1=/4, APB2=/2, AHB=/1.
+    @write_volatile_u32(RCC + 0x08, 0x00009402u32);
     guard = 0;
-    while (guard < 200000u32) && ((@read_volatile_u32(RCC + 0x04) & 0x0000000Cu32) != 0x00000008u32) {
+    while (guard < 200000u32) && ((@read_volatile_u32(RCC + 0x08) & 0x0000000Cu32) != 0x00000008u32) {
         guard = guard + 1;
     }
-    return true;
+    return (@read_volatile_u32(RCC + 0x08) & 0x0000000Cu32) == 0x00000008u32;
 }
 
-fn i2c_wait() -> bool {
+fn i2c_clear_flags() {
+    let sr1: u16 = @read_volatile_u16(I2C1 + 0x14);
+    let sr2: u16 = @read_volatile_u16(I2C1 + 0x18);
+}
+
+fn i2c_wait_flag(flag: u16) -> bool {
     let guard: u32 = 0;
-    while (guard < 100000u32) && ((@read_volatile_u16(I2C1 + 0x18) & 0x8000u16) == 0u16) {
+    while guard < 100000u32 {
+        let sr1: u16 = @read_volatile_u16(I2C1 + 0x14);
+        if (sr1 & 0x0400u16) != 0u16 {
+            i2c_clear_flags();
+            return false;
+        }
+        if (sr1 & flag) != 0u16 { return true; }
         guard = guard + 1;
     }
-    let sr1: u16 = @read_volatile_u16(I2C1 + 0x18);
-    if (sr1 & 0x4000u16) != 0u16 { @write_volatile_u16(I2C1 + 0x18, 0u16); return false; }
-    return guard < 100000u32;
+    return false;
 }
 
 fn i2c_start(addr: u8) -> bool {
-    @write_volatile_u16(I2C1 + 0x18, 0u16);
-    @write_volatile_u16(I2C1 + 0x04, 0x0400u16);
+    i2c_clear_flags();
+    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) | 0x0100u16);
+    if !i2c_wait_flag(0x0001u16) { return false; }
     @write_volatile_u8(I2C1 + 0x10, addr << 1);
-    let guard: u32 = 0;
-    while (guard < 100000u32) && ((@read_volatile_u16(I2C1 + 0x18) & 0x0003u16) == 0u16) {
-        guard = guard + 1;
-    }
-    let sr1: u16 = @read_volatile_u16(I2C1 + 0x18);
-    if (sr1 & 0x0400u16) == 0u16 { return false; }
-    return (sr1 & 0x0002u16) != 0u16;
+    if !i2c_wait_flag(0x0002u16) { return false; }
+    i2c_clear_flags();
+    return true;
+}
+
+fn i2c_start_read(addr: u8) -> bool {
+    i2c_clear_flags();
+    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) | 0x0100u16);
+    if !i2c_wait_flag(0x0001u16) { return false; }
+    @write_volatile_u8(I2C1 + 0x10, (addr << 1) | 1u8);
+    if !i2c_wait_flag(0x0002u16) { return false; }
+    i2c_clear_flags();
+    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) & 0xFBFFu16);
+    return true;
 }
 
 fn i2c_send(v: u8) -> bool {
+    if !i2c_wait_flag(0x0080u16) { return false; }
     @write_volatile_u8(I2C1 + 0x10, v);
-    return i2c_wait();
+    return i2c_wait_flag(0x0004u16);
+}
+
+fn i2c_read_byte() -> u8 {
+    if !i2c_wait_flag(0x0040u16) { return 0u8; }
+    return @read_volatile_u8(I2C1 + 0x10);
 }
 
 fn i2c_end() {
-    @write_volatile_u16(I2C1 + 0x04, 0x0200u16);
+    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) | 0x0200u16);
 }
 
 fn write_reg(addr: u8, reg: u8, value: u8) -> bool {
@@ -112,7 +147,8 @@ fn ssd1306_flush() {
             i2c_send(0x00u8);
             i2c_send(0x10u8);
             i2c_end();
-            if i2c_start(0x40u8) {
+            if i2c_start(0x3Cu8) {
+                i2c_send(0x40u8);
                 let i: u32 = 0;
                 while i < 128 { i2c_send(FRAME[page * 128 + i]); i = i + 1; }
                 i2c_end();
@@ -138,13 +174,17 @@ pub fn init() -> bool {
     @write_volatile_u32(GPIOB + 0x04, @read_volatile_u32(GPIOB + 0x04) | 0x00000300u32);
     @write_volatile_u32(GPIOB + 0x08, @read_volatile_u32(GPIOB + 0x08) | 0x00000300u32);
     @write_volatile_u32(GPIOB + 0x0C, @read_volatile_u32(GPIOB + 0x0C) | 0x00000300u32);
-    @write_volatile_u32(GPIOB + 0x24, (@read_volatile_u32(GPIOB + 0x24) & 0xFFFF00FFu32) | 0x00004400u32);
-    // I2C1 400 kHz at 42 MHz APB1.
-    @write_volatile_u16(I2C1 + 0x00, 0x0001u16);
-    @write_volatile_u16(I2C1 + 0x20, 42u16);
-    @write_volatile_u16(I2C1 + 0x1C, 0x0034u16);
-    @write_volatile_u16(I2C1 + 0x24, 14u16);
-    @write_volatile_u16(I2C1 + 0x00, 0x0001u16);
+    @write_volatile_u32(GPIOB + 0x24, (@read_volatile_u32(GPIOB + 0x24) & 0xFFFFFF00u32) | 0x00000044u32);
+    // I2C1 400 kHz at 42 MHz APB1: FREQ=42, CCR=0x8023, TRISE=14.
+    @write_volatile_u16(I2C1 + 0x00, 0u16);
+    @write_volatile_u16(I2C1 + 0x00, 0x8000u16);
+    wait_cycles(100);
+    @write_volatile_u16(I2C1 + 0x00, 0u16);
+    @write_volatile_u16(I2C1 + 0x04, 42u16);
+    @write_volatile_u16(I2C1 + 0x24, 0u16);
+    @write_volatile_u16(I2C1 + 0x1C, 0x8023u16);
+    @write_volatile_u16(I2C1 + 0x20, 14u16);
+    @write_volatile_u16(I2C1 + 0x00, 0x0401u16);
     let i: u32 = 0;
     while i < FRAME_BYTES { FRAME[i] = 0; i = i + 1; }
     if !ssd1306_init() { return false; }
@@ -171,15 +211,13 @@ pub fn plot(x: i32, y: i32, value: bool) {
 pub fn flush() { if READY { ssd1306_flush(); } }
 
 pub fn scan() -> u32 {
-    let raw: u8 = 0;
     if !i2c_start(KEYPAD) { i2c_end(); return 0; }
-    i2c_send(0x00u8);
+    if !i2c_send(0x00u8) { i2c_end(); return 0; }
     i2c_end();
-    if !i2c_start(KEYPAD | 1u8) { i2c_end(); return 0; }
-    let v: u8 = @read_volatile_u8(I2C1 + 0x10);
-    @write_volatile_u16(I2C1 + 0x04, 0x0200u16);
-    raw = v;
-    return raw as u32;
+    if !i2c_start_read(KEYPAD) { i2c_end(); return 0; }
+    let v: u8 = i2c_read_byte();
+    i2c_end();
+    return v as u32;
 }
 
 // Bit 0 up, 1 down, 2 left, 3 right, 4 fire, 5 use.
