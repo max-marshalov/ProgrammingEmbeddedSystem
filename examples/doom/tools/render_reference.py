@@ -17,6 +17,22 @@ import sys
 def tdiv(a: int, b: int) -> int:
     return a // b if a >= 0 else -((-a) // b)
 
+
+def ratio16(num: int, den: int) -> int:
+    n, d = num, den
+    while n > 32767:
+        n >>= 1
+        d >>= 1
+    return (n << 16) // d
+
+
+def interp16(a: int, b: int, t: int) -> int:
+    d = b - a
+    hi = (d >> 16) * t
+    mid = (((d & 0xFFFF) >> 8) * t) >> 8
+    lo = ((d & 0xFF) * t) >> 16
+    return a + hi + mid + lo
+
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = ROOT / "assets" / "doom_assets.bin"
 MANIFEST = ROOT / "assets" / "manifest.json"
@@ -301,15 +317,15 @@ class Renderer:
         if d1 <= NEAR and d2 <= NEAR:
             return
         if d1 <= NEAR:
-            t = (NEAR - d1) / (d2 - d1)
-            x1 = self.project(int(l1 + (l2 - l1) * t), NEAR)
+            t = ratio16(NEAR - d1, d2 - d1)
+            x1 = self.project(interp16(l1, l2, t), NEAR)
             d1 = NEAR
-            u1 = int(u1 + (u2 - u1) * t)
+            u1 = interp16(u1, u2, t)
         elif d2 <= NEAR:
-            t = (NEAR - d2) / (d1 - d2)
-            x2 = self.project(int(l2 + (l1 - l2) * t), NEAR)
+            t = ratio16(NEAR - d2, d1 - d2)
+            x2 = self.project(interp16(l2, l1, t), NEAR)
             d2 = NEAR
-            u2 = int(u2 + (u1 - u2) * t)
+            u2 = interp16(u2, u1, t)
         if x1 < x2:
             return
         x1, x2 = x2, x1

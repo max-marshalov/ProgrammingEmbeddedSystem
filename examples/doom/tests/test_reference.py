@@ -53,7 +53,7 @@ def main() -> int:
             ref = frame_bits(r)
             got = (td / "frame.bin").read_bytes()
             diff = sum((got[i] ^ ref[i]).bit_count() for i in range(1024))
-            ok = diff <= 82  # 1% of 8192 pixels
+            ok = diff == 0
             print(f"{'ok ' if ok else 'FAIL'} {name}: diff={diff} bits ({diff/8192:.3%})")
             failures += 0 if ok else 1
     return 1 if failures else 0
