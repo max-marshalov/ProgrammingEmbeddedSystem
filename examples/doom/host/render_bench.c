@@ -18,8 +18,18 @@ void __luch_runtime_error(int code) { fprintf(stderr, "luch runtime error %d\n",
 static void die(const char *s) { perror(s); exit(2); }
 
 int main(int argc, char **argv) {
-    int frames = argc > 2 ? atoi(argv[2]) : 100;
-    if (argc < 2 || frames <= 0) { fprintf(stderr, "usage: %s assets.bin [frames]\n", argv[0]); return 2; }
+    unsigned long parsed = 100;
+    if (argc > 2) {
+        char *end = NULL;
+        errno = 0;
+        parsed = strtoul(argv[2], &end, 10);
+        if (errno != 0 || end == argv[2] || *end != '\0' || parsed == 0 || parsed > 1000000UL) {
+            fprintf(stderr, "frames must be 1..1000000\n");
+            return 2;
+        }
+    }
+    int frames = (int)parsed;
+    if (argc < 2) { fprintf(stderr, "usage: %s assets.bin [frames]\n", argv[0]); return 2; }
     int fd = open(argv[1], O_RDONLY); if (fd < 0) die("open");
     struct stat st; if (fstat(fd, &st) != 0 || st.st_size <= 0) die("stat");
     if (mmap((void *)(uintptr_t)ASSET_ADDR, (size_t)st.st_size, PROT_READ, MAP_PRIVATE | MAP_FIXED, fd, 0) == MAP_FAILED) die("mmap assets");

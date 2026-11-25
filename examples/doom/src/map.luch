@@ -61,6 +61,9 @@ pub fn select(index: u32) -> bool {
     if asset.map_sidedefs(index) > MAX_SIDES || asset.map_vertexes(index) > MAX_VERTEXES { return false; }
     if asset.map_segs(index) > MAX_SEGS || asset.map_ssectors(index) > MAX_SSECTORS { return false; }
     if asset.map_nodes(index) > MAX_NODES || asset.map_sectors(index) > MAX_SECTORS { return false; }
+    let bm_offset: u32 = asset.map_blockmap_offset(index);
+    let bm_size: u32 = asset.map_blockmap_size(index);
+    if bm_offset + bm_size > asset.total_size() { return false; }
     VIEW.index = index;
     VIEW.things = asset.map_things(index);
     VIEW.lines = asset.map_linedefs(index);
@@ -70,7 +73,7 @@ pub fn select(index: u32) -> bool {
     VIEW.ssectors = asset.map_ssectors(index);
     VIEW.nodes = asset.map_nodes(index);
     VIEW.sectors = asset.map_sectors(index);
-    VIEW.blockmap_size = asset.map_blockmap_size(index);
+    VIEW.blockmap_size = bm_size;
     VIEW.things_offset = asset.map_things_offset(index);
     VIEW.lines_offset = asset.map_linedefs_offset(index);
     VIEW.sides_offset = asset.map_sidedefs_offset(index);
@@ -79,8 +82,7 @@ pub fn select(index: u32) -> bool {
     VIEW.ssectors_offset = asset.map_ssectors_offset(index);
     VIEW.nodes_offset = asset.map_nodes_offset(index);
     VIEW.sectors_offset = asset.map_sectors_offset(index);
-    VIEW.blockmap_offset = asset.map_blockmap_offset(index);
-    if VIEW.blockmap_offset + VIEW.blockmap_size > asset.total_size() { return false; }
+    VIEW.blockmap_offset = bm_offset;
     reset_state();
     return true;
 }
