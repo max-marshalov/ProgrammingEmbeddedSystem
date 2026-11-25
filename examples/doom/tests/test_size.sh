@@ -12,8 +12,8 @@ python3 - "$OUT/doom.bin" "$ROOT/assets/doom_assets.bin" "$OUT/doom.elf" <<'PY'
 import os, subprocess, sys
 fw, assets, elf = sys.argv[1:4]
 fs, a = os.path.getsize(fw), os.path.getsize(assets)
-assert fs + a < 2 * 1024 * 1024, (fs, a)
-assert 0x08000000 + fs <= 0x08040000, (fs, "firmware overlaps asset region")
+assert fs <= 0x00040000, (fs, "firmware overlaps asset region")
+assert 0x08040000 + a <= 0x08200000, (a, "assets exceed flash")
 out = subprocess.check_output(["llvm-size", "-A", elf], text=True)
 sec = {}
 for line in out.splitlines():

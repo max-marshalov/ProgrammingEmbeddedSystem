@@ -25,7 +25,7 @@ for repeat, name in ((1, "one"), (2, "two")):
                    check=True, stdout=subprocess.DEVNULL)
 a = (out / "one.frame").read_bytes()
 b = (out / "two.frame").read_bytes()
-assert any(a), "first frame is blank"
+assert sum(bin(b).count("1") for b in a) > 819, "first frame is mostly blank"
 assert a == b, "second frame differs"
 print("determinism ok: identical non-blank 1024-byte frames")
 PY
