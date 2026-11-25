@@ -62,6 +62,9 @@ class CfgTest {
             "#[cfg(nope(profile = \"host\"))] fn main() {}" to "UNKNOWN_CFG_KEY",
             "#[cfg(not())] fn main() {}" to "INVALID_CFG",
             "#[cfg(profile)] fn main() {}" to "INVALID_CFG_ARGUMENT",
+            "#[cfg(profile = \"host\", feature = \"x\")] fn main() {}" to "INVALID_CFG",
+            "#[cfg(not(profile = \"host\", feature = \"x\"))] fn main() {}" to "INVALID_CFG",
+            "#[cfg(stdlib.Irq::SysTick)] fn main() {}" to "INVALID_CFG_ARGUMENT",
         )) {
             val result = CfgFilter.filter(parse(source), CfgConfig.HOST)
             assertTrue(result.diagnostics.any { it.code == code }, "$source: ${result.diagnostics}")

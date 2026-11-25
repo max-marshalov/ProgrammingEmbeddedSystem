@@ -64,13 +64,19 @@ class AttributeFrontendTest {
 
     @Test fun `string escapes decode`() {
         val program = parse("#[cfg(x = \"a\\\"b\\\\c\")] fn main() {}")
-        val value = (program.functions.single().attributes.single().arguments.single() as AttributeArgument.KeyValue).value
+        val value = assertInstanceOf(
+            AttributeArgument.KeyValue::class.java,
+            program.functions.single().attributes.single().arguments.single(),
+        ).value
         assertEquals("a\"b\\c", value)
     }
 
     @Test fun `attribute argument lists allow a trailing comma`() {
         val program = parse("#[cfg(any(profile = \"qemu\", feature = \"x\",))] fn main() {}")
-        val call = program.functions.single().attributes.single().arguments.single() as AttributeArgument.Call
+        val call = assertInstanceOf(
+            AttributeArgument.Call::class.java,
+            program.functions.single().attributes.single().arguments.single(),
+        )
         assertEquals(2, call.arguments.size)
     }
 
@@ -78,7 +84,10 @@ class AttributeFrontendTest {
         val program = parse("#[cfg] fn a() {} #[cfg()] fn b() {} #[cfg(any())] fn c() {}")
         assertEquals(0, program.functions[0].attributes.single().arguments.size)
         assertEquals(0, program.functions[1].attributes.single().arguments.size)
-        val nested = program.functions[2].attributes.single().arguments.single() as AttributeArgument.Call
+        val nested = assertInstanceOf(
+            AttributeArgument.Call::class.java,
+            program.functions[2].attributes.single().arguments.single(),
+        )
         assertEquals("any", nested.name)
         assertTrue(nested.arguments.isEmpty())
     }
