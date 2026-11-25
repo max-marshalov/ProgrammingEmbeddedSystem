@@ -30,6 +30,18 @@ class ModuleCliTest {
         assertTrue(result.contains("${temp.resolve("bad.luch")}:4:10: LITERAL_OUT_OF_RANGE"), result)
     }
 
+    @Test fun `cli rejects invalid and repeated options before compiling`() {
+        val main = Files.writeString(temp.resolve("cli.luch"), "fn main() {}")
+        val ir = temp.resolve("out.ll")
+        val bin = temp.resolve("out.bin")
+        assertEquals(2, Main.run(arrayOf(main.toString(), "--profile", "event", "-o", ir.toString())))
+        assertEquals(2, Main.run(arrayOf(main.toString(), "--profile", "host", "--profile", "qemu", "-o", ir.toString())))
+        assertEquals(2, Main.run(arrayOf(main.toString(), "--llvm-bin", "/tmp", "-o", ir.toString())))
+        assertEquals(2, Main.run(arrayOf(main.toString(), "--profile", "host", "-o", bin.toString())))
+        assertFalse(Files.exists(ir))
+        assertFalse(Files.exists(bin))
+    }
+
     @Test fun `parser diagnostics use imported source instead of entry bytes`() {
         val result = run("// луч 😀\r\n\r\npub fn bad() {\r\n  let x: u8 = ;\r\n}")
         assertTrue(result.contains("${temp.resolve("bad.luch")}:4:15:"), result)

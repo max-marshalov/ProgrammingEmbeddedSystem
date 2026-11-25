@@ -25,6 +25,8 @@ data class CfgResult(val program: Program, val diagnostics: List<CompileDiagnost
  * code must not require its imports or types to exist.
  */
 object CfgFilter {
+    private const val INVALID_ARGUMENT = "cfg argument must be key = \"value\" or a nested all/any/not call"
+
     fun filter(program: Program, config: CfgConfig): CfgResult {
         val diagnostics = mutableListOf<CompileDiagnostic>()
 
@@ -93,11 +95,11 @@ object CfgFilter {
             }
         }
         is AttributeArgument.Text -> {
-            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", argument.span, "cfg value must be key = \"value\"")
+            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", argument.span, INVALID_ARGUMENT)
             false
         }
         else -> {
-            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", argument.span, "cfg value must be key = \"value\"")
+            diagnostics += CompileDiagnostic("INVALID_CFG_ARGUMENT", argument.span, INVALID_ARGUMENT)
             false
         }
     }

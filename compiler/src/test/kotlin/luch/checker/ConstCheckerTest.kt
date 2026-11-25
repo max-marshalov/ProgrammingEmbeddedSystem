@@ -117,8 +117,13 @@ class ConstCheckerTest {
             "fn A() {} const A: u8 = 1;" to "DUPLICATE_MODULE_NAME",
             "const A: u8 = 1; static A: u8 = 2;" to "DUPLICATE_MODULE_NAME",
             "static A: u8 = 2; const A: u8 = 1;" to "DUPLICATE_MODULE_NAME",
-            "import stdlib as A; const A: u8 = 1;" to "DUPLICATE_MODULE_NAME",
         )) rejects(source, code)
+        Files.writeString(temp.resolve("data.luch"), "pub const C: u8 = 1;")
+        val imported = assertInstanceOf(CompileResult.Failure::class.java, Compiler.compile(
+            temp.resolve("test.luch").toString(),
+            "import data as A; const A: u8 = 1;".toByteArray(),
+        ))
+        assertTrue(imported.diagnostics.any { it.code == "DUPLICATE_MODULE_NAME" }, imported.toString())
     }
 
     @Test fun `constants are immutable rvalues but local bindings can shadow them`() {

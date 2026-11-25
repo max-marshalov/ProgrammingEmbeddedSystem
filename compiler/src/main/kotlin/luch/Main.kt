@@ -125,7 +125,7 @@ object Main {
     }
 
     private fun usage(): Int {
-        System.err.println("Usage: luch <source.luch> [-o <output.ll>] [--profile <host|qemu|flash>] [--feature <name>]...")
+        System.err.println("Usage: luch <source.luch> -o <output.ll> [--profile <host|qemu|flash>] [--feature <name>]...")
         System.err.println("       luch <main.luch> --profile <flash|qemu> [--feature <name>]... [--llvm-bin <dir>] [--runtime <dir>] -o <output.bin>")
         return 2
     }

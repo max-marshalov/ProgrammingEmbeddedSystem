@@ -30,6 +30,9 @@ internal object ModuleResolver {
         private val rootDirectory = Path.of(file).toAbsolutePath().normalize().parent
         private val root = Module(Path.of(file).fileName.toString().removeSuffix(".luch"), file, source, true)
         private val modules = linkedMapOf(root.id to root)
+        // A module name can resolve to an already loaded file under a different
+        // name; keep that mapping separate from the visited-module set.
+        private val names = linkedMapOf(root.id to root)
         // The root program can arrive as bytes without a file on disk, so keep
         // its normalized path as the identity used by self-import detection.
         private val rootPath = runCatching { Path.of(file).toRealPath() }
@@ -69,13 +72,23 @@ internal object ModuleResolver {
                     error("DUPLICATE_MODULE_NAME", declaration.span, "Duplicate module alias '${declaration.alias}'")
                     continue
                 }
+                // The root may exist only as in-memory bytes; recognize it by
+                // name before probing the filesystem so self-imports stay cycles.
+                if (declaration.module == root.id) {
+                    if (root.id in active) {
+                        error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${root.id}'")
+                    } else {
+                        module.imports[declaration.alias] = root
+                    }
+                    continue
+                }
                 // stdlib is a program-level module. Other imports prefer the
                 // declaring module's directory and fall back to the program
                 // directory, so both relative and legacy root-relative imports work.
                 val relative = declaration.module.replace('.', '/') + ".luch"
                 val bases = if (declaration.module == "stdlib") listOf(rootDirectory) else
                     listOf(module.directory, rootDirectory).distinct()
-                val path = bases.map { it.resolve(relative) }.firstOrNull { Files.exists(it) }
+                val path = bases.map { it.resolve(relative) }.firstOrNull { Files.isRegularFile(it) }
                     ?: bases.first().resolve(relative)
                 val absolute = path.toAbsolutePath().normalize()
                 val canonical = if (absolute == rootPath) rootPath else try { path.toRealPath() } catch (e: IOException) {
@@ -86,17 +99,18 @@ internal object ModuleResolver {
                 // A module is a file, even when the host resolves two paths to it.
                 val existing = files[canonical]
                 if (existing != null) {
-                    val named = modules[declaration.module]
+                    val named = names[declaration.module]
                     if (named != null && named !== existing) {
                         error("DUPLICATE_MODULE_NAME", declaration.span,
                             "Module '${declaration.module}' resolves to both '${named.file}' and '${existing.file}'")
                         continue
                     }
+                    names.putIfAbsent(declaration.module, existing)
                     module.imports[declaration.alias] = existing
                     if (existing.id in active) error("CYCLIC_IMPORT", declaration.span, "Cyclic import of '${existing.id}'")
                     continue
                 }
-                val named = modules[declaration.module]
+                val named = names[declaration.module]
                 if (named != null) {
                     error("DUPLICATE_MODULE_NAME", declaration.span,
                         "Module '${declaration.module}' resolves to both '${named.file}' and '$path'")
@@ -125,6 +139,7 @@ internal object ModuleResolver {
                 val filtered = cfged.program
                 val target = Module(declaration.module, path.toString(), filtered)
                 modules[target.id] = target
+                names[target.id] = target
                 files[canonical] = target
                 module.imports[declaration.alias] = target
                 active.add(target.id)
@@ -134,6 +149,7 @@ internal object ModuleResolver {
             for (module in modules.values) collect(module)
             for (module in modules.values) {
                 for (declaration in module.source.imports) {
+                    if (declaration.alias !in module.imports) continue
                     if (declaration.alias in module.members || declaration.module.substringAfterLast('.') in module.members)
                         error("DUPLICATE_MODULE_NAME", declaration.span, "Imported module name or alias collides with a member")
                 }
@@ -158,6 +174,14 @@ internal object ModuleResolver {
         }
 
         private fun collect(module: Module) {
+            // cfg is removed before resolution; any attribute left on an import
+            // is invalid and would otherwise disappear with the import list.
+            for (declaration in module.source.imports) for (attribute in declaration.attributes) {
+                val code = if (attribute.name == "isr") "INVALID_ATTRIBUTE_TARGET" else "UNKNOWN_ATTRIBUTE"
+                val message = if (attribute.name == "isr")
+                    "Attribute 'isr' is not allowed on import" else "Unknown attribute '${attribute.name}'"
+                error(code, attribute.span, message)
+            }
             fun member(name: String, public: Boolean, kind: String, span: SourceSpan) {
                 val previous = module.members.putIfAbsent(name, Member(public, kind, span))
                 if (previous != null) {

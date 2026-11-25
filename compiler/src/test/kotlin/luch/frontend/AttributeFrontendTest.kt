@@ -74,6 +74,15 @@ class AttributeFrontendTest {
         assertEquals(2, call.arguments.size)
     }
 
+    @Test fun `empty attribute argument lists parse`() {
+        val program = parse("#[cfg] fn a() {} #[cfg()] fn b() {} #[cfg(any())] fn c() {}")
+        assertEquals(0, program.functions[0].attributes.single().arguments.size)
+        assertEquals(0, program.functions[1].attributes.single().arguments.size)
+        val nested = program.functions[2].attributes.single().arguments.single() as AttributeArgument.Call
+        assertEquals("any", nested.name)
+        assertTrue(nested.arguments.isEmpty())
+    }
+
     @Test fun `malformed attributes fail to parse`() {
         for (source in listOf(
             "#[cfg(profile = \"qemu\"] fn main() {}",

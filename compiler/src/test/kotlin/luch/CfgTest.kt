@@ -195,6 +195,56 @@ class CfgTest {
         assertTrue(!flash.llvmIr.contains("qemu_marker"), flash.llvmIr)
     }
 
+    @Test fun `unselected cfg import does not require its file`() {
+        val dir = Files.createTempDirectory("cfg-module-missing")
+        Files.writeString(dir.resolve("flash_platform.luch"), "pub fn ping() {}")
+        Files.writeString(dir.resolve("engine.luch"), """
+            #[cfg(profile = "qemu")]
+            import qemu_platform as platform;
+            #[cfg(profile = "flash")]
+            import flash_platform as platform;
+            pub fn run() { platform.ping(); }
+        """.trimIndent())
+        val main = Files.writeString(dir.resolve("main.luch"), """
+            import engine;
+            fn main() { engine.run(); }
+        """.trimIndent())
+        assertInstanceOf(CompileResult.Success::class.java,
+            Compiler.compile(main.toString(), Files.readAllBytes(main), CfgConfig.forProfile("flash")))
+        val qemu = assertInstanceOf(CompileResult.Failure::class.java,
+            Compiler.compile(main.toString(), Files.readAllBytes(main), CfgConfig.forProfile("qemu")))
+        assertTrue(qemu.diagnostics.any { it.code == "MISSING_MODULE" }, qemu.diagnostics.toString())
+    }
+
+    @Test fun `cfg-removed main reports missing entry`() {
+        val result = assertInstanceOf(CompileResult.Failure::class.java, Compiler.compileProgram(
+            "main.luch",
+            """
+            #[cfg(profile = "qemu")]
+            fn main() {}
+            """.trimIndent().toByteArray(),
+            CfgConfig.HOST,
+        ))
+        assertTrue(result.diagnostics.any { it.code == "MISSING_MAIN" }, result.diagnostics.toString())
+    }
+
+    @Test fun `unknown profile target and feature values are silently false`() {
+        val program = parse(
+            """
+            #[cfg(profile = "event")]
+            fn profile_only() {}
+            #[cfg(target = "unknown")]
+            fn target_only() {}
+            #[cfg(feature = "missing")]
+            fn feature_only() {}
+            fn main() {}
+            """.trimIndent(),
+        )
+        val result = CfgFilter.filter(program, CfgConfig.HOST)
+        assertTrue(result.diagnostics.isEmpty(), result.diagnostics.toString())
+        assertEquals(listOf("main"), result.program.functions.map { it.name })
+    }
+
     @Test fun `invalid cfg in an imported module reports its path`() {
         val dir = Files.createTempDirectory("cfg-module-error")
         Files.writeString(dir.resolve("engine.luch"), """

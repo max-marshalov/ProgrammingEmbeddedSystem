@@ -14,7 +14,10 @@ class ModuleCheckerTest {
     private fun compile(source: String, program: Boolean = false): CompileResult =
         if (program) Compiler.compileProgram(temp.resolve("main.luch").toString(), source.toByteArray())
         else Compiler.compile(temp.resolve("main.luch").toString(), source.toByteArray())
-    private fun ok(source: String) = assertInstanceOf(CompileResult.Success::class.java, compile(source), source).llvmIr
+    private fun ok(source: String): String {
+        val result = compile(source)
+        return assertInstanceOf(CompileResult.Success::class.java, result, "$source: $result").llvmIr
+    }
     private fun bad(source: String, code: String): CompileResult.Failure {
         val result = assertInstanceOf(CompileResult.Failure::class.java, compile(source), source)
         assertTrue(result.diagnostics.any { it.code == code }, "$source: $result")
@@ -125,6 +128,39 @@ class ModuleCheckerTest {
         assertEquals(temp.resolve("b.luch").toString(), result.diagnostics.first { it.code == "CYCLIC_IMPORT" }.span.file)
         file("b.luch", "import main;")
         bad("import a;", "CYCLIC_IMPORT")
+    }
+
+    @Test fun `imports fall back to the root when the importer directory has no file`() {
+        file("shared.luch", "pub const C: u8 = 1;")
+        file("pkg/one.luch", "import shared; pub const D: u8 = shared.C;")
+        ok("import pkg.one; const X: u8 = one.D;")
+    }
+
+    @Test fun `a directory named like a module does not shadow the root fallback`() {
+        file("two.luch", "pub fn use_it() {}")
+        Files.createDirectories(temp.resolve("pkg/two.luch"))
+        file("pkg/one.luch", "import two; pub fn one() { two.use_it(); }")
+        ok("import pkg.one; fn main() { one.one(); }")
+    }
+
+    @Test fun `same file under different names is reused`() {
+        file("pkg/shared.luch", "pub const C: u8 = 1;")
+        file("pkg/one.luch", "import shared; pub const D: u8 = shared.C;")
+        ok("import pkg.shared as shared; import pkg.one as one; const X: u8 = shared.C + one.D;")
+    }
+
+    @Test fun `a module name cannot later resolve to a different file`() {
+        file("pkg/shared.luch", "pub const C: u8 = 1;")
+        file("pkg/one.luch", "import shared; pub const D: u8 = shared.C;")
+        file("shared.luch", "pub const C: u8 = 2;")
+        val result = bad("import pkg.one; import shared;", "DUPLICATE_MODULE_NAME")
+        assertTrue(result.diagnostics.any { "pkg/shared.luch" in it.message }, result.toString())
+    }
+
+    @Test fun `import attributes other than cfg are rejected`() {
+        file("data.luch", "pub const C: u8 = 1;")
+        bad("#[foo] import data; fn main() {}", "UNKNOWN_ATTRIBUTE")
+        bad("#[isr] import data; fn main() {}", "INVALID_ATTRIBUTE_TARGET")
     }
 
     @Test fun `missing parse and semantic errors retain imported file and UTF8 byte spans`() {
