@@ -1,0 +1,102 @@
+# vscode-luch — языковая поддержка для `luch`
+
+Расширение для VS Code для языка программирования **luch** — встраиваемого языка для STM32F427 (Cortex-M4), без HAL и libc, с компиляцией в LLVM IR и прошивку (.bin/.elf).
+
+## Что входит
+
+| Компонент | Назначение |
+|---|---|
+| Подсветка синтаксиса | TextMate-грамматика (`syntaxes/luch.tmLanguage.json`) для `.luch` файлов |
+| Конфигурация языка | `language-configuration.json` (комментарии, скобки, автозакрытие, отступы) |
+| языковой сервер (LSP) | `client/server.js` — запускает компилятор `luch` и отображает ошибки в Problems |
+| Команды сборки | `client/extension.js` — сборка LLVM IR и прошивки из терминала VS Code |
+
+## Установка
+
+### Из исходников (разработка)
+
+1. Убедитесь, что компилятор luch собран:
+
+```bash
+cd compiler
+./mvnw package
+```
+
+Это создаст `compiler/target/compiler-0.1.0-SNAPSHOT.jar`.
+
+2. Установите зависимости расширения:
+
+```bash
+cd vscode-luch
+npm install
+```
+
+3. Откройте папку `vscode-luch` в VS Code и нажмите `F5` — откроется новое окно VS Code с расширением в режиме разработки.
+
+### Установка параметров
+
+В настройках VS Code (`File → Preferences → Settings`, раздел "Luch") укажите:
+
+| Параметр | По умолчанию | Описание |
+|---|---|---|
+| `luch.compilerJar` | (поиск автоматически) | Путь к `compiler-0.1.0-SNAPSHOT.jar` |
+| `luch.llvmBin` | (пусто) | Директория с инструментами LLVM |
+| `luch.runtimeDir` | (пусто) | Директория runtime компилятора |
+| `luch.profile` | `flash` | Профиль прошивки: `flash` или `qemu` |
+| `luch.diagnosticEnabled` | `true` | Показ ошибок в Problems |
+
+## Команды
+
+| Команда | Назначение |
+|---|---|
+| `Luch: Build LLVM IR (.ll)` | Скомпилировать открытый `.luch` файл в LLVM IR |
+| `Luch: Build Firmware (.bin/.elf)` | Собрать прошивку для STM32F427 |
+| `Luch: Check Current File` | Вручную проверить текущий файл компилятором |
+
+Команды доступны через Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
+
+## Тестирование
+
+Запустить проверку интеграции с компилятором:
+
+```bash
+npm test
+# или напрямую:
+node ./test/run_tests.js
+```
+
+Тесты проверяют:
+- Успешную компиляцию валидного `main.luch` в LLVM IR
+- Обнаружение синтаксических ошибок (код `SYNTAX_ERROR`)
+
+## Архитектура языка `luch`
+
+Краткий обзор синтаксиса (подробнее в `docs/language_spec.md`):
+
+```luch
+fn main() {
+    let n: i32 = 0;
+    while n < 10 {
+        n = n + 1;
+    }
+    return;
+}
+```
+
+- `fn` / `let` / `static` / `const` / `import` — объявления
+- `if` / `else` / `while` / `for` / `return` / `break` / `continue` — управление
+- `switch ... =>` с `_` (wildcard) — множественный выбор
+- `@critical` — критическая секция
+- Типы: `i8/i16/i32`, `u8/u16/u32`, `bool`, `float`, `void`, `ref`/`mref`, `atomic_u32`
+- Builtin-функции с префиксом `@`: `@read_volatile_u8`, `@write_volatile_u8`, `@dmb`, `@len`
+- Атрибут `@[isr(...)]` для обработчиков прерываний
+
+## Требования
+
+- VS Code ^1.85.0
+- Java 17+ (для запуска компилятора luch)
+- Собранный JAR компилятора (`compiler/target/compiler-0.1.0-SNAPSHOT.jar`)
+
+## Лицензия
+
+MIT

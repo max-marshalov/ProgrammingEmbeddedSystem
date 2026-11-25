@@ -1,0 +1,17 @@
+'use strict';
+
+const assert = require('node:assert');
+const { normPath, parseDiagnostics } = require('../client/diagnostics');
+let passed = 0;
+function test(name, run) { run(); passed++; console.log(`[OK] ${name}`); }
+const current = 'C:\\Work\\Project\\main.luch';
+const tmp = 'C:\\Temp\\luch-check.luch';
+const error = (file, line = 2, column = 3, code = 'SYNTAX_ERROR', message = 'bad input') => `[ERROR] ${file}:${line}:${column}: ${code}: ${message}`;
+test('normPath', () => assert.equal(normPath('C:\\Work\\\\Project\\'), 'c:/work/project'));
+test('current file', () => assert.equal(parseDiagnostics(error(current), current, tmp).length, 1));
+test('temporary file', () => assert.equal(parseDiagnostics(error(tmp), current, tmp).length, 1));
+test('foreign file', () => assert.equal(parseDiagnostics(error('C:\\Other\\file.luch'), current, tmp).length, 0));
+test('CRLF', () => assert.equal(parseDiagnostics(`${error(current)}\r\n`, current, tmp).length, 1));
+test('non-error text', () => assert.equal(parseDiagnostics('ordinary compiler output', current, tmp).length, 0));
+test('multiple diagnostics', () => { const result = parseDiagnostics(`${error(current)}\n${error(tmp, 4, 5, 'TYPE_ERROR')}`, current, tmp); assert.equal(result.length, 2); assert.equal(result[1].code, 'TYPE_ERROR'); });
+console.log(`Passed: ${passed}`);

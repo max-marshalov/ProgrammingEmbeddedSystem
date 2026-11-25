@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm install
+        working-directory: vscode-luch
+      - run: node -c client/extension.js; node -c client/server.js; node -c client/diagnostics.js; node -c test/run_tests.js; node -c test/parse_diagnostics.test.js
+        working-directory: vscode-luch
+      - run: node ./test/parse_diagnostics.test.js
+        working-directory: vscode-luch
+      - run: node ./test/run_tests.js
+        working-directory: vscode-luch
+      - run: npx --no-install @vscode/vsce package
+        working-directory: vscode-luch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vscode-luch-${{ matrix.os }}
+          path: vscode-luch/*.vsix

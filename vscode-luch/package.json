@@ -1,0 +1,131 @@
+{
+  "name": "vscode-luch",
+  "displayName": "Luch Language Support",
+  "description": "Языковая поддержка, подсветка синтаксиса и интеграция с компилятором luch для встраиваемых систем (STM32F427, без HAL/libc).",
+  "version": "0.1.0",
+  "publisher": "luch-lang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luch-lang/vscode-luch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/luch-lang/vscode-luch/issues"
+  },
+  "homepage": "https://github.com/luch-lang/vscode-luch#readme",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Build Tools"
+  ],
+  "keywords": [
+    "luch",
+    "embedded",
+    "stm32",
+    "cortex-m4",
+    "compiler"
+  ],
+  "activationEvents": [
+    "onLanguage:luch",
+    "workspaceContains:**/*.luch",
+    "command:vscode-luch.buildIR",
+    "command:vscode-luch.buildFirmware",
+    "command:vscode-luch.checkFile",
+    "command:vscode-luch.showLog"
+  ],
+  "main": "./client/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "luch",
+        "aliases": ["Luch", "LUCH"],
+        "extensions": [".luch"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "luch",
+        "scopeName": "source.luch",
+        "path": "./syntaxes/luch.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "vscode-luch.buildIR",
+        "title": "Luch: Build LLVM IR (.ll)",
+        "category": "Luch",
+        "icon": "$(chrome-debug)"
+      },
+      {
+        "command": "vscode-luch.buildFirmware",
+        "title": "Luch: Build Firmware (.bin/.elf)",
+        "category": "Luch",
+        "icon": "$(chip)"
+      },
+      {
+        "command": "vscode-luch.checkFile",
+        "title": "Luch: Check Current File",
+        "category": "Luch",
+        "icon": "$(check)"
+      },
+      {
+        "command": "vscode-luch.showLog",
+        "title": "Luch: Show Output Log",
+        "category": "Luch",
+        "icon": "$(output)"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "Luch language configuration",
+      "properties": {
+        "luch.compilerJar": {
+          "type": "string",
+          "default": "",
+          "description": "Путь к собранному JAR компилятора luch (compiler/target/compiler-0.1.0-SNAPSHOT.jar). Если пусто — используется поиск по workspace."
+        },
+        "luch.llvmBin": {
+          "type": "string",
+          "default": "",
+          "description": "Путь к директории с инструментами LLVM (llc, clang и т.д.) для сборки прошивки."
+        },
+        "luch.runtimeDir": {
+          "type": "string",
+          "default": "",
+          "description": "Путь к директории runtime компилятора luch."
+        },
+        "luch.profile": {
+          "type": "string",
+          "enum": ["flash", "qemu"],
+          "default": "flash",
+          "description": "Профиль прошивки: flash (статический образ) или qemu (эмуляция)."
+        },
+        "luch.diagnosticEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Включить показ ошибок компилятора в Problems (LSP диагностика)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package",
+    "test": "node ./test/parse_diagnostics.test.js && node ./test/run_tests.js",
+    "test:unit": "node ./test/parse_diagnostics.test.js",
+    "test:integration": "node ./test/run_tests.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@vscode/vsce": "^2.28.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1",
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.1",
+    "vscode-languageserver-types": "^3.17.0"
+  }
+}
