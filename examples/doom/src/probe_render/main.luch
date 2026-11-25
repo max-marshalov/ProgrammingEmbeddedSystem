@@ -1,0 +1,25 @@
+import asset;
+import render;
+import platform_qemu;
+import actors;
+
+fn fail(code: u32) { platform_qemu.fail(code); }
+
+fn main() {
+    if !asset.init() { fail(1); }
+    let x: i32 = platform_qemu.tape_u32(0) as i32;
+    let y: i32 = platform_qemu.tape_u32(1) as i32;
+    let angle: u32 = platform_qemu.tape_u32(2);
+    let mp: u32 = platform_qemu.tape_u32(3);
+    if !render.init(x, y, angle, mp) { fail(2); }
+    actors.init();
+    let repeat: u32 = platform_qemu.tape_u32(4);
+    if repeat == 0u32 { repeat = 1u32; }
+    let i: u32 = 0;
+    while i < repeat {
+        if !render.frame() { fail(3); }
+        i = i + 1;
+    }
+    @write_volatile_u32(0x1000840C, render.sprite_pixels());
+    platform_qemu.set_state(2);
+}
