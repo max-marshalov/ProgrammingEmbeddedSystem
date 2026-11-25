@@ -40,8 +40,10 @@ research belong at the project root. The only Git submodule is
   once a model writes into it, nobody can tell the original from a hallucination.
 - **The agent owns the generated layer and MUST create it** as the work requires
   it - do not ask the user to pre-create these, and do not skip them: `specs/`
-  (`spec-workflow`), `adrs/` (templates in `adrs/README.md`), `agent-memory/`
-  (`agent-memory`), `research/` and `knowledge-base/` (`deep-research`),
+  (`spec-workflow`), `adrs/` (template in
+  `agents-workflow/maintenance/adr-template.md`, index command in
+  `adrs/README.md`), `agent-memory/` (`agent-memory`), `research/` and
+  `knowledge-base/` (`deep-research`),
   `tasks/` + `TASKS.md` (`issue-workflow` or a local task file). `prompts/` is a
   historical archive and is not extended automatically.
 
@@ -52,8 +54,9 @@ and `compiler/` are local views generated from per-item source files. They are
 ignored by Git and MUST NOT be edited, staged, or committed. Rebuild them with the
 generator named in the section that owns the source. Authored policy pages
 (`TASKS.md`, `adrs/README.md`, `specs/spec.md`, `knowledge-base/README.md`,
-`agent-memory/README.md`, compiler `*/README.md`) remain tracked. `prompts/` is a
-frozen historical archive, not a generated view.
+`agent-memory/README.md`, `prompts/README.md`, compiler `*/README.md`) remain
+tracked. `prompts/` is a historical archive extended only on explicit user
+request; `prompts/ROUTER.md` remains a local ignored index.
 
 `experiments/` holds runnable experiments whose point is to answer a
 question on the hardware or in the service, not to ship. Each one is
@@ -109,9 +112,11 @@ as reference, cite it by path, never edit it in place.
   model.
 - **New PDF:** confirm it is an LFS object (`git lfs ls-files`, `git lfs fsck`)
   and that the index does not carry the real bytes.
-- **Skill discovery:** `maintenance/skill-forge/scripts/skill_forge.py agents status` must report both skill
-  surfaces `linked` and `CLAUDE.md` present. `BLOCKED (real directory)` means a
-  local directory is shadowing a link, so skill routing is not trustworthy.
+- **Skill discovery:** from the project root, `python3
+  agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents status`
+  must report both skill surfaces `linked` and `CLAUDE.md` present. `BLOCKED
+  (real directory)` means a local directory is shadowing a link, so skill
+  routing is not trustworthy.
 
 ## Pull requests and issues
 

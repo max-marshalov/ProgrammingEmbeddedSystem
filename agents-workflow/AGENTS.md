@@ -113,8 +113,8 @@ Vendor skills are indexed and routable like authored skills; exempt from the rep
 authoring template.
 
 Adding or changing a skill: follow [`skills/AUTHORING.md`](skills/AUTHORING.md),
-then `maintenance/skill-forge/scripts/skill_forge.py validate <name>` and
-`agents status`.
+then `python maintenance/skill-forge/scripts/skill_forge.py validate <name>`
+and `python maintenance/skill-forge/scripts/skill_forge.py agents status`.
 
 ## 5. Task FSM Lifecycle
 
@@ -127,10 +127,11 @@ capture -> status:backlog -> (DoD ready) -> status:todo -> execute -> status:in-
 Use `issue-workflow` only when a GitHub issue is part of the task. Local
 maintenance can use a task file and a branch without a GitHub issue. Branch
 naming: `<type>/<area>-<issue>-<slug>` (omit `-<issue>` for local work).
-Every agent-authored PR includes: `Fixes #<n>` - `Spec: R-XXX` - `Tasks Log:
-tasks/T-YYYYMMDD-<slug>.md` - `Why: ...` - `Model: <exact model id>` (use `Models:
-<id-1>, <id-2>` when several agents contributed). Every agent-authored issue body
-carries the same model line. If the runtime exposes no identifier, write
+Every agent-authored PR includes: `Tasks Log: tasks/T-YYYYMMDD-<slug>.md` -
+`Why: ...` - `Model: <exact model id>` (use `Models: <id-1>, <id-2>` when several
+agents contributed). Add `Fixes #<n>` only when a GitHub issue exists and
+`Spec: R-XXX` only when a spec was written or changed. Every agent-authored issue
+body carries the same model line. If the runtime exposes no identifier, write
 `Model: unknown (<harness>)`; never guess.
 
 ## 6. Permission Boundaries

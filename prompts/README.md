@@ -9,7 +9,8 @@ asks for it.
 - `YYYY-MM-DD/HHMMSS-<sha256[:12]>.md` - one user message, exact bytes, local
   receipt date and time.
 - `YYYY-MM-DD.md` - frozen legacy daily files. Do not append to or rewrite them.
-- `ROUTER.md` - historical local index; gitignored and never edited by hand.
+- `ROUTER.md` - historical local index; gitignored, frozen, and never edited by
+  hand. New files are not added to it.
 
 ## Rules
 
