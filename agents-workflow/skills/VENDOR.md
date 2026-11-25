@@ -7,7 +7,7 @@ this repo only declares *where they live* and *where they attach in the tree*.
 
 Companion to `skills/AUTHORING.md` (rules for authored skills) and
 `skills/TREE.md` (the skill tree). Surfacing is automated by
-`skills/skill-forge/scripts/skill_forge.py vendor ...`.
+`maintenance/skill-forge/scripts/skill_forge.py vendor ...`.
 
 ## How it works
 
@@ -40,7 +40,7 @@ Run from the ProgrammingEmbeddedSystem project root:
 
 ```bash
 git submodule update --init --recursive
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor link
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py vendor link
 ```
 
 The root `.gitmodules` registers `agents-workflow/vendor/...`; the manifest

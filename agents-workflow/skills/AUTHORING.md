@@ -38,14 +38,17 @@ Rules when adding to the tree:
 - **Add a branch** for a concrete toolkit/task (e.g. `spi-driver` under that hub).
   In the branch body's first lines write "Branch of `<hub>`: settle X there,
   then …"; add a row to the hub's branches table; add the `part-of` edge in
-  `knowledge-graph/scripts/graph_extract.py` and a line in `TREE.md`.
+  `maintenance/knowledge-graph/scripts/graph_extract.py` and a line in `TREE.md`.
 - **Do not pre-create** speculative branches (every UI toolkit, every language).
-  Grow the tree on demand with `skill-forge` when a project needs it - each new
-  top-level skill is preloaded metadata and a shadowing risk.
+  Grow the tree on demand with `maintenance/skill-forge` when a project needs
+  it - each new top-level skill is preloaded metadata and a shadowing risk.
 
 ## Where skills live and how agents discover them
 
-- All skills: `skills/<name>/SKILL.md` in this repo.
+- Routed skills: `skills/<name>/SKILL.md` in this repo.
+- `optional/<name>/` and `maintenance/<name>/` are deliberately outside
+  discovery; they are read explicitly and do not consume the preloaded routing
+  budget. Do not add them to `ROUTER.md` or the agent discovery links.
 - **Claude** (Claude Code / API skills): metadata (name + description) of every
   skill is pre-loaded; the body is read only when the skill triggers.
 - **Codex**: discovers skills in `.agents/skills/` (cwd -> repo root, then
@@ -55,7 +58,7 @@ Rules when adding to the tree:
 - This bundle lives at `agents-workflow/skills/`, which is none of those paths.
   Create every surface once per clone:
   ```bash
-  python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
+  python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents link
   ```
   It links `.claude/skills` and `.agents/skills` to the bundle (local-only,
   gitignored) and creates the root `CLAUDE.md` pointer. Full matrix of what each
@@ -63,7 +66,8 @@ Rules when adding to the tree:
 - Both agents route the same way: **by frontmatter `description`**. There is
   no other reliable trigger mechanism - write descriptions accordingly.
 - `skills/ROUTER.md` is the authored intent index (also parsed by
-  `knowledge-graph` for `graph_query.py route`). One row per skill.
+  `maintenance/knowledge-graph` for `graph_query.py route`). One row per routed
+  skill; optional and maintenance tools stay out of it.
 
 ## Anatomy of a skill
 
@@ -180,14 +184,14 @@ prefer plain instructions otherwise (instruction-only skills are the default).
    `skills/evals/routing-smoke.md` *before* writing the body - if you cannot
    phrase distinct triggers, the skill overlaps an existing one; extend that
    one instead.
-2. Scaffold and validate: `python skills/skill-forge/scripts/skill_forge.py
+2. Scaffold and validate: `python maintenance/skill-forge/scripts/skill_forge.py
    scaffold <name>` then `validate <name>` (domain skills should be
-   evidence-backed - see the `skill-forge` skill for the deep-research step).
+   evidence-backed - see the skill-forge maintenance guide for the research step).
 3. Register: `skill_forge.py register <name> --intent "<intent phrase>"` -
    adds the ROUTER.md row and rebuilds the knowledge-graph cache. For process
    skills, add the ROUTER.md row by hand.
 4. **Shadowing check:** run
-   `python skills/knowledge-graph/scripts/graph_query.py route "<each trigger>"`
+   `python maintenance/knowledge-graph/scripts/graph_query.py route "<each trigger>"`
    and confirm your skill is top-1; record results as in
    `skills/evals/2026-07-06-routing-selfcheck.md`.
 5. Iterate from observation: watch a real session use the skill; note missed

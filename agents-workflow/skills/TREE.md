@@ -1,11 +1,10 @@
 # Skill Tree
 
-The framework is organized as a tree: **discipline hubs** (mega-skills) carry
-cross-cutting concepts and route to **toolkit/task skills** (branches) that add
-specifics. This is a semantic map, not physical nesting - every skill is still a
-flat `skills/<name>/SKILL.md` (the agent-skills standard requires it). Route by
-frontmatter description; use this map to see which skills belong together and in
-what order to apply them.
+The framework is organized as a tree: **discipline hubs** carry cross-cutting
+concepts and route to **toolkit/task skills** (branches). This is a semantic map,
+not physical nesting - routed skills are still flat `skills/<name>/SKILL.md`.
+Route by frontmatter description; use this map to see which skills belong
+together and in what order to apply them.
 
 Companion to `ROUTER.md` (intent -> skill). Authoring the tree: `AUTHORING.md`.
 Per-host discovery and portability: `AGENT-COMPAT.md`.
@@ -14,63 +13,57 @@ Each skill's place in this tree is machine-readable in its frontmatter:
 `metadata.kind` (`discipline` hub / `technology` / `process` / `toolkit`) and
 `metadata.hub` (the parent shown below). Keep the two in sync when moving a skill.
 
-Hubs (mega-skills) carry cross-cutting knowledge their branches inherit;
-non-hub groups are navigation only (their members are already well-differentiated
-skills with no shared body to host).
-
 ```
-project-workflow ............ ROOT hub: app lifecycle, living docs, code orientation
+software-craft [hub] ....... language-independent: SOLID/KISS/DRY, errors, testing, deps
 │
-├─ software-craft [hub] ..... language-independent: SOLID/KISS/DRY, errors, testing, deps
-│   ├─ kotlin-best-practices .. Kotlin language, API, coroutines, interop, tooling
-│   ├─ compiler-engineering ... ANTLR4/frontend, semantics, IR/CFG/SSA, passes, codegen
-│   ├─ code-review ............ diff review + deep-audit mode (quality branch)
-│   └─ refactoring ............ structural change, no behavior change (quality branch)
-│
-├─ specs & research (group)
-│   ├─ spec-workflow .......... write/review/index specs
-│   ├─ brainstorming .......... options before coding
-│   ├─ deep-research .......... evidence + source cards
-│   └─ adr-audit .............. architecture decision records
-│
-├─ delivery (group)
-│   ├─ issue-workflow ......... capture/execute/report issue FSM
-│   └─ git-workflow ........... git + GitHub mechanics and general triage
-│
-└─ process & knowledge (group, baseline / always available)
-    ├─ prompt-archive ......... verbatim daily user-message archive (always)
-    ├─ agent-memory ........... session state
-    ├─ document-intelligence .. extract data from documents
-    └─ skill-forge ............ create & register a missing skill (grow the tree)
+├─ kotlin-best-practices .. Kotlin language, API, coroutines, interop, tooling
+├─ compiler-engineering ... ANTLR4/frontend, semantics, IR/CFG/SSA, passes, codegen
+├─ code-review ............ diff review + deep-audit mode (quality branch)
+└─ refactoring ............ structural change, no behavior change (quality branch)
+
+specs & research (group)
+├─ spec-workflow .......... write/review/index specs
+├─ brainstorming .......... options before coding
+└─ deep-research .......... evidence + source cards
+
+delivery (group)
+├─ issue-workflow ......... GitHub issue FSM (opt-in)
+└─ git-workflow ........... git + GitHub mechanics
+
+process & knowledge (group)
+└─ agent-memory ........... session state
 ```
 
-`knowledge-graph` is **not** in the tree: it is bundle infrastructure, not a
-routed intent. It builds and queries the graph that encodes this tree, and
-`graph_query.py route` is the executable check that every row above resolves to a
-present `SKILL.md`. Use it as a tool; do not route user requests to it.
+`software-craft` is the root hub: it carries principles inherited by the
+language and quality branches. There is no project-lifecycle hub; project work
+is handled by the task/spec workflow the user actually requests.
 
-**Hub vs group:** `[hub]` skills have a real SKILL.md with inheritable
-cross-cutting content (a branch reads the hub, then adds specifics). A *group* is
-just a routing category in `ROUTER.md`; its skills stand alone. Add a hub only
-when several skills share a body of knowledge - not to make the diagram
-symmetric (empty hubs raise shadowing risk; see `AUTHORING.md`).
+**Hub vs group:** a `[hub]` skill has a real `SKILL.md` with inheritable
+cross-cutting content. A *group* is just a routing category in `ROUTER.md`; its
+skills stand alone. Add a hub only when several skills share a body of
+knowledge - not to make the diagram symmetric.
 
 ## How to use the tree
 
-- **Start at the hub** when a task is broad ("design the build pipeline" ->
-  `software-craft`; "build this app" -> `project-workflow`). The hub sets the
-  cross-cutting rules and points to the right branch.
-- **Go straight to a branch** for a specific task (review a diff -> `code-review`).
-- **Apply hub + branch together** for implementation code: `software-craft` decides
-  the principles, the toolkit/language skill implements them; record behavior via
-  `project-workflow`.
-- **Grow a branch** with `skill-forge`: a new toolkit (e.g. `pyqt-best-practices`)
-  is created as a branch under its hub and cross-linked (parent line in the body
-  + row in the hub's "branches" table), not as a floating top-level skill.
+- **Start at the hub** when a task is broad ("design this module" ->
+  `software-craft`). The hub sets cross-cutting rules and points to the right
+  branch.
+- **Go straight to a branch** for a specific task (review a diff ->
+  `code-review`).
+- **Apply hub + branch together** for implementation code: `software-craft`
+  decides the principles, the language skill implements them; record behavior
+  in a spec when it changes.
+- **Extend the tree** with `agents-workflow/maintenance/skill-forge/` only when
+  a reusable specialization is actually needed.
 
-## Parent/branch edges in the knowledge-graph
+## Outside the routed tree
 
-`graph_extract.py` encodes these `part-of` edges so the tree is queryable:
-Kotlin, compiler, and quality branches point to `software-craft`; the software hub
-points to `project-workflow`. Vendor branches use `VENDOR.md`. Query:
-`python skills/knowledge-graph/scripts/graph_query.py neighbors skill:software-craft`.
+- `agents-workflow/optional/document-intelligence/` - document extraction,
+  loaded explicitly when needed.
+- `agents-workflow/maintenance/skill-forge/` - skill authoring and discovery.
+- `agents-workflow/maintenance/knowledge-graph/` - local graph build/query.
+
+## Parent/branch edges in the knowledge graph
+
+`graph_extract.py` reads `metadata.hub` and emits `part-of` edges. The fallback
+list covers Kotlin, compiler, and quality branches under `software-craft`.

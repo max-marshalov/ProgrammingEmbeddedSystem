@@ -12,10 +12,11 @@ author a skill is in
 how to vendor one is in
 [agents-workflow/skills/VENDOR.md](agents-workflow/skills/VENDOR.md).
 
-Skill paths in the bundle are relative to `agents-workflow/`; run its Python
-helpers from that directory. Project memory, specs and research belong at the
-project root. The only Git submodule is `docs/vendor/SDK_cLAB`, registered in the
-root `.gitmodules`.
+Skill paths in the bundle are relative to `agents-workflow/`; routed skills live
+under `skills/`, while `maintenance/` and `optional/` are outside automatic
+discovery. Run Python helpers from `agents-workflow/`. Project memory, specs and
+research belong at the project root. The only Git submodule is
+`docs/vendor/SDK_cLAB`, registered in the root `.gitmodules`.
 
 ## Documentation roles
 
@@ -39,19 +40,20 @@ root `.gitmodules`.
   once a model writes into it, nobody can tell the original from a hallucination.
 - **The agent owns the generated layer and MUST create it** as the work requires
   it - do not ask the user to pre-create these, and do not skip them: `specs/`
-  (`spec-workflow`), `adrs/` (`adr-audit`), `agent-memory/` (`agent-memory`),
-  `research/` (`deep-research`), `knowledge-base/` (`deep-research`), `prompts/`
-  (`prompt-archive`), `tasks/` + `TASKS.md` (`project-workflow`,
-  `issue-workflow`).
+  (`spec-workflow`), `adrs/` (templates in `adrs/README.md`), `agent-memory/`
+  (`agent-memory`), `research/` and `knowledge-base/` (`deep-research`),
+  `tasks/` + `TASKS.md` (`issue-workflow` or a local task file). `prompts/` is a
+  historical archive and is not extended automatically.
 
 ## Generated views are local
 
 Indexes under `tasks/`, `adrs/`, `specs/`, `knowledge-base/`, `agent-memory/`,
-`prompts/`, and `compiler/` are local views generated from per-item source files.
-They are ignored by Git and MUST NOT be edited, staged, or committed. Rebuild them
-with the generator named in the section that owns the source. Authored policy pages
+and `compiler/` are local views generated from per-item source files. They are
+ignored by Git and MUST NOT be edited, staged, or committed. Rebuild them with the
+generator named in the section that owns the source. Authored policy pages
 (`TASKS.md`, `adrs/README.md`, `specs/spec.md`, `knowledge-base/README.md`,
-`agent-memory/README.md`, `prompts/README.md`, compiler `*/README.md`) remain tracked.
+`agent-memory/README.md`, compiler `*/README.md`) remain tracked. `prompts/` is a
+frozen historical archive, not a generated view.
 
 `experiments/` holds runnable experiments whose point is to answer a
 question on the hardware or in the service, not to ship. Each one is
@@ -65,8 +67,8 @@ Initialize from the project root:
 ```bash
 git submodule update --init --recursive
 git lfs install && git lfs pull
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py vendor link
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py vendor link
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents link
 ```
 
 `agents link` makes the skills *discoverable*: it links `.claude/skills`
@@ -100,14 +102,14 @@ as reference, cite it by path, never edit it in place.
 
 - **Behavior change:** add the changelog entry to the changed spec in the same commit; regenerate `specs/INDEX.md` locally.
 - **Changed skill:** from `agents-workflow/`, run
-  `python3 skills/skill-forge/scripts/skill_forge.py validate <name>`, rebuild
-  the knowledge graph with
-  `python3 skills/knowledge-graph/scripts/graph_build.py`, and re-run the
+  `python3 maintenance/skill-forge/scripts/skill_forge.py validate <name>`,
+  rebuild the knowledge graph with
+  `python3 maintenance/knowledge-graph/scripts/graph_build.py`, and re-run the
   routing smoke tests in `skills/evals/routing-smoke.md`; record the host and
   model.
 - **New PDF:** confirm it is an LFS object (`git lfs ls-files`, `git lfs fsck`)
   and that the index does not carry the real bytes.
-- **Skill discovery:** `skill_forge.py agents status` must report both skill
+- **Skill discovery:** `maintenance/skill-forge/scripts/skill_forge.py agents status` must report both skill
   surfaces `linked` and `CLAUDE.md` present. `BLOCKED (real directory)` means a
   local directory is shadowing a link, so skill routing is not trustworthy.
 

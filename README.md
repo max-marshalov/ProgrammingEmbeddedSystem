@@ -16,7 +16,7 @@ git clone git@github.com:max-marshalov/ProgrammingEmbeddedSystem.git
 cd ProgrammingEmbeddedSystem
 git submodule update --init --recursive   # SDK_cLAB в docs/vendor/
 git lfs install && git lfs pull           # PDF вместо LFS-указателей
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents link
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents link
 ```
 
 Команда `agents link` создаёт локальные символические ссылки `.claude/skills`
@@ -26,7 +26,7 @@ Git; на новой машине команду нужно повторить.
 Проверка окружения:
 
 ```bash
-python3 agents-workflow/skills/skill-forge/scripts/skill_forge.py agents status
+python3 agents-workflow/maintenance/skill-forge/scripts/skill_forge.py agents status
 git lfs ls-files | wc -l   # в репозитории 14 PDF
 ```
 
@@ -45,7 +45,8 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
 | `experiments/` | автономные проверки на стенде: [clab-probe](experiments/clab-probe/README.md), [sdk11m-probe](experiments/sdk11m-probe/README.md) |
 | `agents-workflow/` | навыки и контракт агента; точка входа — [AGENTS.md](AGENTS.md) |
 | `specs/`, `adrs/`, `tasks/`, `TASKS.md` | спецификации, архитектурные решения и реестр задач; ведёт агент |
-| `research/`, `knowledge-base/`, `agent-memory/`, `prompts/` | исследования, проверенные факты, состояние сессий и архив запросов; ведёт агент |
+| `research/`, `knowledge-base/`, `agent-memory/` | исследования, проверенные факты и состояние сессий; ведёт агент |
+| `prompts/` | исторический архив запросов; автоматически не пополняется |
 
 ## Правила
 
@@ -80,7 +81,7 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
 ## Работа с агентом
 
 Агент читает [AGENTS.md](AGENTS.md) (Claude Code — через `CLAUDE.md`) и сам
-выбирает навыки по их описаниям. Каждый запрос сохраняется в
-`prompts/<дата>/<время>-<hash>.md`; для нетривиальной задачи агент создаёт сессию в
-`agent-memory/` и спецификацию в `specs/`. Если агент пытается изменить файл в
-`docs/`, остановите его и укажите на это правило.
+выбирает навыки по их описаниям. Для нетривиальной задачи агент создаёт сессию
+в `agent-memory/` и спецификацию в `specs/`. `prompts/` — исторический архив,
+новые сообщения туда автоматически не пишутся. Если агент пытается изменить файл
+в `docs/`, остановите его и укажите на это правило.
