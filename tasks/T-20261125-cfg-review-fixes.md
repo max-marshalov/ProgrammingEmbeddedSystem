@@ -1,6 +1,6 @@
 # T-20261125-cfg-review-fixes: Исправление замечаний review условной компиляции
 
-Status: todo. Specs: R-CFG-1, R-CFG-2, EXT-CFG-1.
+Status: done. Specs: R-CFG-1, R-CFG-2, EXT-CFG-1.
 Why: второй независимый review ветки `feat/conditional-compilation` вернул
 `request changes`: одно расхождение CLI-контракта, два неверных правила в
 спецификациях, четыре edge case в разрешении модулей и набор устаревших
@@ -95,9 +95,9 @@ Why: второй независимый review ветки `feat/conditional-com
 
 ### 4. Проверка и коммиты
 
-- [ ] `./mvnw -q test -Dtest=CfgTest,ModuleCheckerTest,AttributeFrontendTest,CompilerTest,ModuleCliTest`.
-- [ ] `./mvnw -q clean test`.
-- [ ] `./mvnw -q -DskipTests package`.
+- [ ] `sh ./mvnw -q test -Dtest=CfgTest,ModuleCheckerTest,AttributeFrontendTest,CompilerTest,ModuleCliTest`.
+- [ ] `sh ./mvnw -q clean test`.
+- [ ] `sh ./mvnw -q -DskipTests package`.
 - [ ] CLI-smoke: usage без `-o`; `#[foo] import data;`; self-import
       in-memory root; directory-shadow; nested root; diamond duplicate.
 - [ ] `python3 agents-workflow/skills/spec-workflow/scripts/spec_index.py`;
