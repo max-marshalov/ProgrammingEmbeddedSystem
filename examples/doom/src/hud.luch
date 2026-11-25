@@ -8,6 +8,10 @@ import player;
 const HUD_Y: i32 = 56;
 
 static DIGITS: u8[150] = [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1];
+static KEYGLYPHS: u8[15] = [
+    0x06, 0x09, 0x06, 0x09, 0x09,
+    0x09, 0x09, 0x06, 0x04, 0x04,
+    0x06, 0x09, 0x06, 0x09, 0x06];
 static DIGITS5: u8[70] = [
     0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E,
     0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E,
@@ -41,6 +45,19 @@ fn draw_digit5(x: i32, y: i32, digit: i32) {
     }
 }
 
+fn draw_glyph3(x: i32, glyph: i32) {
+    let r: i32 = 0;
+    while r < 5 {
+        let bits: u8 = KEYGLYPHS[glyph * 5 + r];
+        let c: i32 = 0;
+        while c < 3 {
+            if (bits & (1u8 << (2 - c))) != 0u8 { platform.plot(x + c, HUD_Y + 2 + r, true); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+}
+
 fn draw_num5(x: i32, value: i32, digits: i32) {
     let d: i32 = digits - 1;
     while d >= 0 {
@@ -60,7 +77,16 @@ pub fn draw() {
         x = x + 1;
     }
     draw_num5(2, player.health(), 3);
-    draw_num5(22, player.ammo(), 2);
-    if player.keys() != 0u8 { draw_digit(36, HUD_Y + 1, 7); }
-    if player.weapon() == 2u8 { draw_digit(44, HUD_Y + 1, 9); }
+    draw_num5(20, player.armor(), 3);
+    draw_num5(38, player.ammo(), 3);
+    if player.has_key(4u8) { draw_glyph3(58, 0); }
+    if player.has_key(2u8) { draw_glyph3(62, 1); }
+    if player.has_key(1u8) { draw_glyph3(66, 2); }
+    if player.weapon() >= 1u8 && player.weapon() <= 7u8 {
+        draw_digit(74, HUD_Y + 1, player.weapon() as i32);
+    }
+    if player.secrets() > 0u32 {
+        draw_digit(84, HUD_Y + 1, 5);
+        draw_digit(88, HUD_Y + 1, (player.secrets() % 10u32) as i32);
+    }
 }

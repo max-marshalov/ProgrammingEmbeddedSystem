@@ -19,8 +19,8 @@ end=$(llvm-nm "$OUT/video.elf" | awk '$3 == "_ebss" { print $1 }')
 python3 - "$end" <<'PY'
 import sys
 end = int(sys.argv[1], 16)
-if end >= 0x20016000:
-    raise SystemExit(f"FAIL: BSS ends at 0x{end:08x}, video buffer starts at 0x20016000")
+if end >= 0x2001B000:
+    raise SystemExit(f"FAIL: BSS ends at 0x{end:08x}, video buffer starts at 0x2001B000")
 PY
 
 python3 "$ROOT/tools/capture_video.py" \

@@ -70,11 +70,15 @@ COMPILER=../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_render.sh`, `test_reference.py` | рендер и эталонные камеры |
 | `test_determinism.sh` | повторяемость кадра |
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
+| `specials.luch` | двери/лифты/полы/эффекты, общий диспетчер P1 |
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
 | `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
 | `test_video.sh` | запись 8 кадров QEMU → GIF, проверка буфера и размеров |
 
-`test_walk*` проходят: 2 уровня, 3788 тиков, конец `(-308,2338)`. Маршрут
+`test_walk*` проходят: 2 уровня, 3338 тиков, конец `(-311,2337)`. P1
+реализует двери 1/28/31/103/46, лифты 62/88, пол 36, donut 9, scroll 48,
+урон/свет/секреты, раздельные патроны, HUD и переход E1M1→E1M2; снаряды
+imp/rocket/plasma летят без спрайтов. Маршрут
 строится `tools/route.py`; при изменении карт или правил движения:
 
 ```bash
@@ -122,9 +126,9 @@ python3 tools/readability_lab.py --variant D-contrast --scene e1m1-room
 ## Видео
 
 `tools/capture_video.py` делает короткий клип из настоящего QEMU: `probe_video`
-записывает 32 кадра по 1024 байта в SRAM `0x20016000`, один `pmemsave`
+записывает 16 кадров по 1024 байта в SRAM `0x2001B000`, один `pmemsave`
 забирает буфер, а `ffmpeg` кодирует GIF/MP4. Один запуск QEMU на клип; при
-15 fps это 2,1 секунды.
+15 fps это 1,1 секунды.
 
 ```bash
 python3 tools/capture_video.py --scene e1m1-spawn --format both
@@ -138,7 +142,7 @@ python3 tools/capture_video.py --scene e1m2-key --start-tick 600
 | `e1m2-key` | E1M2 | 600 |
 | `e1m2-exit` | E1M2 | 1600 |
 
-`--frames 1..32`, `--stride` задаёт прореживание, `--start-tick` — начало
+`--frames 1..16`, `--stride` задаёт прореживание, `--start-tick` — начало
 сегмента. Стартовый тик должен оставлять в маршруте не меньше `frames * stride`
 тиков; иначе `probe_video` завершится ошибкой. Файлы пишутся в `captures/` и
 не коммитятся.

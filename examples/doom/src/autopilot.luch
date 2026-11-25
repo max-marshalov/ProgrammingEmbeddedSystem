@@ -35,7 +35,7 @@ pub fn step() {
     let dy: i32 = ty - player.y();
     let mstep: i32 = 8 << 16;
     if abs32(dx) < (12 << 16) && abs32(dy) < (12 << 16) { mstep = 4 << 16; }
-    if abs32(dx) < (4 << 16) && abs32(dy) < (4 << 16) {
+    if abs32(dx) < (8 << 16) && abs32(dy) < (8 << 16) {
         if act == 1u8 || act == 2u8 || act == 3u8 {
             player.set_angle(route.angle(MAP, RI) as u32);
             let li: u32 = route.arg(MAP, RI) as u32;
@@ -59,6 +59,11 @@ pub fn step() {
         RI = RI + 1u32;
         return;
     }
+    // A target inside a closed door sector is not standable. Open the door
+    // before steering; the next tick will walk through.
+    if !player.can_stand_at(tx, ty) {
+        if player.use() { return; }
+    }
     // 8-way steering toward the point: camera forward is (cos, sin).
     let a: u32 = 0;
     if dx >= 0 && dy >= 0 {
@@ -80,6 +85,9 @@ pub fn step() {
     }
     player.set_angle(a);
     if player.move(mstep, 0) { return; }
+    // The straight path is blocked: if a door leaf is within use range,
+    // open it before trying to slide around the obstacle.
+    if player.use() { return; }
     player.set_angle((a + 512u32) & 4095u32);
     if player.move(mstep, 0) { return; }
     player.set_angle((a + 3584u32) & 4095u32);
@@ -108,5 +116,8 @@ pub fn step() {
     if dy > 0 { ey = 3072u32; }
     player.set_angle(ey);
     if player.move(16 << 16, 0) { return; }
+    // A closed normal door can sit between two route points. Re-open the
+    // nearest special line before giving up on this tick.
+    if player.use() { return; }
     player.set_angle(a);
 }

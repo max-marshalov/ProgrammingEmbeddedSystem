@@ -9,6 +9,8 @@ const MONSTER_RANGE: i32 = 640;
 const ATTACK_RANGE: i32 = 56;
 const HITSCAN_RANGE: i32 = 1024;
 const HITSCAN_HALF_WIDTH: i32 = 24;
+const MAX_PROJECTILES: u32 = 16;
+const PROJ_RADIUS: i32 = 8;
 
 static LIVE: bool[262] = [false; 262];
 static DEAD: bool[262] = [false; 262];
@@ -19,6 +21,15 @@ static AANG: u16[262] = [0; 262];
 static AHP: i16[262] = [0; 262];
 static AKIND: u16[262] = [0; 262];
 static ACD: u16[262] = [0; 262];
+
+static PJ_LIVE: bool[16] = [false; 16];
+static PJ_X: i32[16] = [0; 16];
+static PJ_Y: i32[16] = [0; 16];
+static PJ_VX: i32[16] = [0; 16];
+static PJ_VY: i32[16] = [0; 16];
+static PJ_KIND: u8[16] = [0u8; 16];
+static PJ_LIFE: u16[16] = [0u16; 16];
+static PJ_OWNER: u8[16] = [0u8; 16];
 
 fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
 
@@ -79,7 +90,7 @@ pub fn is_item(kind: u16) -> bool {
     if kind == 2035u16 || kind == 2028u16 { return false; }
     if kind >= 2001u16 && kind <= 2049u16 { return true; }
     if kind >= 2010u16 && kind <= 2014u16 { return true; }
-    if kind == 82u16 || kind == 83u16 { return true; }
+    if kind == 82u16 || kind == 83u16 || kind == 17u16 { return true; }
     return false;
 }
 
@@ -99,6 +110,8 @@ fn monster_hp(kind: u16) -> i16 {
 pub fn init() {
     let i: u32 = 0;
     while i < MAX_ACTORS { LIVE[i] = false; DEAD[i] = false; AHP[i] = 0; ACD[i] = 0; i = i + 1; }
+    i = 0;
+    while i < MAX_PROJECTILES { PJ_LIVE[i] = false; PJ_LIFE[i] = 0u16; i = i + 1; }
     i = 0;
     while i < map.thing_count() {
         let t: map.Thing = map.thing(i);
@@ -152,6 +165,124 @@ pub fn hit(i: u32, damage: i32) {
     else { AHP[i] = hp as i16; }
 }
 
+fn point_seg_dist2(px: i32, py: i32, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 {
+    let dx: i32 = x2 - x1;
+    let dy: i32 = y2 - y1;
+    let len2: i32 = dx * dx + dy * dy;
+    if len2 == 0 { return (px - x1) * (px - x1) + (py - y1) * (py - y1); }
+    let t: i32 = (px - x1) * dx + (py - y1) * dy;
+    if t <= 0 { return (px - x1) * (px - x1) + (py - y1) * (py - y1); }
+    if t >= len2 { return (px - x2) * (px - x2) + (py - y2) * (py - y2); }
+    let qx: i32 = x1 + (t * dx) / len2;
+    let qy: i32 = y1 + (t * dy) / len2;
+    return (px - qx) * (px - qx) + (py - qy) * (py - qy);
+}
+
+fn wall_near(px: i32, py: i32) -> bool {
+    let i: u32 = 0;
+    while i < map.line_count() {
+        if line_solid(i) {
+            let l: map.Line = map.line(i);
+            if point_seg_dist2(px, py, map.vertex_x(l.v1 as u32), map.vertex_y(l.v1 as u32),
+                               map.vertex_x(l.v2 as u32), map.vertex_y(l.v2 as u32))
+                < PROJ_RADIUS * PROJ_RADIUS { return true; }
+        }
+        i = i + 1;
+    }
+    return false;
+}
+
+fn spawn_projectile(kind: u8, x: i32, y: i32, vx: i32, vy: i32, owner: u8) {
+    let i: u32 = 0;
+    while i < MAX_PROJECTILES {
+        if !PJ_LIVE[i] {
+            PJ_LIVE[i] = true;
+            PJ_X[i] = x; PJ_Y[i] = y; PJ_VX[i] = vx; PJ_VY[i] = vy;
+            PJ_KIND[i] = kind; PJ_LIFE[i] = 120u16; PJ_OWNER[i] = owner;
+            return;
+        }
+        i = i + 1;
+    }
+}
+
+fn projectile_damage(kind: u8) -> i32 {
+    if kind == 1u8 { return 80; }
+    if kind == 2u8 { return 20; }
+    return 5;
+}
+
+fn splash(px: i32, py: i32, damage: i32) -> i32 {
+    let dealt: i32 = 0;
+    let i: u32 = 0;
+    while i < map.thing_count() {
+        if LIVE[i] && (is_monster(AKIND[i]) || is_barrel(AKIND[i])) {
+            let dx: i32 = (AX[i] - px) >> 16;
+            let dy: i32 = (AY[i] - py) >> 16;
+            if dx * dx + dy * dy < 96 * 96 { hit(i, damage / 2); }
+        }
+        i = i + 1;
+    }
+    let pdx: i32 = (px >> 16);
+    let pdy: i32 = (py >> 16);
+    return dealt;
+}
+
+fn update_projectiles(px: i32, py: i32) -> i32 {
+    let damage: i32 = 0;
+    let i: u32 = 0;
+    while i < MAX_PROJECTILES {
+        if PJ_LIVE[i] {
+            let nx: i32 = PJ_X[i] + PJ_VX[i];
+            let ny: i32 = PJ_Y[i] + PJ_VY[i];
+            let hitwall: bool = wall_near(PJ_X[i], PJ_Y[i]) || wall_between(PJ_X[i], PJ_Y[i], nx, ny);
+            let hitactor: bool = false;
+            let j: u32 = 0;
+            while j < map.thing_count() {
+                if LIVE[j] && (is_monster(AKIND[j]) || is_barrel(AKIND[j])) {
+                    let dx: i32 = (AX[j] - nx) >> 16;
+                    let dy: i32 = (AY[j] - ny) >> 16;
+                    if dx * dx + dy * dy < 20 * 20 {
+                        if PJ_KIND[i] == 1u8 { splash(nx, ny, 80); }
+                        else { hit(j, projectile_damage(PJ_KIND[i])); }
+                        hitactor = true;
+                        j = map.thing_count();
+                    }
+                }
+                j = j + 1;
+            }
+            if PJ_OWNER[i] == 1u8 {
+                let dx: i32 = (px - nx) >> 16;
+                let dy: i32 = (py - ny) >> 16;
+                if dx * dx + dy * dy < 20 * 20 {
+                    damage = damage + projectile_damage(PJ_KIND[i]);
+                    PJ_LIVE[i] = false;
+                }
+            }
+            if hitwall || hitactor {
+                if PJ_KIND[i] == 1u8 {
+                    let pdx: i32 = (px - nx) >> 16;
+                    let pdy: i32 = (py - ny) >> 16;
+                    if pdx * pdx + pdy * pdy < 96 * 96 { damage = damage + 40; }
+                }
+                PJ_LIVE[i] = false;
+            } else {
+                PJ_X[i] = nx; PJ_Y[i] = ny;
+                if PJ_LIFE[i] > 0u16 { PJ_LIFE[i] = PJ_LIFE[i] - 1u16; }
+                else { PJ_LIVE[i] = false; }
+            }
+        }
+        i = i + 1;
+    }
+    return damage;
+}
+
+pub fn spawn_player_projectile(kind: u8, px: i32, py: i32, angle: u32) {
+    let c: i32 = fixed.cos_q8(angle);
+    let s: i32 = fixed.sin_q8(angle);
+    let speed: i32 = 12;
+    spawn_projectile(kind, px, py, (c * (speed << 16)) >> 8, (s * (speed << 16)) >> 8, 0u8);
+}
+
 // Damage the nearest monster in front of the player. Returns 1 if something was hit.
 pub fn fire(px: i32, py: i32, angle: u32, damage: i32) -> bool {
     let c: i32 = fixed.cos_q8(angle);
@@ -179,7 +310,7 @@ pub fn fire(px: i32, py: i32, angle: u32, damage: i32) -> bool {
 
 // Update monsters. Returns damage dealt to the player this tick.
 pub fn update(px: i32, py: i32) -> i32 {
-    let damage: i32 = 0;
+    let damage: i32 = update_projectiles(px, py);
     let i: u32 = 0;
     while i < map.thing_count() {
         if LIVE[i] && is_monster(AKIND[i]) {
@@ -193,9 +324,11 @@ pub fn update(px: i32, py: i32) -> i32 {
                     if ACD[i] >= 40u16 {
                         ACD[i] = 0;
                         if AKIND[i] == 3004u16 { damage = damage + 3; }
-                        else if AKIND[i] == 9u16 { damage = damage + 5; }
-                        else if AKIND[i] == 3001u16 { damage = damage + 6; }
-                        else { damage = damage + 8; }
+                        else if AKIND[i] == 9u16 || AKIND[i] == 3001u16
+                            || AKIND[i] == 3005u16 || AKIND[i] == 3006u16 {
+                            spawn_projectile(0u8, AX[i], AY[i],
+                                ((px - AX[i]) >> 4), ((py - AY[i]) >> 4), 1u8);
+                        } else { damage = damage + 8; }
                     }
                 } else {
                     let step: i32 = 2 << 16;
@@ -236,6 +369,14 @@ pub fn pickup(px: i32, py: i32) -> u32 {
                 if k == 2019u16 { return 14; }
                 if k == 2015u16 { return 15; }
                 if k == 2013u16 { return 16; }
+                if k == 2007u16 { return 20; }
+                if k == 2046u16 { return 21; }
+                if k == 2008u16 { return 22; }
+                if k == 2047u16 { return 23; }
+                if k == 2010u16 { return 24; }
+                if k == 2048u16 { return 25; }
+                if k == 2049u16 { return 26; }
+                if k == 17u16 { return 27; }
                 if k == 5u16 || k == 40u16 { return 10; }
                 if k == 6u16 || k == 39u16 { return 11; }
                 if k == 13u16 || k == 38u16 { return 12; }

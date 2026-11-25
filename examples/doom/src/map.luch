@@ -186,6 +186,7 @@ pub fn sector_tag(i: u32) -> u16 { if i >= VIEW.sectors { return 0; } return SEC
 pub fn set_floor(i: u32, value: i32) { if i < VIEW.sectors { SECTORS[i].floor = value; } }
 pub fn set_ceiling(i: u32, value: i32) { if i < VIEW.sectors { SECTORS[i].ceiling = value; } }
 pub fn set_light(i: u32, value: u8) { if i < VIEW.sectors { SECTORS[i].light = value; } }
+pub fn set_special(i: u32, value: u8) { if i < VIEW.sectors { SECTORS[i].special = value; } }
 
 pub fn line_used(i: u32) -> bool {
     if i >= VIEW.lines { return false; }

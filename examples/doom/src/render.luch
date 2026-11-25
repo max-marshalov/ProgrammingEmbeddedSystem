@@ -467,6 +467,7 @@ pub fn configure(style: u32, contrast: i32, brightness: i32, focal: i32) {
     if focal > 0 { FOCAL = focal; }
 }
 
+pub fn set_view_z(z: i32) { VIEWZ = z; }
 pub fn set_walls_only(v: bool) { WALLS_ONLY = v; }
 pub fn set_fullbright(v: bool) { FULLBRIGHT = v; }
 pub fn sprite_pixels() -> u32 { return SPRITE_PIXELS; }

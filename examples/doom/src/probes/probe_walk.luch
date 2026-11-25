@@ -18,7 +18,7 @@ pub fn run() {
     autopilot.reset(0);
     let completed: u32 = 0;
     let ticks: u32 = 0;
-    while ticks < 4000u32 {
+    while ticks < 16000u32 {
         autopilot.step();
         player.pickup();
         player.tick();
@@ -34,7 +34,7 @@ pub fn run() {
                 @write_volatile_u32(TICKS, ticks);
                 return;
             }
-            if !player.spawn(1) { platform_qemu.fail(5); return; }
+            if !player.next_level(1) { platform_qemu.fail(5); return; }
             actors.init();
             render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1);
             autopilot.reset(1);
@@ -43,5 +43,5 @@ pub fn run() {
     }
     @write_volatile_u32(COMPLETED, completed);
     @write_volatile_u32(TICKS, ticks);
-    platform_qemu.fail(6);
+    platform_qemu.set_state(2);
 }

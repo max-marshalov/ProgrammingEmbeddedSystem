@@ -10,9 +10,9 @@ Branch: `feature/doom-port`.
 - M2 runtime: asset container, map view, fixed point, QEMU/host frame equality; independent M2 review PASS.
 - M3 renderer: BSP walls, flats, sky, sprites with per-pixel z-buffer; near-clip fixed with `ratio16`/`interp16`; four-camera wall oracle diff 0/0/29/0 bits (E1M2 spawn 0.354%, within 1%); independent M3 re-review PASS. Default 1-bit style is H: 5-level flat tones, contrast 20/16, distance-banded wall shading and a darker back side; legacy style remains behind style bit 16.
 - M4: movement, collision, doors, QEMU tape tests. `wall_between` overflow fixed by converting 16.16 deltas to map units before the cross products; `test_m4.sh` now passes movement/combat/door, `test_keys.sh` passes red key + red door.
-- M6 verified: stateful radius-16 route for E1M1/E1M2 (202/437 waypoints), doors/lifts/key/exit actions; QEMU `test_walk` and `test_walkthrough` pass 2 levels in 3788 ticks, end `(-308,2338)`.
-- M5 partial: keys/red door, chainsaw, barrels, armor absorption, monster LOS/hitscan nearest; health/ammo HUD is now 5×7, but armor/messages and several specials/step/lift gaps remain; M5 review is FAIL but the M4 combat probe is green after the LOS fix.
-- M7: host render 0.360 ms/frame; flash image 62,800 B; assets 436,014 B; data+bss 30,928 B.
+- M6 verified: stateful radius-16 route for E1M1/E1M2 (202/437 waypoints), doors/lifts/key/exit actions; QEMU `test_walk` and `test_walkthrough` pass 2 levels in 3338 ticks, end `(-311,2337)`.
+- M5/P1 core: `specials.luch` dispatcher for doors 1/28/31/103/46, lifts 62/88, floor 36, donut 9, scroll 48, sector damage/light/secrets; player z/step/ceiling and floor carry; ammo pools, weapons 1–7, chainsaw, HUD health/armor/ammo/keys/secrets; E1M1→E1M2 carry; projectile update for imp/rocket/plasma with wall/monster collision (simplified, no projectile sprites). `test_m4`, `test_keys`, `test_render`, `test_reference`, `test_runtime`, `test_determinism`, `test_map`, `test_size`, `test_video`, `test_walk`, `test_walkthrough` green.
+- M7: host render 0.441 ms/frame; flash image 78,480 B; assets 436,014 B; data+bss 35,024 B. Video buffer moved to `0x2001B000`, 16 frames.
 - Current layout: one `src/main.luch`; `entry_qemu`/`entry_flash` and
   `platform_qemu`/`platform_flash` selected by `--profile`; probes live in
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
@@ -22,7 +22,7 @@ Branch: `feature/doom-port`.
 
 ## Open blockers
 
-1. M5 acceptance not met: line/sector specials 9/36/46/48/62/88/103; floor height/step limit; full HUD; flash-entry E1M1→E1M2 transition. `test_m4`/`test_keys` now pass.
+1. M5 acceptance is not fully closed: dedicated P1 probes/tests for specials, lifts, HUD, projectiles and transition are still missing; projectile visuals and exact Doom weapon timings/pellets are simplified. `test_m4`/`test_keys`/`test_walk`/`test_walkthrough` pass.
 2. No board verification; display/keypad/timing remain QEMU-only assumptions.
 
 ## Tests

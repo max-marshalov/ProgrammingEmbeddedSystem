@@ -6,10 +6,12 @@ import platform_flash as platform;
 import player;
 import render;
 
+static MAP_INDEX: u32 = 0;
+
 pub fn run() {
     if !platform.init() { platform.fail(2); return; }
     if !asset.init() { platform.fail(3); return; }
-    if !player.spawn(0) { platform.fail(4); return; }
+    if !player.spawn(MAP_INDEX) { platform.fail(4); return; }
     actors.init();
     if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0) {
         platform.fail(5); return;
@@ -32,11 +34,22 @@ pub fn run() {
         player.pickup();
         player.tick();
         if player.dead() {
-            player.spawn(0);
+            player.spawn(MAP_INDEX);
             actors.init();
-            render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0);
+            render.init(player.x() >> 16, player.y() >> 16, player.angle(), MAP_INDEX);
+        }
+        if player.exit_requested() {
+            player.clear_exit();
+            if MAP_INDEX == 0u32 {
+                if player.next_level(1) {
+                    MAP_INDEX = 1;
+                    actors.init();
+                    render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1);
+                }
+            }
         }
         render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
+        render.set_view_z(player.z() + 41);
         if render.frame() { hud.draw(); platform.flush(); }
     }
 }

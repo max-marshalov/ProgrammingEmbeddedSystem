@@ -1,7 +1,8 @@
-// Player movement, collision and door use. World coordinates are 16.16.
+// Player movement, collision, use and combat. World coordinates are 16.16.
 import fixed;
 import map;
 import actors;
+import specials;
 
 const RADIUS: i32 = 16;
 static RADIUS_NOW: i32 = 16;
@@ -14,21 +15,23 @@ pub struct Player {
     angle: u32;
     health: i32;
     armor: i32;
-    ammo: i32;
     weapon: u8;
     keys: u8;
     ready: bool;
 }
 
 static ARMOR_CLASS: u8 = 0;
-static P: Player = Player { x: 0, y: 0, angle: 0, health: 100, armor: 0, ammo: 50, weapon: 1, keys: 0, ready: false };
+static P: Player = Player { x: 0, y: 0, angle: 0, health: 100, armor: 0, weapon: 1, keys: 0, ready: false };
+static BULLETS: i32 = 50;
+static SHELLS: i32 = 0;
+static ROCKETS: i32 = 0;
+static CELLS: i32 = 0;
 static PX: i32 = 0;
 static PY: i32 = 0;
-static DOOR_TARGET: i32[200] = [0; 200];
-static DOOR_ACTIVE: bool[200] = [false; 200];
-static FLOOR_TARGET: i32[200] = [0; 200];
-static FLOOR_ACTIVE: bool[200] = [false; 200];
-static EXIT_REQ: bool = false;
+static PZ: i32 = 0;
+static SECRETS: u32 = 0u32;
+static MOVE_DX: i32 = 0;
+static MOVE_DY: i32 = 0;
 
 fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
 fn min32(a: i32, b: i32) -> i32 { if a < b { return a; } return b; }
@@ -46,17 +49,16 @@ pub fn spawn(map_index: u32) -> bool {
             P.health = 100;
             P.armor = 0;
             ARMOR_CLASS = 0;
-            P.ammo = 50;
+            BULLETS = 50;
+            SHELLS = 0;
+            ROCKETS = 0;
+            CELLS = 0;
             P.weapon = 1;
             P.keys = 0;
-            EXIT_REQ = false;
+            SECRETS = 0u32;
             P.ready = true;
-            let s: u32 = 0;
-            while s < map.sector_count() {
-                DOOR_ACTIVE[s] = false; DOOR_TARGET[s] = 0;
-                FLOOR_ACTIVE[s] = false; FLOOR_TARGET[s] = 0;
-                s = s + 1;
-            }
+            specials.init();
+            PZ = map.floor_height(sector_at(PX, PY));
             return true;
         }
         i = i + 1;
@@ -64,22 +66,61 @@ pub fn spawn(map_index: u32) -> bool {
     return false;
 }
 
+// Carry the player's persistent state across a level transition. The new
+// level owns its spawn position and angle; keys and secrets reset.
+pub fn next_level(map_index: u32) -> bool {
+    let h: i32 = P.health;
+    let ar: i32 = P.armor;
+    let ac: u8 = ARMOR_CLASS;
+    let w: u8 = P.weapon;
+    let b: i32 = BULLETS;
+    let sh: i32 = SHELLS;
+    let ro: i32 = ROCKETS;
+    let ce: i32 = CELLS;
+    if !spawn(map_index) { return false; }
+    P.health = h;
+    P.armor = ar;
+    ARMOR_CLASS = ac;
+    P.weapon = w;
+    BULLETS = b;
+    SHELLS = sh;
+    ROCKETS = ro;
+    CELLS = ce;
+    P.keys = 0u8;
+    SECRETS = 0u32;
+    return true;
+}
+
 pub fn set_radius(r: i32) { RADIUS_NOW = r; }
 pub fn x() -> i32 { return PX; }
 pub fn y() -> i32 { return PY; }
+pub fn z() -> i32 { return PZ; }
 pub fn angle() -> u32 { return P.angle; }
 pub fn health() -> i32 { return P.health; }
 pub fn dead() -> bool { return P.ready && P.health <= 0; }
 pub fn armor() -> i32 { return P.armor; }
-pub fn ammo() -> i32 { return P.ammo; }
+fn weapon_ammo(w: u8) -> i32 {
+    if w == 2u8 { return SHELLS; }
+    if w == 4u8 { return ROCKETS; }
+    if w == 5u8 { return CELLS; }
+    if w == 7u8 { return 0; }
+    return BULLETS;
+}
+pub fn ammo() -> i32 { return weapon_ammo(P.weapon); }
 pub fn weapon() -> u8 { return P.weapon; }
 pub fn keys() -> u8 { return P.keys; }
 pub fn has_key(bit: u8) -> bool { return (P.keys & bit) != 0; }
-pub fn exit_requested() -> bool { return EXIT_REQ; }
-pub fn clear_exit() { EXIT_REQ = false; }
+pub fn exit_requested() -> bool { return specials.exit_requested(); }
+pub fn clear_exit() { specials.clear_exit(); }
+pub fn secrets() -> u32 { return SECRETS; }
 pub fn ready() -> bool { return P.ready; }
 pub fn set_angle(a: u32) { P.angle = a & 4095u32; }
-pub fn set_position(x: i32, y: i32) { PX = x; PY = y; }
+pub fn set_position(x: i32, y: i32) {
+    PX = x;
+    PY = y;
+    PZ = map.floor_height(sector_at(PX, PY));
+}
+
 pub fn damage(v: i32) {
     let left: i32 = v;
     if P.armor > 0 && ARMOR_CLASS != 0u8 {
@@ -96,7 +137,9 @@ pub fn add_health(v: i32) { P.health = P.health + v; if P.health > 200 { P.healt
 pub fn add_armor(v: i32) { P.armor = P.armor + v; if P.armor > 200 { P.armor = 200; } }
 pub fn armor_class() -> u8 { return ARMOR_CLASS; }
 
-fn sector_at(x: i32, y: i32) -> u32 {
+fn sector_at(x16: i32, y16: i32) -> u32 {
+    let x: i32 = x16 >> 16;
+    let y: i32 = y16 >> 16;
     let node: u32 = map.node_count() - 1;
     let guard: u32 = 0;
     while guard < 512 {
@@ -137,6 +180,15 @@ fn point_seg_dist2(px: i32, py: i32, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 
     return (px - qx) * (px - qx) + (py - qy) * (py - qy);
 }
 
+fn point_left_of_line(l: map.Line, px: i32, py: i32) -> bool {
+    let x1: i32 = map.vertex_x(l.v1 as u32);
+    let y1: i32 = map.vertex_y(l.v1 as u32);
+    let x2: i32 = map.vertex_x(l.v2 as u32);
+    let y2: i32 = map.vertex_y(l.v2 as u32);
+    let cross: i32 = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1);
+    return cross > 0;
+}
+
 fn line_solid(li: u32) -> bool {
     let l: map.Line = map.line(li);
     if l.left == 0xFFFFu16 { return true; }
@@ -166,11 +218,12 @@ fn blocked(nx: i32, ny: i32) -> bool {
             if x2 > maxx { maxx = x2; }
             if y2 < miny { miny = y2; }
             if y2 > maxy { maxy = y2; }
-            if px + RADIUS < minx || px - RADIUS > maxx || py + RADIUS < miny || py - RADIUS > maxy { i = i + 1; continue; }
+            if px + RADIUS_NOW < minx || px - RADIUS_NOW > maxx
+                || py + RADIUS_NOW < miny || py - RADIUS_NOW > maxy {
+                i = i + 1;
+                continue;
+            }
             if point_seg_dist2(px, py, x1, y1, x2, y2) < RADIUS_NOW * RADIUS_NOW {
-                @write_volatile_u32(0x10008430, i);
-                @write_volatile_u32(0x10008434, px as u32);
-                @write_volatile_u32(0x10008438, py as u32);
                 return true;
             }
         }
@@ -179,8 +232,14 @@ fn blocked(nx: i32, ny: i32) -> bool {
     return false;
 }
 
-static MOVE_DX: i32 = 0;
-static MOVE_DY: i32 = 0;
+fn can_stand(sec: u32, old_floor: i32) -> bool {
+    if sec >= map.sector_count() { return true; }
+    let f: i32 = map.floor_height(sec);
+    let c: i32 = map.ceiling_height(sec);
+    if f - old_floor > STEP { return false; }
+    if c - f < 56 { return false; }
+    return true;
+}
 
 pub fn move(forward: i32, strafe: i32) -> bool {
     if !P.ready { return false; }
@@ -189,77 +248,61 @@ pub fn move(forward: i32, strafe: i32) -> bool {
     // Renderer forward is (cos, sin); screen right is (-sin, cos).
     MOVE_DX = ((c * forward) - (s * strafe)) >> 8;
     MOVE_DY = ((s * forward) + (c * strafe)) >> 8;
+    let oldx: i32 = PX;
+    let oldy: i32 = PY;
     let moved: bool = false;
+    let base: i32 = map.floor_height(sector_at(PX, PY));
     PX = PX + MOVE_DX;
-    let bx: bool = blocked(PX, PY);
+    let bx0: bool = blocked(PX, PY);
+    let bx: bool = bx0 || !can_stand(sector_at(PX, PY), base);
     if bx { PX = PX - MOVE_DX; } else if MOVE_DX != 0 { moved = true; }
+    let base_y: i32 = map.floor_height(sector_at(PX, PY));
     PY = PY + MOVE_DY;
-    let by: bool = blocked(PX, PY);
+    let by0: bool = blocked(PX, PY);
+    let sy: u32 = sector_at(PX, PY);
+    let by: bool = by0 || !can_stand(sy, base_y);
     if by { PY = PY - MOVE_DY; } else if MOVE_DY != 0 { moved = true; }
-    if bx { @write_volatile_u32(0x10008450, 1); }
-    if by { @write_volatile_u32(0x10008454, 1); }
+    if moved {
+        PZ = map.floor_height(sector_at(PX, PY));
+        specials.cross(oldx >> 16, oldy >> 16, PX >> 16, PY >> 16);
+    }
     return moved;
 }
 
-fn door_sector_for(l: map.Line) -> u32 {
-    let tag: u16 = l.tag as u16;
-    let i: u32 = 0;
-    while i < map.sector_count() {
-        if map.sector_tag(i) == tag { return i; }
-        i = i + 1;
-    }
-    return 0xFFFFFFFFu32;
-}
-
-fn seg_cross(ax: i32, ay: i32, bx: i32, by: i32,
-             cx: i32, cy: i32, dx: i32, dy: i32) -> bool {
-    let d1: i32 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    let d2: i32 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
-    let d3: i32 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
-    let d4: i32 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
-    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))
-        && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
-}
-
-fn trace_clear(px: i32, py: i32, qx: i32, qy: i32) -> bool {
-    let i: u32 = 0;
-    while i < map.line_count() {
-        let l: map.Line = map.line(i);
-        if l.special != 11u8 && line_solid(i) {
-            let x1: i32 = map.vertex_x(l.v1 as u32);
-            let y1: i32 = map.vertex_y(l.v1 as u32);
-            let x2: i32 = map.vertex_x(l.v2 as u32);
-            let y2: i32 = map.vertex_y(l.v2 as u32);
-            if seg_cross(px, py, qx, qy, x1, y1, x2, y2) { return false; }
-        }
-        i = i + 1;
-    }
-    return true;
-}
-
-fn point_left_of_line(l: map.Line, px: i32, py: i32) -> bool {
-    let x1: i32 = map.vertex_x(l.v1 as u32);
-    let y1: i32 = map.vertex_y(l.v1 as u32);
-    let x2: i32 = map.vertex_x(l.v2 as u32);
-    let y2: i32 = map.vertex_y(l.v2 as u32);
-    let cross: i32 = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1);
-    return cross > 0;
-}
-
 pub fn fire() -> bool {
-    if !P.ready || P.ammo <= 0 { return false; }
-    P.ammo = P.ammo - 1;
+    if !P.ready { return false; }
+    if P.weapon == 7u8 { return actors.fire(PX, PY, P.angle, 20); }
+    if weapon_ammo(P.weapon) <= 0 { return false; }
+    if P.weapon == 4u8 {
+        ROCKETS = ROCKETS - 1;
+        actors.spawn_player_projectile(1u8, PX, PY, P.angle);
+        return true;
+    }
+    if P.weapon == 5u8 {
+        CELLS = CELLS - 1;
+        actors.spawn_player_projectile(2u8, PX, PY, P.angle);
+        return true;
+    }
+    if P.weapon == 2u8 { SHELLS = SHELLS - 1; }
+    else if P.weapon == 4u8 { ROCKETS = ROCKETS - 1; }
+    else if P.weapon == 5u8 { CELLS = CELLS - 1; }
+    else { BULLETS = BULLETS - 1; }
     let damage: i32 = 10;
-    if P.weapon == 3u8 { damage = 15; }
-    else if P.weapon == 4u8 { damage = 40; }
-    else if P.weapon == 5u8 { damage = 20; }
+    if P.weapon == 2u8 { damage = 35; }
+    else if P.weapon == 3u8 { damage = 15; }
+    else if P.weapon == 3u8 { damage = 15; }
     return actors.fire(PX, PY, P.angle, damage);
 }
 
 pub fn tick() {
+    let sec: u32 = sector_at(PX, PY);
+    specials.update(sec);
+    PZ = map.floor_height(sec);
+    let sd: i32 = specials.sector_damage(sec);
+    if sd > 0 { damage(sd); }
+    if specials.enter_secret(sec) { SECRETS = SECRETS + 1u32; }
     let d: i32 = actors.update(PX, PY);
     if d > 0 { damage(d); }
-    update_doors();
 }
 
 pub fn pickup() -> u32 {
@@ -271,132 +314,48 @@ pub fn pickup() -> u32 {
     else if code == 14u32 { P.armor = 200; ARMOR_CLASS = 2; }
     else if code == 15u32 { add_armor(1); }
     else if code == 16u32 { add_health(100); }
-    else if code == 5u32 { P.ammo = P.ammo + 20; }
-    else if code == 6u32 { P.weapon = 2; P.ammo = P.ammo + 20; }
-    else if code == 7u32 { P.weapon = 3; P.ammo = P.ammo + 20; }
-    else if code == 8u32 { P.weapon = 4; P.ammo = P.ammo + 10; }
-    else if code == 9u32 { P.weapon = 5; P.ammo = P.ammo + 20; }
+    else if code == 20u32 { BULLETS = BULLETS + 10; if BULLETS > 200 { BULLETS = 200; } }
+    else if code == 21u32 { BULLETS = BULLETS + 50; if BULLETS > 200 { BULLETS = 200; } }
+    else if code == 22u32 { SHELLS = SHELLS + 4; if SHELLS > 50 { SHELLS = 50; } }
+    else if code == 23u32 { SHELLS = SHELLS + 20; if SHELLS > 50 { SHELLS = 50; } }
+    else if code == 24u32 { ROCKETS = ROCKETS + 1; if ROCKETS > 50 { ROCKETS = 50; } }
+    else if code == 25u32 { ROCKETS = ROCKETS + 5; if ROCKETS > 50 { ROCKETS = 50; } }
+    else if code == 26u32 { CELLS = CELLS + 20; if CELLS > 300 { CELLS = 300; } }
+    else if code == 27u32 { CELLS = CELLS + 100; if CELLS > 300 { CELLS = 300; } }
+    else if code == 6u32 { P.weapon = 2; SHELLS = SHELLS + 8; if SHELLS > 50 { SHELLS = 50; } }
+    else if code == 7u32 { P.weapon = 3; BULLETS = BULLETS + 20; if BULLETS > 200 { BULLETS = 200; } }
+    else if code == 8u32 { P.weapon = 4; ROCKETS = ROCKETS + 2; if ROCKETS > 50 { ROCKETS = 50; } }
+    else if code == 9u32 { P.weapon = 5; CELLS = CELLS + 40; if CELLS > 300 { CELLS = 300; } }
     else if code == 10u32 { P.keys = P.keys | 1u8; }
     else if code == 11u32 { P.keys = P.keys | 2u8; }
     else if code == 12u32 { P.keys = P.keys | 4u8; }
-    else if code == 13u32 { P.weapon = 1; }
+    else if code == 13u32 { P.weapon = 7; }
     return code;
 }
 
-fn other_sector(l: map.Line, px: i32, py: i32) -> u32 {
-    if l.tag != 0u8 { return door_sector_for(l); }
-    let back: u16 = l.left;
-    if point_left_of_line(l, px, py) { back = l.right; }
-    if back == 0xFFFFu16 { return 0xFFFFFFFFu32; }
-    return map.side(back as u32).sector as u32;
-}
-
-fn open_door_sector(sec: u32) {
-    if sec == 0xFFFFFFFFu32 || sec >= map.sector_count() { return; }
-    let f: i32 = map.floor_height(sec);
-    if map.ceiling_height(sec) <= f + 4 {
-        DOOR_TARGET[sec] = f + 72;
-    } else {
-        DOOR_TARGET[sec] = f;
-    }
-    DOOR_ACTIVE[sec] = true;
-}
-
-fn open_door_tag(tag: u8) {
-    let i: u32 = 0;
-    while i < map.sector_count() {
-        if map.sector_tag(i) == tag as u16 {
-            let f: i32 = map.floor_height(i);
-            DOOR_TARGET[i] = f + 72;
-            DOOR_ACTIVE[i] = true;
-        }
-        i = i + 1;
-    }
-}
-
-fn lowest_neighbor_floor(sec: u32) -> i32 {
-    let low: i32 = map.floor_height(sec);
-    let i: u32 = 0;
-    while i < map.line_count() {
-        let l: map.Line = map.line(i);
-        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
-            let a: u32 = map.side(l.right as u32).sector as u32;
-            let b: u32 = map.side(l.left as u32).sector as u32;
-            if a == sec && map.floor_height(b) < low { low = map.floor_height(b); }
-            if b == sec && map.floor_height(a) < low { low = map.floor_height(a); }
-        }
-        i = i + 1;
-    }
-    return low;
-}
-
-fn lower_floor_sector(sec: u32) {
-    if sec == 0xFFFFFFFFu32 || sec >= map.sector_count() { return; }
-    let low: i32 = lowest_neighbor_floor(sec);
-    if low < map.floor_height(sec) {
-        FLOOR_TARGET[sec] = low;
-        FLOOR_ACTIVE[sec] = true;
-    }
-}
-
-fn lower_floor_tag(tag: u8) {
-    let i: u32 = 0;
-    while i < map.sector_count() {
-        if map.sector_tag(i) == tag as u16 { lower_floor_sector(i); }
-        i = i + 1;
-    }
-}
-
-fn trigger_line(li: u32, px: i32, py: i32) -> bool {
-    if li >= map.line_count() { return false; }
+pub fn use_line(li: u32) -> bool {
+    if !P.ready || li >= map.line_count() { return false; }
     let l: map.Line = map.line(li);
+    let px: i32 = PX >> 16;
+    let py: i32 = PY >> 16;
     let x1: i32 = map.vertex_x(l.v1 as u32);
     let y1: i32 = map.vertex_y(l.v1 as u32);
     let x2: i32 = map.vertex_x(l.v2 as u32);
     let y2: i32 = map.vertex_y(l.v2 as u32);
     if point_seg_dist2(px, py, x1, y1, x2, y2) > USE_RANGE * USE_RANGE { return false; }
-    let mx: i32 = (x1 + x2) / 2;
-    let my: i32 = (y1 + y2) / 2;
-    if !trace_clear(px, py, mx, my) { return false; }
-    if l.special == 11u8 {
-        EXIT_REQ = true;
-        return true;
-    }
-    if l.special == 26u8 && !has_key(1u8) { return false; }
-    if l.special == 27u8 && !has_key(2u8) { return false; }
-    if l.special == 28u8 && !has_key(4u8) { return false; }
-    let sec: u32 = other_sector(l, px, py);
-    if sec == 0xFFFFFFFFu32 { return false; }
-    if l.special == 1u8 || l.special == 26u8 || l.special == 27u8 || l.special == 28u8 {
-        open_door_sector(sec);
-        return true;
-    }
-    if l.special == 31u8 || l.special == 103u8 {
-        if l.tag != 0u8 { open_door_tag(l.tag); }
-        else { open_door_sector(sec); }
-        return true;
-    }
-    if l.special == 46u8 {
-        if l.tag != 0u8 { open_door_tag(l.tag); }
-        else { open_door_sector(sec); }
-        return true;
-    }
-    if l.special == 62u8 || l.special == 88u8 || l.special == 36u8 {
-        if l.tag != 0u8 { lower_floor_tag(l.tag); }
-        else { lower_floor_sector(sec); }
-        return true;
-    }
-    return false;
-}
-
-pub fn use_line(li: u32) -> bool {
-    if !P.ready { return false; }
-    return trigger_line(li, PX >> 16, PY >> 16);
+    let side: u32 = 0u32;
+    if point_left_of_line(l, px, py) { side = 1u32; }
+    return specials.use(li, side, P.keys, px, py);
 }
 
 pub fn fire_line(li: u32) -> bool {
     if !P.ready { return false; }
-    return trigger_line(li, PX >> 16, PY >> 16);
+    return specials.fire(li, PX >> 16, PY >> 16);
+}
+
+pub fn can_stand_at(x16: i32, y16: i32) -> bool {
+    let sec: u32 = sector_at(x16, y16);
+    return can_stand(sec, map.floor_height(sec));
 }
 
 pub fn use() -> bool {
@@ -412,11 +371,10 @@ pub fn use() -> bool {
             let ey1: i32 = map.vertex_y(el.v1 as u32);
             let ex2: i32 = map.vertex_x(el.v2 as u32);
             let ey2: i32 = map.vertex_y(el.v2 as u32);
-            if point_seg_dist2(px, py, ex1, ey1, ex2, ey2) <= USE_RANGE * USE_RANGE
-                && !point_left_of_line(el, px, py)
-                && trace_clear(px, py, (ex1 + ex2) / 2, (ey1 + ey2) / 2) {
-                EXIT_REQ = true;
-                return true;
+            if point_seg_dist2(px, py, ex1, ey1, ex2, ey2) <= USE_RANGE * USE_RANGE {
+                let side: u32 = 0u32;
+                if point_left_of_line(el, px, py) { side = 1u32; }
+                if side == 0u32 { specials.request_exit(); return true; }
             }
         }
         e = e + 1;
@@ -429,33 +387,9 @@ pub fn use() -> bool {
         let x2: i32 = map.vertex_x(l.v2 as u32);
         let y2: i32 = map.vertex_y(l.v2 as u32);
         if point_seg_dist2(px, py, x1, y1, x2, y2) <= USE_RANGE * USE_RANGE {
-            if l.special == 11u8 {
-                EXIT_REQ = true;
-                return true;
-            }
-            let locked: bool = false;
-            if l.special == 26u8 { if !has_key(1u8) { locked = true; } }
-            if l.special == 27u8 { if !has_key(2u8) { locked = true; } }
-            if l.special == 28u8 { if !has_key(4u8) { locked = true; } }
-            if locked { return false; }
-            if l.special == 1u8 || l.special == 31u8 || l.special == 26u8 || l.special == 27u8 || l.special == 28u8 {
-                let sec: u32 = 0xFFFFFFFFu32;
-                if l.tag != 0u8 { sec = door_sector_for(l); }
-                else {
-                    let back: u16 = l.left;
-                    if point_left_of_line(l, px, py) { back = l.right; }
-                    if back != 0xFFFFu16 { sec = map.side(back as u32).sector as u32; }
-                }
-                if sec != 0xFFFFFFFFu32 {
-                    if map.ceiling_height(sec) <= map.floor_height(sec) + 4 {
-                        DOOR_TARGET[sec] = map.floor_height(sec) + 72;
-                    } else {
-                        DOOR_TARGET[sec] = map.floor_height(sec);
-                    }
-                    DOOR_ACTIVE[sec] = true;
-                    return true;
-                }
-            }
+            let side: u32 = 0u32;
+            if point_left_of_line(l, px, py) { side = 1u32; }
+            if specials.use(i, side, P.keys, px, py) { return true; }
         }
         i = i + 1;
     }
@@ -463,22 +397,5 @@ pub fn use() -> bool {
 }
 
 pub fn update_doors() {
-    let i: u32 = 0;
-    while i < map.sector_count() {
-        if DOOR_ACTIVE[i] {
-            let c: i32 = map.ceiling_height(i);
-            let t: i32 = DOOR_TARGET[i];
-            if c < t { map.set_ceiling(i, min32(t, c + 2)); }
-            else if c > t { map.set_ceiling(i, max32(t, c - 2)); }
-            if map.ceiling_height(i) == t { DOOR_ACTIVE[i] = false; }
-        }
-        if FLOOR_ACTIVE[i] {
-            let f: i32 = map.floor_height(i);
-            let t: i32 = FLOOR_TARGET[i];
-            if f < t { map.set_floor(i, min32(t, f + 4)); }
-            else if f > t { map.set_floor(i, max32(t, f - 4)); }
-            if map.floor_height(i) == t { FLOOR_ACTIVE[i] = false; }
-        }
-        i = i + 1;
-    }
+    specials.update(sector_at(PX, PY));
 }

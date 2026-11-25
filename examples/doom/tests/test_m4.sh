@@ -39,7 +39,7 @@ python3 "$ROOT/../../compiler/runtime/tests/qemu_probe.py" --qemu "$QEMU" \
 python3 - "$OUT/actors.out" <<'PY'
 import struct, sys
 ammo, weapon = struct.unpack("<2I", open(sys.argv[1], "rb").read())
-assert ammo == 68 and weapon == 2, (ammo, weapon)
+assert ammo == 8 and weapon == 2, (ammo, weapon)
 print("combat/pickup ok")
 PY
 
