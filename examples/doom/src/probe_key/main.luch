@@ -1,0 +1,22 @@
+import actors;
+import asset;
+import map;
+import platform_qemu;
+import player;
+
+fn main() {
+    if !asset.init() { platform_qemu.fail(1); }
+    if !player.spawn(1) { platform_qemu.fail(2); }
+    actors.init();
+    player.set_position(1136 << 16, 352 << 16);
+    let code: u32 = player.pickup();
+    let keys: u8 = player.keys();
+    player.set_position((-680) << 16, 384 << 16);
+    player.set_angle(0);
+    if !player.use() { platform_qemu.fail(3); }
+    player.update_doors();
+    let ceiling: i32 = map.ceiling_height(99);
+    if code == 12u32 && keys == 4u8 && ceiling > 24 { @write_volatile_u32(0x10008460, 1); }
+    else { @write_volatile_u32(0x10008460, 0); }
+    platform_qemu.set_state(2);
+}

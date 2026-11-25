@@ -1,0 +1,30 @@
+// M4 movement/collision/use probe. Tape: map, steps, forward, use.
+import asset;
+import platform_qemu;
+import player;
+
+fn main() {
+    if !asset.init() { platform_qemu.fail(2); return; }
+    let map_index: u32 = platform_qemu.tape_u32(0);
+    let steps: u32 = platform_qemu.tape_u32(1);
+    let forward: i32 = (platform_qemu.tape_u32(2) as i32) << 16;
+    let do_use: u32 = platform_qemu.tape_u32(3);
+    if !player.spawn(map_index) { platform_qemu.fail(1); return; }
+    let used: u32 = 0;
+    let moved: u32 = 0;
+    let i: u32 = 0;
+    while i < steps {
+        if player.move(forward, 0) { moved = moved + 1; }
+        if do_use != 0 { if player.use() { used = used + 1; } }
+        player.update_doors();
+        i = i + 1;
+    }
+    @write_volatile_u32(0x10008440, player.x() as u32);
+    @write_volatile_u32(0x10008444, player.y() as u32);
+    let rdy: u32 = 0;
+    if player.ready() { rdy = 1; }
+    @write_volatile_u32(0x10008448, rdy);
+    @write_volatile_u32(0x1000844C, used);
+    @write_volatile_u32(0x10008450, moved);
+    platform_qemu.set_state(2);
+}

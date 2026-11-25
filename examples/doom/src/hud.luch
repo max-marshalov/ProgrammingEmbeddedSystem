@@ -1,0 +1,41 @@
+// Minimal 128x64 status bar: health, ammo, keys, weapon. 3x5 digits.
+import platform_qemu;
+import player;
+
+const HUD_Y: i32 = 56;
+
+static DIGITS: u8[150] = [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1];
+
+fn draw_digit(x: i32, y: i32, digit: i32) {
+    let i: i32 = 0;
+    while i < 15 {
+        if DIGITS[digit * 15 + i] != 0u8 { platform_qemu.plot(x + (i % 3), y + (i / 3), true); }
+        i = i + 1;
+    }
+}
+
+fn draw_num(x: i32, value: i32, digits: i32) {
+    let v: i32 = value;
+    let d: i32 = digits - 1;
+    while d >= 0 {
+        let p: i32 = 1;
+        let k: i32 = 0;
+        while k < d { p = p * 10; k = k + 1; }
+        let n: i32 = (v / p) % 10;
+        draw_digit(x + d * 4, HUD_Y + 1, n);
+        d = d - 1;
+    }
+}
+
+pub fn draw() {
+    let x: i32 = 0;
+    while x < 128 {
+        let y: i32 = HUD_Y;
+        while y < 64 { platform_qemu.plot(x, y, false); y = y + 1; }
+        x = x + 1;
+    }
+    draw_num(2, player.health(), 3);
+    draw_num(20, player.ammo(), 2);
+    if player.keys() != 0u8 { draw_digit(36, HUD_Y + 1, 7); }
+    if player.weapon() == 2u8 { draw_digit(44, HUD_Y + 1, 9); }
+}
