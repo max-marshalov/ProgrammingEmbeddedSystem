@@ -71,9 +71,9 @@ effect rules.
 
 ## Changelog
 
-- 2026-11-26: создана T-20261126-doom-hud-groups: план разделения
-  health/armor/ammo в HUD, варианты A–D, рекомендация C (3×5 + H/A/B: HP/Armor/Bullets),
-  тесты и приёмка. Код не менялся.
+- 2026-11-26: выполнена T-20261126-doom-hud-groups: HUD разделён на
+  `H`/`A`/`B` (HP/Armor/Bullets), 3×5 цифры, промежутки 5 px; добавлены
+  `probe_hud`/`test_hud.sh`; firmware 84,560 B, data+bss 35,232 B.
 
 - 2026-11-26: создана T-20261126-doom-review-remediation: план
   исправления review `main...feature/doom-port` — R0 review-gate,
