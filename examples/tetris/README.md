@@ -46,14 +46,14 @@ I2C1 и DWT.
 
 ## Сборка в WSL
 
-Из каталога `compiler`, после сборки пакета компилятора и установки LLVM 23.1:
+Из корня репозитория, после сборки пакета компилятора и установки LLVM 23.1:
 
 ```bash
-mkdir -p target/tetris
-./dist/linux/luch/bin/luch examples/tetris/main.luch --profile flash \
-  --llvm-bin /usr/lib/llvm-23/bin -o target/tetris/game-flash.bin
-./dist/linux/luch/bin/luch examples/tetris/main.luch --profile qemu \
-  --llvm-bin /usr/lib/llvm-23/bin -o target/tetris/game-ram.bin
+mkdir -p compiler/target/tetris
+./compiler/dist/linux/luch/bin/luch examples/tetris/main.luch --profile flash \
+  --llvm-bin /usr/lib/llvm-23/bin -o compiler/target/tetris/game-flash.bin
+./compiler/dist/linux/luch/bin/luch examples/tetris/main.luch --profile qemu \
+  --llvm-bin /usr/lib/llvm-23/bin -o compiler/target/tetris/game-ram.bin
 ```
 
 Рядом с каждым BIN появится ELF. `flash` скомпонован для STM32F427. Профиль
@@ -69,10 +69,10 @@ GDB к `:3333`, выполните `monitor reset halt`, `load`, затем ус
 по первым двум словам таблицы векторов `0x20000000` и выполните `monitor resume`.
 При чтении состояния после `monitor halt` снова выполните `monitor resume`:
 иначе процессор останется остановленным. Инструкции по FT2232 и ограничения
-стенда приведены в [sdk11m-probe](../../../experiments/sdk11m-probe/README.md).
+стенда приведены в [sdk11m-probe](../../experiments/sdk11m-probe/README.md).
 
-На Windows используется `dist/windows/luch/luch.exe` и Windows-сборка LLVM 23.1;
-пример команды и настройка окружения находятся в [README компилятора](../../README.md).
+На Windows используется `compiler/dist/windows/luch/luch.exe` и Windows-сборка LLVM 23.1;
+пример команды и настройка окружения находятся в [README компилятора](../../compiler/README.md).
 
 Для записи flash с подключённым FT2232 на исследованном стенде используйте
 OpenOCD 0.12 и сохраните предыдущую прошивку до стирания. После холодного
@@ -94,17 +94,19 @@ openocd -f experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg \
 
 ## Проверка
 
-`TetrisExampleTest` запускает самопроверку модели на хосте с оптимизациями O0/O2,
-собирает ARM-прошивку и выполняет самопроверку модели в QEMU. Проверяются семь
-фигур и их повороты, уникальность набора, перемещение и границы, фиксация,
+`tests/engine-check.sh` запускает самопроверку модели на хосте с оптимизациями
+O0/O2, собирает ARM-прошивку и выполняет самопроверку модели в QEMU. Проверяются
+семь фигур и их повороты, уникальность набора, перемещение и границы, фиксация,
 очистка двух строк и счёт, game over и перезапуск, дребезг отдельных клавиш,
-задержка автоповтора и переполнение счётчика времени. Для ARM/QEMU-проверки задайте
-`LUCH_LLVM_BIN` и `LUCH_QEMU`, затем из `compiler` выполните:
+задержка автоповтора и переполнение счётчика времени. Из корня репозитория:
 
 ```bash
 LUCH_LLVM_BIN=/usr/lib/llvm-23/bin LUCH_QEMU=/usr/bin/qemu-system-arm \
-  PATH="/usr/lib/llvm-23/bin:$PATH" sh ./mvnw -Dtest=TetrisExampleTest test
+  sh examples/tetris/tests/engine-check.sh
 ```
+
+Без переменных окружения скрипт выполняет только host-часть и печатает SKIP для
+ARM/QEMU и flash; без `clang` пропускается и host-часть.
 
 На подключённом SDK проверены инициализация общей I2C-шины, увеличенное поле и
 счёт на OLED; пользователь подтвердил движение влево, вправо, вниз, поворот,
@@ -119,4 +121,4 @@ LUCH_LLVM_BIN=/usr/lib/llvm-23/bin LUCH_QEMU=/usr/bin/qemu-system-arm \
 `aeb63b4376e5bd139d4f72382f6a5a3e29a220a773b501da012c6ae013b4b4e4`.
 Пользователь подтвердил запуск и управление после сброса.
 
-Источники по распиновке и устройству игрового цикла: [исследование](../../../research/2026-11-12-sdk-tetris.md).
+Источники по распиновке и устройству игрового цикла: [исследование](../../research/2026-11-12-sdk-tetris.md).
