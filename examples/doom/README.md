@@ -66,7 +66,7 @@ $LUCH src/main.luch --profile qemu \
 `--feature probe` включает режим пробника; `--feature probe_<имя>` выбирает
 ровно одну программу из `probes/dispatch.luch`. Список имён: `probe_m0`,
 `probe_actors`, `probe_assets`, `probe_blockmap`, `probe_door`, `probe_exit`,
-`probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_video`,
+`probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_video`, `probe_stream`,
 `probe_walk`, `probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
 конкретных пробника дают конфликт псевдонима.
 
@@ -99,6 +99,7 @@ COMPILER=../../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
 | `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
 | `test_video.sh` | запись 8 кадров QEMU → GIF, проверка буфера и размеров |
+| `test_stream.sh` | 8 кадров полного прохода через gdb → MP4 |
 
 `test_walk*` проходят: 2 уровня, 3336 тиков, конец `(-311,2337)`. P1
 реализует двери 1/28/31/103/46, лифты 62/88, пол 36, donut 9, scroll 48,
@@ -174,6 +175,24 @@ python3 tools/capture_video.py --scene e1m2-key --start-tick 600
 сегмента. Стартовый тик должен оставлять в маршруте не меньше `frames * stride`
 тиков; иначе `probe_video` завершится ошибкой. Файлы пишутся в `captures/` и
 не коммитятся.
+
+### Полный проход E1M1 → E1M2
+
+`tools/capture_stream.py` снимает весь маршрут (3336 тиков, ~222 с при 15 Hz)
+без буфера в SRAM. `probe_stream` рендерит кадр каждый тик и пишет счётчик в
+`0x10008410`; QEMU запускается с `-S`, gdb ставит hardware watchpoint на этот
+счётчик, после каждого срабатывания читает 1024 байта из `0x10008000` и
+продолжает выполнение. Один запуск QEMU, 3336 кадров, без переполнения
+памяти.
+
+```bash
+python3 tools/capture_stream.py --frames 3336 --format mp4
+python3 tools/capture_stream.py --frames 3336 --format both  # + GIF, тяжело
+```
+
+`--fps` по умолчанию 15, `--scale 4` даёт 512×256, `--keep-raw` сохраняет
+raw-поток. Нужен `gdb` с поддержкой ARM; путь задаётся `--gdb`. Выход:
+`captures/full-walkthrough.mp4`, каталог в `.gitignore`.
 
 ## Раскладка
 
