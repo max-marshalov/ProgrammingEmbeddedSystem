@@ -3,6 +3,7 @@ package luch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
+import java.nio.file.Files
 import org.junit.jupiter.api.Test
 import luch.frontend.Frontend
 import luch.frontend.ParseResult
@@ -65,6 +66,28 @@ class CfgTest {
             val result = CfgFilter.filter(parse(source), CfgConfig.HOST)
             assertTrue(result.diagnostics.any { it.code == code }, "$source: ${result.diagnostics}")
         }
+    }
+
+    @Test fun `cli selects profile and features for ir`() {
+        val dir = Files.createTempDirectory("cfg-cli")
+        val source = dir.resolve("main.luch")
+        Files.writeString(source, """
+            #[cfg(profile = "qemu")]
+            fn qemu_only() {}
+            #[cfg(feature = "extra")]
+            fn feature_only() {}
+            fn main() {}
+        """.trimIndent())
+        val output = dir.resolve("out.ll")
+        assertEquals(0, Main.run(arrayOf(source.toString(), "--profile", "qemu", "--feature", "extra", "-o", output.toString())))
+        val ir = Files.readString(output)
+        assertTrue(ir.contains("qemu_only"), ir)
+        assertTrue(ir.contains("feature_only"), ir)
+        val hostOutput = dir.resolve("host.ll")
+        assertEquals(0, Main.run(arrayOf(source.toString(), "-o", hostOutput.toString())))
+        val hostIr = Files.readString(hostOutput)
+        assertTrue(!hostIr.contains("qemu_only"), hostIr)
+        assertTrue(!hostIr.contains("feature_only"), hostIr)
     }
 
     @Test fun `inactive imports are not resolved by the compiler`() {
