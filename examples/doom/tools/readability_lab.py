@@ -184,6 +184,8 @@ def main() -> int:
     parser.add_argument("--asset", type=Path, default=cf.DOOM / "assets/doom_assets.bin")
     parser.add_argument("--probe", type=Path, default=cf.REPO / "compiler/runtime/tests/qemu_probe.py")
     args = parser.parse_args()
+    if args.scale < 1:
+        parser.error("--scale must be positive")
 
     for label, path in (("compiler", args.compiler), ("asset", args.asset),
                         ("qemu", args.qemu), ("probe", args.probe)):

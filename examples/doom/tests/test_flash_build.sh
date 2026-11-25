@@ -1,0 +1,18 @@
+#!/bin/sh
+# Compile the flash profile and pin the register values that can silently swap.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+COMPILER=${COMPILER:-$ROOT/../../compiler/dist/linux/luch/bin/luch}
+LLVM_NM=${LLVM_NM:-llvm-nm}
+OUT=${TMPDIR:-/tmp}/doom-flash-build-$$
+trap 'rm -rf "$OUT"' EXIT HUP INT TERM
+mkdir -p "$OUT"
+grep -q "0x04405419" "$ROOT/src/platform_flash.luch"
+grep -q "0x00009402" "$ROOT/src/platform_flash.luch"
+grep -q "I2C1 + 0x14" "$ROOT/src/platform_flash.luch"
+grep -q "I2C1 + 0x18" "$ROOT/src/platform_flash.luch"
+grep -q "0x40u8" "$ROOT/src/platform_flash.luch"
+"$COMPILER" "$ROOT/src/main.luch" --profile flash --llvm-bin /usr/bin -o "$OUT/flash.bin"
+test -s "$OUT/flash.elf"
+"$LLVM_NM" "$OUT/flash.elf" | grep -q " T luch_main$"
+echo "ok: flash build + register pins"

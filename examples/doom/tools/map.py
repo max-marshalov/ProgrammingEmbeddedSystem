@@ -111,6 +111,9 @@ class MapData:
                 raise WadError(f"{self.name}: linedef {i} has a bad right sidedef")
             if line.left >= sdcount and line.left != 0xFFFF:
                 raise WadError(f"{self.name}: linedef {i} has a bad left sidedef")
+        for i, sector in enumerate(self.sectors):
+            if sector.light > 255 or sector.special > 255:
+                raise WadError(f"{self.name}: sector {i} has out-of-range light/special")
         for i, side in enumerate(self.sidedefs):
             if side.sector >= scount:
                 raise WadError(f"{self.name}: sidedef {i} has a bad sector")
@@ -121,6 +124,11 @@ class MapData:
                 raise WadError(f"{self.name}: seg {i} has a bad linedef")
             if seg.side > 1:
                 raise WadError(f"{self.name}: seg {i} has side {seg.side}")
+            line = self.linedefs[seg.linedef]
+            if seg.side == 0 and line.right == 0xFFFF:
+                raise WadError(f"{self.name}: seg {i} uses missing right sidedef")
+            if seg.side == 1 and line.left == 0xFFFF:
+                raise WadError(f"{self.name}: seg {i} uses missing left sidedef")
         if not self.subsectors:
             raise WadError(f"{self.name}: no subsectors")
         first_seg = 0

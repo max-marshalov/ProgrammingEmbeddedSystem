@@ -59,7 +59,7 @@ fn clock_init() -> bool {
 }
 
 fn i2c_clear_flags() {
-    let sr1: u16 = @read_volatile_u16(I2C1 + 0x14);
+    @write_volatile_u16(I2C1 + 0x14, 0u16);
     let sr2: u16 = @read_volatile_u16(I2C1 + 0x18);
 }
 
@@ -104,9 +104,9 @@ fn i2c_send(v: u8) -> bool {
     return i2c_wait_flag(0x0004u16);
 }
 
-fn i2c_read_byte() -> u8 {
-    if !i2c_wait_flag(0x0040u16) { return 0u8; }
-    return @read_volatile_u8(I2C1 + 0x10);
+fn i2c_read_byte() -> u32 {
+    if !i2c_wait_flag(0x0040u16) { return 0xFFFFFFFFu32; }
+    return @read_volatile_u8(I2C1 + 0x10) as u32;
 }
 
 fn i2c_end() {
@@ -229,11 +229,12 @@ pub fn scan() -> u32 {
         if !i2c_send(0x00u8) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
         i2c_end();
         if !i2c_start_read(KEYPAD) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
-        let v: u8 = i2c_read_byte();
+        let v: u32 = i2c_read_byte();
         i2c_end();
+        if v == 0xFFFFFFFFu32 { keypad_rest(); return 0xFFFFFFFFu32; }
         let col: u32 = 0;
         while col < 3 {
-            if (v & ((1u8 << (4u32 + col)) as u8)) == 0u8 {
+            if (v & (1u32 << (4u32 + col))) == 0u32 {
                 mask = mask | (1u32 << (row * 3u32 + col));
             }
             col = col + 1;

@@ -49,8 +49,8 @@ QEMU-тесты используют уже собранный `assets/doom_asse
 
 В flash-профиле клавиатура 3×4: `2` — вперёд, `8` — назад, `4`/`6` —
 поворот, `5` — огонь, `0` — открыть дверь/нажать переключатель. В QEMU
-движение и действия задаются tape: `forward`, `strafe`, `action` (бит 1 —
-use, бит 2 — fire, бит 4 — pickup), `turn` на кадр. Клавиатура 3×4 сидит на
+движение и действия задаются tape: `forward`, `strafe`, `action` (маски 1/2/4 —
+биты 0/1/2: use/fire/pickup), `turn` на кадр. Клавиатура 3×4 сидит на
 PCA9538 (`0x71`), дисплей SSD1306 (`0x3C`) — на I2C1, 400 кГц.
 
 ## Диагностические программы
@@ -83,18 +83,18 @@ $LUCH src/main.luch --profile qemu \
 Из `tests/`; `COMPILER` (или `LUCH`) указывает на `luch`:
 
 ```bash
-COMPILER=../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
+COMPILER=../../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 ```
 
 | Скрипт | Что проверяет |
 |---|---|
 | `test_probe.sh`, `test_assets_qemu.sh` | M0/QEMU, контейнер ассетов |
 | `test_runtime.sh` | совпадение QEMU и host-кадра |
-| `test_render.sh`, `test_reference.py` | рендер и эталонные камеры |
+| `test_render.sh`, `test_reference.sh` | рендер и эталонные камеры |
 | `test_determinism.sh` | повторяемость кадра |
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_doors.sh`, `test_exit.sh` | дверь special 1 и exit-переключатель |
-| `specials.luch` | двери/лифты/полы/эффекты, общий диспетчер P1 |
+| `test_flash_build.sh` | flash-профиль, PLL/I2C register pins |
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
 | `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
 | `test_video.sh` | запись 8 кадров QEMU → GIF, проверка буфера и размеров |
@@ -106,7 +106,10 @@ imp/rocket/plasma летят без спрайтов. Маршрут
 строится `tools/route.py`; при изменении карт или правил движения:
 
 ```bash
-python3 tools/route.py --check --out src/route.luch
+# regenerate
+python3 tools/route.py --out src/route.luch
+# validate an existing route
+python3 tools/route.py --check
 ```
 
 В `compiler/src/test` Doom-специфичных тестов нет: walkthrough проверяется
@@ -133,7 +136,7 @@ python3 tools/capture_frames.py --scene e1m1-spawn --scale 1
 
 `tools/readability_lab.py` прогоняет одну и ту же сцену через варианты
 рендера и складывает 1×/4× PNG, `index.html` и `report.{md,json}` в
-`captures/readability-lab/`. Варианты A–G задают стиль, контраст, яркость и
+`captures/readability-lab/`. Варианты A–H задают стиль, контраст, яркость и
 фокусное расстояние; параметры пробрасываются через tape, без пересборки
 прошивки.
 
@@ -152,7 +155,7 @@ python3 tools/readability_lab.py --variant D-contrast --scene e1m1-room
 `tools/capture_video.py` делает короткий клип из настоящего QEMU: `probe_video`
 записывает 12 кадров по 1024 байта в SRAM `0x2001C000`, один `pmemsave`
 забирает буфер, а `ffmpeg` кодирует GIF/MP4. Один запуск QEMU на клип; при
-15 fps это 1,1 секунды.
+15 fps это 0,8 секунды.
 
 ```bash
 python3 tools/capture_video.py --scene e1m1-spawn --format both
