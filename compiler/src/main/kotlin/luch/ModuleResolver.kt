@@ -17,7 +17,7 @@ internal object ModuleResolver {
             .fold(message) { text, (internal, source) -> text.replace(internal, source) }
     }
 
-    fun resolve(file: String, program: Program): Resolution = Loader(file, program).run()
+    fun resolve(file: String, program: Program, config: CfgConfig): Resolution = Loader(file, program, config).run()
 
     private data class Member(val public: Boolean, val kind: String, val span: SourceSpan)
     private class Module(val id: String, val file: String, val source: Program, val root: Boolean = false) {
@@ -26,7 +26,7 @@ internal object ModuleResolver {
         val directory: Path = Path.of(file).toAbsolutePath().normalize().parent
     }
 
-    private class Loader(file: String, source: Program) {
+    private class Loader(file: String, source: Program, private val config: CfgConfig) {
         private val rootDirectory = Path.of(file).toAbsolutePath().normalize().parent
         private val root = Module(Path.of(file).fileName.toString().removeSuffix(".luch"), file, source, true)
         private val modules = linkedMapOf(root.id to root)
@@ -95,12 +95,18 @@ internal object ModuleResolver {
                         }
                         is ParseResult.Success -> result.program
                     }
-                    target = Module(declaration.module, path.toString(), parsed)
+                    val cfged = CfgFilter.filter(parsed, config)
+                    if (cfged.diagnostics.isNotEmpty()) {
+                        diagnostics.addAll(cfged.diagnostics)
+                        continue
+                    }
+                    val filtered = cfged.program
+                    target = Module(declaration.module, path.toString(), filtered)
                     modules[target.id] = target
                     files[canonical] = target
                     module.imports[declaration.alias] = target
                     active.add(target.id)
-                    stack.addLast(target to parsed.imports.iterator())
+                    stack.addLast(target to filtered.imports.iterator())
                 } else {
                     module.imports[declaration.alias] = target
                     if (target.id in active)

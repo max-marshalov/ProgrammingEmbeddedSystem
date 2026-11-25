@@ -90,6 +90,55 @@ class CfgTest {
         assertTrue(!hostIr.contains("feature_only"), hostIr)
     }
 
+    @Test fun `imported modules filter their own cfg imports`() {
+        val dir = Files.createTempDirectory("cfg-module")
+        fun source(name: String, text: String) = Files.writeString(dir.resolve(name), text.trimIndent())
+        source("platform_qemu.luch", """
+            pub fn ping() { qemu_marker(); }
+            fn qemu_marker() {}
+        """)
+        source("platform_flash.luch", """
+            pub fn ping() { flash_marker(); }
+            fn flash_marker() {}
+        """)
+        source("engine.luch", """
+            #[cfg(profile = "qemu")]
+            import platform_qemu as platform;
+            #[cfg(profile = "flash")]
+            import platform_flash as platform;
+            pub fn run() { platform.ping(); }
+        """)
+        val main = source("main.luch", """
+            import engine;
+            fn main() { engine.run(); }
+        """)
+        val qemu = assertInstanceOf(CompileResult.Success::class.java,
+            Compiler.compile(main.toString(), Files.readAllBytes(main), CfgConfig.forProfile("qemu")))
+        assertTrue(qemu.llvmIr.contains("qemu_marker"), qemu.llvmIr)
+        assertTrue(!qemu.llvmIr.contains("flash_marker"), qemu.llvmIr)
+        val flash = assertInstanceOf(CompileResult.Success::class.java,
+            Compiler.compile(main.toString(), Files.readAllBytes(main), CfgConfig.forProfile("flash")))
+        assertTrue(flash.llvmIr.contains("flash_marker"), flash.llvmIr)
+        assertTrue(!flash.llvmIr.contains("qemu_marker"), flash.llvmIr)
+    }
+
+    @Test fun `invalid cfg in an imported module reports its path`() {
+        val dir = Files.createTempDirectory("cfg-module-error")
+        Files.writeString(dir.resolve("engine.luch"), """
+            #[cfg(color = "red")]
+            import platform_qemu;
+            pub fn run() {}
+        """.trimIndent())
+        val main = Files.writeString(dir.resolve("main.luch"), """
+            import engine;
+            fn main() { engine.run(); }
+        """.trimIndent())
+        val result = assertInstanceOf(CompileResult.Failure::class.java,
+            Compiler.compile(main.toString(), Files.readAllBytes(main), CfgConfig.HOST))
+        val diagnostic = result.diagnostics.single { it.code == "UNKNOWN_CFG_KEY" }
+        assertTrue(diagnostic.span.file.endsWith("engine.luch"), diagnostic.span.file)
+    }
+
     @Test fun `inactive imports are not resolved by the compiler`() {
         val source = """
             #[cfg(profile = "qemu")]

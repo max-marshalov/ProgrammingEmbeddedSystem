@@ -55,7 +55,7 @@ object Compiler {
                     "INVALID_MAIN", main.nameSpan, "'main' must have no parameters and return void"
                 )))
         }
-        val modules = ModuleResolver.resolve(file, filtered)
+        val modules = ModuleResolver.resolve(file, filtered, config)
         if (modules.diagnostics.isNotEmpty()) return CompileResult.Failure(modules.diagnostics)
         return when (val checked = Checker.check(modules.program, modules.irqAliases)) {
             is CheckResult.Failure -> CompileResult.Failure(checked.diagnostics.map {
