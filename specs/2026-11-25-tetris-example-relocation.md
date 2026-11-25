@@ -9,7 +9,7 @@
 8 файлов, 779 строк (README + 7 `.luch`). Это продукт для платы SDK-1.1M, а не
 пример компилятора. Два следа:
 
-- `compiler/src/test/kotlin/luch/firmware/TetrisExampleTest.kt` (94 строки,
+- `compiler/src/test/kotlin/luch/firmware/TetrisExampleTest.kt` (73 строки,
   2 `@Test`) гоняет `game.self_test()`/`input.self_test()`, собирает ARM- и
   flash-прошивку. Это проверка игрового поведения и раскладки продукта в сьюте
   компилятора.
@@ -47,8 +47,9 @@
 
 - База: `main` == `origin/main` == `a3a936b`.
 - На `main` нет корневого `examples/`; ветка создаёт его.
-- В `compiler/examples` остаются примеры компилятора: `control-builtins`,
-  `hardware-tests`, `isr`, `language`, `led`, `results`, `main.luch`, `stdlib.luch`.
+- В `compiler/examples` остаются примеры компилятора: `QEMU_RESULTS.md`,
+  `control-builtins`, `hardware-tests`, `isr`, `language`, `led`, `main.luch`,
+  `results`; вложенные `stdlib.luch` в подкаталогах не тронуты.
 - В репозитории нет CI: и `mvnw verify`, и скрипты запускаются вручную.
 
 ## Inventory
@@ -77,7 +78,7 @@
 - `compiler/README.md:7`: ссылка `examples/tetris/README.md` →
   `../examples/tetris/README.md`.
 - `README.md` (карта): строка
-  `| examples/ | прикладные программы на Luch: [тетрис](examples/tetris/README.md) |`
+  `| `examples/` | прикладные программы на Luch: [тетрис](examples/tetris/README.md) |`
   после строки `compiler/`.
 - `AGENTS.md`: bullet владения `examples/` (продукт на Luch, компиляторные
   тесты и инструменты не зависят от его раскладки).
@@ -108,13 +109,18 @@ P2. Проверка: удалить `TetrisExampleTest.kt`, добавить
 changelog в R-SDK-TETRIS-1 (`updated`) и в этом файле (`implemented`).
 Коммит `test(tetris): move the example check out of the compiler suite`.
 
+P3. Фикс ссылки: `fix(tetris): correct the compiler README link after the move`
+— `../../compiler/README.md` в README примера и синхронизация таблицы Inventory.
+
 P2 зависит от путей P1; порядок обязателен.
 
 ## engine-check.sh
 
 Интерфейс: `COMPILER` (по умолчанию
-`examples/tetris/../../compiler/dist/linux/luch/bin/luch`), `LUCH_LLVM_BIN`
-(по умолчанию `/usr/lib/llvm-23/bin`), `LUCH_QEMU`.
+`$REPO/compiler/dist/linux/luch/bin/luch`, где `REPO` — корень репозитория,
+вычисленный от каталога скрипта), `LUCH_LLVM_BIN` (без значения по умолчанию:
+пустое значение даёт SKIP для QEMU и flash), `LUCH_QEMU`. Отсутствующий или
+неисполняемый `COMPILER` — это `exit 1`, а не SKIP.
 
 1. Хост: если есть `clang`, во временном каталоге скопировать `game.luch`,
    `input.luch` и сгенерировать `host.luch` с `game.self_test()` +
@@ -129,21 +135,26 @@ P2 зависит от путей P1; порядок обязателен.
 
 ## Verification
 
-1. `git show --stat -M` — 8 renames; `git log --follow examples/tetris/main.luch`
+1. `git log -1 --stat -M --grep='move the example to a root examples/ tree'` —
+   8 renames; `git log --follow examples/tetris/main.luch`
    проходит через коммит переноса.
-2. `find compiler -iname '*tetris*'` пусто.
-3. `grep -rn 'compiler/examples/tetris'` — только исторические `tasks/`,
-   `agent-memory/`, `specs/` и этот план (кроме его собственного текста — исключить).
+2. `find compiler -path compiler/target -prune -o -iname '*tetris*' -print` пусто
+   (каталог сборки исключён: там остаются классы удалённого теста).
+3. `git grep -n 'compiler/examples/tetris' -- . ':!specs/2026-11-25-tetris-example-relocation.md'`
+   — только `agent-memory/sessions/2026-11-12-sdk-tetris/summary.md`.
 4. `python3 compiler/tools/qemu_examples.py --controls-only` — exit 0.
-5. `cd compiler && sh ./mvnw clean verify` — 300 тестов, 0 fail, 69 skip
+5. `cd compiler && sh ./mvnw clean verify` без `LUCH_LLVM_BIN`/`LUCH_QEMU` и при
+   наличии `clang` — 300 тестов, 0 fail, 69 skip
    (было 302/70: удалены 2 `@Test`, один из них env-gated).
-6. `sh examples/tetris/tests/engine-check.sh` без env — host ok, ARM/flash SKIP;
+6. После сборки пакета (`sh compiler/tools/build-app.sh`) и при наличии `clang`:
+   `sh examples/tetris/tests/engine-check.sh` без env — host ok, ARM/flash SKIP;
    с `LUCH_LLVM_BIN`/`LUCH_QEMU` — QEMU `state=2`, flash собран.
 7. Сборка по README: из корня
    `./compiler/dist/linux/luch/bin/luch examples/tetris/main.luch --profile flash|qemu ...`
    создаёт `compiler/target/tetris/*.bin` и `.elf`.
-8. Ссылки: `examples/tetris/../../experiments/...`, `../compiler/README.md`,
-   `../../research/...` существуют.
+8. Ссылки: `examples/tetris/../../experiments/sdk11m-probe/README.md`,
+   `examples/tetris/../../compiler/README.md`,
+   `examples/tetris/../../research/2026-11-12-sdk-tetris.md` существуют.
 9. `python3 agents-workflow/skills/spec-workflow/scripts/spec_index.py`.
 
 ## Risks and rollback
@@ -167,3 +178,8 @@ P2 зависит от путей P1; порядок обязателен.
 - 2026-11-25 — implemented — дерево перенесено в `examples/tetris/`;
   `TetrisExampleTest` заменён на `examples/tetris/tests/engine-check.sh`
   (host O0/O2, ARM/QEMU, flash).
+- 2026-11-25 — updated — исправлены фактические ошибки плана по ревью: размер
+  удалённого теста, список `compiler/examples`, интерфейс скрипта, команды
+  verification.
+- 2026-11-25 — updated — план самодостаточен: убраны ссылки на чужую ветку и её
+  файлы, которых на этой ветке нет.
