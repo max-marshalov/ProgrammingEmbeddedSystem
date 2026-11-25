@@ -13,7 +13,7 @@ commit it.
 Run from the repository root:
 
 ```sh
-python3 agents-workflow/skills/project-workflow/scripts/task_index.py
+python3 agents-workflow/maintenance/scripts/task_index.py
 ```
 
 The index is local metadata. The task file is the source of truth for status, spec, ADR,
