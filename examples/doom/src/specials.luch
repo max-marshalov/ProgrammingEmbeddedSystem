@@ -72,7 +72,7 @@ fn point_left_of_line(l: map.Line, px: i32, py: i32) -> bool {
 }
 
 fn other_sector(l: map.Line, px: i32, py: i32) -> u32 {
-    if l.tag != 0u8 { return NONE; }
+    if l.tag != 0u16 { return NONE; }
     let back: u16 = l.left;
     if point_left_of_line(l, px, py) { back = l.right; }
     if back == 0xFFFFu16 { return NONE; }
@@ -233,10 +233,10 @@ fn door_open_sector(sec: u32, stay: bool) -> bool {
     return true;
 }
 
-fn door_open_tag(tag: u8, stay: bool) {
+fn door_open_tag(tag: u16, stay: bool) {
     let i: u32 = 0;
     while i < map.sector_count() {
-        if map.sector_tag(i) == tag as u16 { door_open_sector(i, stay); }
+        if map.sector_tag(i) == tag { door_open_sector(i, stay); }
         i = i + 1;
     }
 }
@@ -265,7 +265,7 @@ pub fn use(li: u32, side: u32, keys: u8, px: i32, py: i32) -> bool {
     if l.special == 1u8 || l.special == 26u8 || l.special == 27u8
         || l.special == 28u8 || l.special == 31u8 || l.special == 103u8 {
         let stay: bool = l.special == 31u8 || l.special == 103u8;
-        if l.tag != 0u8 { door_open_tag(l.tag, stay); }
+        if l.tag != 0u16 { door_open_tag(l.tag, stay); }
         else {
             let sec: u32 = other_sector(l, px, py);
             if sec == NONE { return false; }
@@ -280,7 +280,7 @@ pub fn fire(li: u32, px: i32, py: i32) -> bool {
     if li >= map.line_count() { return false; }
     let l: map.Line = map.line(li);
     if l.special != 46u8 { return false; }
-    if l.tag != 0u8 { door_open_tag(l.tag, true); }
+    if l.tag != 0u16 { door_open_tag(l.tag, true); }
     else {
         let sec: u32 = other_sector(l, px, py);
         if sec == NONE { return false; }
@@ -301,11 +301,11 @@ fn plat_sector(sec: u32) {
     PLAT_WAIT_LEFT[sec] = 0u16;
 }
 
-fn plat_tag(tag: u8) {
-    if tag == 0u8 { return; }
+fn plat_tag(tag: u16) {
+    if tag == 0u16 { return; }
     let i: u32 = 0;
     while i < map.sector_count() {
-        if map.sector_tag(i) == tag as u16 { plat_sector(i); }
+        if map.sector_tag(i) == tag { plat_sector(i); }
         i = i + 1;
     }
 }
@@ -320,22 +320,22 @@ fn floor_turbo_sector(sec: u32) {
     FLOOR_STATE[sec] = FLOOR_MOVING;
 }
 
-fn floor_turbo_tag(tag: u8) {
-    if tag == 0u8 { return; }
+fn floor_turbo_tag(tag: u16) {
+    if tag == 0u16 { return; }
     let i: u32 = 0;
     while i < map.sector_count() {
-        if map.sector_tag(i) == tag as u16 { floor_turbo_sector(i); }
+        if map.sector_tag(i) == tag { floor_turbo_sector(i); }
         i = i + 1;
     }
 }
 
-fn donut_tag(tag: u8) {
-    if tag == 0u8 { return; }
+fn donut_tag(tag: u16) {
+    if tag == 0u16 { return; }
     // Doom donut: s1 tagged; s2 is the sector across s1's first line;
     // s3 is the first neighbor of s2 other than s1. Lower both to s3.
     let i: u32 = 0;
     while i < map.sector_count() {
-        if map.sector_tag(i) == tag as u16 {
+        if map.sector_tag(i) == tag {
             let s1: u32 = i;
             let s2: u32 = NONE;
             let j: u32 = 0;
@@ -387,7 +387,7 @@ pub fn cross(ox: i32, oy: i32, nx: i32, ny: i32) {
         let y2: i32 = map.vertex_y(l.v2 as u32);
         if segment_cross(ox, oy, nx, ny, x1, y1, x2, y2) {
             if l.special == 36u8 && map.line_used(i) { j = j + 1; continue; }
-            if l.tag != 0u8 {
+            if l.tag != 0u16 {
                 if l.special == 88u8 { plat_tag(l.tag); }
                 else { floor_turbo_tag(l.tag); }
             } else {
