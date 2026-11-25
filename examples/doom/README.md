@@ -71,11 +71,17 @@ COMPILER=../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_determinism.sh` | повторяемость кадра |
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
-| `test_walk.sh`, `test_walkthrough.sh` | M6, известные красные: радиус-16 маршрут не найден |
+| `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
 
-`test_walk*` остаются известными красными до исправления M6; остальные
-скрипты должны проходить. В `compiler/src/test` Doom-специфичных тестов нет:
-walkthrough проверяется только `test_walkthrough.sh`.
+`test_walk*` проходят: 2 уровня, 3788 тиков, конец `(-308,2338)`. Маршрут
+строится `tools/route.py`; при изменении карт или правил движения:
+
+```bash
+python3 tools/route.py --check --out src/route.luch
+```
+
+В `compiler/src/test` Doom-специфичных тестов нет: walkthrough проверяется
+только `test_walkthrough.sh`.
 
 ## Раскладка
 

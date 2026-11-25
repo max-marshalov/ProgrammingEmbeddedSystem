@@ -61,11 +61,16 @@ changelog R-DOOM-1 и отчёте конвертера.
 Проверено 2026-11-25 на `fcc4e93`: `test_wad`, `test_build`, `test_probe`,
 `test_assets_qemu`, `test_runtime`, `test_render`, `test_reference`,
 `test_determinism`, `test_map`, `test_m4`, `test_keys`, `test_size`,
-`test_perf` — зелёные. `test_walk` — `state 4`, `hfsr=0x40000000`;
-`test_walkthrough` не доходит до успеха (известный красный M6). Порядок
-ниже — порядок работ; P0 блокирует приёмку M6.
+`test_perf` — зелёные. P0 выполнен 2026-11-25: `test_walk` и
+`test_walkthrough` зелёные, 2 уровня, 3788 тиков, конец `(-308,2338)`.
+M6 закрыт; следующий блокер — M5 (P1). Порядок ниже — порядок работ.
 
 ### P0. M6: прохождение радиусом 16
+
+**Статус (2026-11-25): выполнен.** `tools/route.py` строит stateful-маршрут
+(E1M1 202 / E1M2 437 точек, clearance 22), `test_walk` и
+`test_walkthrough` проходят оба уровня за 3788 тиков; `use`/`fire`/`cross`/
+`exit` выполняются по arg линии.
 
 **Цель.** E1M1 и E1M2 проходятся от spawn до exit игроком радиуса 16,
 без `set_radius(1)`, без выхода за карту и без пересечения односторонних
