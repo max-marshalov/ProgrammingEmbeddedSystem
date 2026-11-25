@@ -305,6 +305,7 @@ fn draw_seg(index: u32) {
     }
     let xa: i32 = x1;
     let xb: i32 = x2;
+    if x1 < x2 { return; }
     if xa > xb {
         x1 = xb; x2 = xa;
         let td: i32 = d1; d1 = d2; d2 = td;
