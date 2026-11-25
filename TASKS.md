@@ -71,6 +71,11 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-25: создана T-20261125-doom-m5: подробный план P1 —
+  trigger matrix, двери 1/28/31/103/46, лифты 62/88, 36 turboLower,
+  48 scroll, 9 donut, пол/камера, свет/урон/секреты, оружие/патроны,
+  снаряды, HUD, переход; исправлена ошибка «8/13 — урон».
+
 - 2026-11-25: создана T-20261125-doom-readability: ресёрч 1-bit
   Doom/SSD1306, Playdate, doom-nano, dither3d и pixel-art; план
   A–H, rubric, baseline и границы. Код не менялся.
