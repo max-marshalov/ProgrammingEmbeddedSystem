@@ -1,0 +1,250 @@
+// Minimal Doom actor state: monsters, items, keys and hitscan combat.
+// Actor index equals the WAD THINGS index for the selected map.
+import fixed;
+import map;
+import sprite_ids;
+
+const MAX_ACTORS: u32 = 262;
+const MONSTER_RANGE: i32 = 640;
+const ATTACK_RANGE: i32 = 56;
+const HITSCAN_RANGE: i32 = 1024;
+const HITSCAN_HALF_WIDTH: i32 = 24;
+
+static LIVE: bool[262] = [false; 262];
+static DEAD: bool[262] = [false; 262];
+static AX: i32[262] = [0; 262];
+static AY: i32[262] = [0; 262];
+static AZ: i32[262] = [0; 262];
+static AANG: u16[262] = [0; 262];
+static AHP: i16[262] = [0; 262];
+static AKIND: u16[262] = [0; 262];
+static ACD: u16[262] = [0; 262];
+
+fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
+
+fn line_solid(li: u32) -> bool {
+    let l: map.Line = map.line(li);
+    if l.left == 0xFFFFu16 { return true; }
+    let a: u32 = map.side(l.right as u32).sector as u32;
+    let b: u32 = map.side(l.left as u32).sector as u32;
+    if map.ceiling_height(a) <= map.floor_height(a) + 56 { return true; }
+    if map.ceiling_height(b) <= map.floor_height(b) + 56 { return true; }
+    let top: i32 = map.ceiling_height(a);
+    if map.ceiling_height(b) < top { top = map.ceiling_height(b); }
+    let bottom: i32 = map.floor_height(a);
+    if map.floor_height(b) > bottom { bottom = map.floor_height(b); }
+    return top - bottom < 56;
+}
+
+fn wall_between(ax: i32, ay: i32, bx: i32, by: i32) -> bool {
+    let i: u32 = 0;
+    while i < map.line_count() {
+        if line_solid(i) {
+            let l: map.Line = map.line(i);
+            let x1: i32 = map.vertex_x(l.v1 as u32);
+            let y1: i32 = map.vertex_y(l.v1 as u32);
+            let x2: i32 = map.vertex_x(l.v2 as u32);
+            let y2: i32 = map.vertex_y(l.v2 as u32);
+            let d1: i32 = ((bx - ax) >> 16) * (y1 - (ay >> 16)) - ((by - ay) >> 16) * (x1 - (ax >> 16));
+            let d2: i32 = ((bx - ax) >> 16) * (y2 - (ay >> 16)) - ((by - ay) >> 16) * (x2 - (ax >> 16));
+            let d3: i32 = (x2 - x1) * ((ay >> 16) - y1) - (y2 - y1) * ((ax >> 16) - x1);
+            let d4: i32 = (x2 - x1) * ((by >> 16) - y1) - (y2 - y1) * ((bx >> 16) - x1);
+            if ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))
+                && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0)) { return true; }
+        }
+        i = i + 1;
+    }
+    return false;
+}
+
+fn min32(a: i32, b: i32) -> i32 { if a < b { return a; } return b; }
+fn max32(a: i32, b: i32) -> i32 { if a > b { return a; } return b; }
+
+pub fn is_monster(kind: u16) -> bool {
+    if kind == 3001u16 || kind == 3002u16 || kind == 3004u16 { return true; }
+    if kind == 3005u16 || kind == 3006u16 || kind == 9u16 { return true; }
+    if kind == 58u16 || kind == 3003u16 || kind == 16u16 { return true; }
+    if kind == 68u16 || kind == 71u16 || kind == 66u16 { return true; }
+    return false;
+}
+
+pub fn is_barrel(kind: u16) -> bool { return kind == 2035u16; }
+
+pub fn is_key(kind: u16) -> bool {
+    return kind == 5u16 || kind == 6u16 || kind == 13u16
+        || kind == 38u16 || kind == 39u16 || kind == 40u16;
+}
+
+pub fn is_item(kind: u16) -> bool {
+    if kind == 2035u16 || kind == 2028u16 { return false; }
+    if kind >= 2001u16 && kind <= 2049u16 { return true; }
+    if kind >= 2010u16 && kind <= 2014u16 { return true; }
+    if kind == 82u16 || kind == 83u16 { return true; }
+    return false;
+}
+
+fn monster_hp(kind: u16) -> i16 {
+    if kind == 3001u16 { return 60; }
+    if kind == 3002u16 { return 150; }
+    if kind == 3004u16 { return 20; }
+    if kind == 9u16 { return 30; }
+    if kind == 3005u16 { return 400; }
+    if kind == 3006u16 { return 50; }
+    if kind == 58u16 { return 150; }
+    if kind == 3003u16 { return 1000; }
+    if kind == 16u16 { return 4000; }
+    return 1;
+}
+
+pub fn init() {
+    let i: u32 = 0;
+    while i < MAX_ACTORS { LIVE[i] = false; DEAD[i] = false; AHP[i] = 0; ACD[i] = 0; i = i + 1; }
+    i = 0;
+    while i < map.thing_count() {
+        let t: map.Thing = map.thing(i);
+        AKIND[i] = t.kind;
+        AX[i] = (t.x as i32) << 16;
+        AY[i] = (t.y as i32) << 16;
+        AZ[i] = 0;
+        AANG[i] = t.angle;
+        if is_monster(t.kind) {
+            LIVE[i] = true;
+            AHP[i] = monster_hp(t.kind);
+        } else if is_item(t.kind) || is_barrel(t.kind) {
+            LIVE[i] = true;
+            AHP[i] = 1;
+            if is_barrel(t.kind) { AHP[i] = 20; }
+        } else if sprite_ids.for_thing(t.kind) != 0xFFFFFFFFu32 {
+            LIVE[i] = true;
+            AHP[i] = 1;
+        }
+        i = i + 1;
+    }
+}
+
+pub fn alive(i: u32) -> bool { if i >= MAX_ACTORS { return false; } return LIVE[i]; }
+pub fn dead(i: u32) -> bool { if i >= MAX_ACTORS { return false; } return DEAD[i]; }
+pub fn x(i: u32) -> i32 { return AX[i]; }
+pub fn y(i: u32) -> i32 { return AY[i]; }
+pub fn z(i: u32) -> i32 { return AZ[i]; }
+pub fn kind(i: u32) -> u16 { return AKIND[i]; }
+pub fn health(i: u32) -> i16 { return AHP[i]; }
+
+pub fn hit(i: u32, damage: i32) {
+    if i >= MAX_ACTORS || !LIVE[i] { return; }
+    if is_barrel(AKIND[i]) {
+        LIVE[i] = false;
+        DEAD[i] = true;
+        let b: u32 = 0;
+        while b < map.thing_count() {
+            if LIVE[b] && is_monster(AKIND[b]) {
+                let dx: i32 = (AX[b] - AX[i]) >> 16;
+                let dy: i32 = (AY[b] - AY[i]) >> 16;
+                if dx * dx + dy * dy < 128 * 128 { hit(b, 40); }
+            }
+            b = b + 1;
+        }
+        return;
+    }
+    if !is_monster(AKIND[i]) { return; }
+    let hp: i32 = AHP[i] as i32 - damage;
+    if hp <= 0 { AHP[i] = 0; LIVE[i] = false; DEAD[i] = true; }
+    else { AHP[i] = hp as i16; }
+}
+
+// Damage the nearest monster in front of the player. Returns 1 if something was hit.
+pub fn fire(px: i32, py: i32, angle: u32, damage: i32) -> bool {
+    let c: i32 = fixed.cos_q8(angle);
+    let s: i32 = fixed.sin_q8(angle);
+    let best: u32 = 0xFFFFFFFFu32;
+    let best_d: i32 = 0x7FFFFFFF;
+    let i: u32 = 0;
+    while i < map.thing_count() {
+        if LIVE[i] && (is_monster(AKIND[i]) || is_barrel(AKIND[i])) {
+            let dx: i32 = AX[i] - px;
+            let dy: i32 = AY[i] - py;
+            let forward: i32 = ((c * (dx >> 16)) + (s * (dy >> 16))) >> 8;
+            let side: i32 = ((c * (dy >> 16)) - (s * (dx >> 16))) >> 8;
+            let d2: i32 = (dx >> 16) * (dx >> 16) + (dy >> 16) * (dy >> 16);
+            if forward > 0 && forward < HITSCAN_RANGE && abs32(side) < HITSCAN_HALF_WIDTH
+                && d2 < best_d && !wall_between(px, py, AX[i], AY[i]) {
+                best = i; best_d = d2;
+            }
+        }
+        i = i + 1;
+    }
+    if best != 0xFFFFFFFFu32 { hit(best, damage); return true; }
+    return false;
+}
+
+// Update monsters. Returns damage dealt to the player this tick.
+pub fn update(px: i32, py: i32) -> i32 {
+    let damage: i32 = 0;
+    let i: u32 = 0;
+    while i < map.thing_count() {
+        if LIVE[i] && is_monster(AKIND[i]) {
+            let dx: i32 = px - AX[i];
+            let dy: i32 = py - AY[i];
+            let d2: i32 = (dx >> 16) * (dx >> 16) + (dy >> 16) * (dy >> 16);
+            if d2 < MONSTER_RANGE * MONSTER_RANGE {
+                if d2 < ATTACK_RANGE * ATTACK_RANGE {
+                    if wall_between(AX[i], AY[i], px, py) { i = i + 1; continue; }
+                    ACD[i] = ACD[i] + 1;
+                    if ACD[i] >= 40u16 {
+                        ACD[i] = 0;
+                        if AKIND[i] == 3004u16 { damage = damage + 3; }
+                        else if AKIND[i] == 9u16 { damage = damage + 5; }
+                        else if AKIND[i] == 3001u16 { damage = damage + 6; }
+                        else { damage = damage + 8; }
+                    }
+                } else {
+                    let step: i32 = 2 << 16;
+                    let adx: i32 = abs32(dx);
+                    let ady: i32 = abs32(dy);
+                    let nx: i32 = AX[i];
+                    let ny: i32 = AY[i];
+                    if adx > ady {
+                        if dx > 0 { nx = nx + step; } else { nx = nx - step; }
+                    } else {
+                        if dy > 0 { ny = ny + step; } else { ny = ny - step; }
+                    }
+                    if !wall_between(AX[i], AY[i], nx, ny) { AX[i] = nx; AY[i] = ny; }
+                }
+            }
+        }
+        i = i + 1;
+    }
+    return damage;
+}
+
+// Return a pickup code for an item at the player's feet, or 0.
+// Codes: 1 health bonus, 2 stimpack, 3 medikit, 4 armor, 5 ammo,
+// 6 weapon, 10 blue key, 11 yellow key, 12 red key.
+pub fn pickup(px: i32, py: i32) -> u32 {
+    let i: u32 = 0;
+    while i < map.thing_count() {
+        if LIVE[i] && (is_item(AKIND[i]) || is_key(AKIND[i])) {
+            let dx: i32 = (AX[i] - px) >> 16;
+            let dy: i32 = (AY[i] - py) >> 16;
+            if dx * dx + dy * dy < 24 * 24 {
+                let k: u16 = AKIND[i];
+                LIVE[i] = false;
+                if k == 2014u16 { return 1; }
+                if k == 2011u16 { return 2; }
+                if k == 2012u16 { return 3; }
+                if k == 2018u16 { return 4; }
+                if k == 2019u16 { return 14; }
+                if k == 2015u16 { return 15; }
+                if k == 2013u16 { return 16; }
+                if k == 5u16 || k == 40u16 { return 10; }
+                if k == 6u16 || k == 39u16 { return 11; }
+                if k == 13u16 || k == 38u16 { return 12; }
+                if k == 2005u16 { return 13u32; }
+                if k >= 2001u16 && k <= 2004u16 { return 6u32 + ((k - 2001u16) as u32); }
+                return 5;
+            }
+        }
+        i = i + 1;
+    }
+    return 0;
+}
