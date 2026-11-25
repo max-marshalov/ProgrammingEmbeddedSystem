@@ -621,10 +621,13 @@ def build_points(m: MapData, gates: dict[int, Gate], edges: list[Edge], start_xy
                 return False
         return True
 
+    def far(a: Point, b: Point) -> bool:
+        return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 > 32 * 32
+
     def append(p: Point) -> None:
         if p.x == pts[-1].x and p.y == pts[-1].y:
             return
-        if leg_ok(pts[-1], p):
+        if leg_ok(pts[-1], p) and not far(pts[-1], p):
             pts.append(p)
             return
         s = sector_at(m, pts[-1].x, pts[-1].y)
@@ -641,7 +644,7 @@ def build_points(m: MapData, gates: dict[int, Gate], edges: list[Edge], start_xy
                 while j < len(qs):
                     best = j
                     for k in range(len(qs) - 1, j - 1, -1):
-                        if leg_ok(pts[-1], qs[k]):
+                        if leg_ok(pts[-1], qs[k]) and not far(pts[-1], qs[k]):
                             best = k
                             break
                     pts.append(qs[best])
@@ -655,7 +658,7 @@ def build_points(m: MapData, gates: dict[int, Gate], edges: list[Edge], start_xy
         while j < len(qs):
             best = j
             for k in range(len(qs) - 1, j - 1, -1):
-                if leg_ok(pts[-1], qs[k]):
+                if leg_ok(pts[-1], qs[k]) and not far(pts[-1], qs[k]):
                     best = k
                     break
             pts.append(qs[best])
