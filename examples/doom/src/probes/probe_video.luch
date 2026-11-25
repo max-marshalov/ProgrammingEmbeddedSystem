@@ -8,9 +8,9 @@ import platform_qemu;
 import player;
 import render;
 
-const VIDEO_BASE: u32 = 0x2001B000;
+const VIDEO_BASE: u32 = 0x2001C000;
 const VIDEO_COUNT: u32 = 0x10008410;
-const MAX_FRAMES: u32 = 16;
+const MAX_FRAMES: u32 = 12;
 const FRAME_BYTES: u32 = 1024;
 
 fn copy_frame(dst: u32) {

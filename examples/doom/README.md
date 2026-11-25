@@ -151,7 +151,7 @@ python3 tools/readability_lab.py --variant D-contrast --scene e1m1-room
 ## Видео
 
 `tools/capture_video.py` делает короткий клип из настоящего QEMU: `probe_video`
-записывает 16 кадров по 1024 байта в SRAM `0x2001B000`, один `pmemsave`
+записывает 12 кадров по 1024 байта в SRAM `0x2001C000`, один `pmemsave`
 забирает буфер, а `ffmpeg` кодирует GIF/MP4. Один запуск QEMU на клип; при
 15 fps это 1,1 секунды.
 

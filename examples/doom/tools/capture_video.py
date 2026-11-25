@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record a short QEMU clip and encode it as GIF and/or MP4.
 
-`probe_video` renders up to 16 frames into SRAM at 0x2001B000. One QEMU run
+`probe_video` renders up to 12 frames into SRAM at 0x2001C000. One QEMU run
 produces the whole clip; the host dumps the buffer after state 2, converts
 each 1024-byte 1-bit frame to 8-bit grayscale, and lets ffmpeg scale it with
 nearest-neighbour.
@@ -25,8 +25,8 @@ DOOM = Path(__file__).resolve().parents[1]
 REPO = DOOM.parents[1]
 DEFAULT_OUT = DOOM / "captures"
 COUNT_ADDRESS = 0x10008410
-VIDEO_BASE = 0x2001B000
-MAX_FRAMES = 16
+VIDEO_BASE = 0x2001C000
+MAX_FRAMES = 12
 FRAME_BYTES = 1024
 WIDTH = 128
 HEIGHT = 64
