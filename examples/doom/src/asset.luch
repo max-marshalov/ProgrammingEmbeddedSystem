@@ -1,0 +1,297 @@
+// Read-only view of doom_assets.bin. The image is linked at ASSET_BASE in
+// flash (or mapped there by the host harness); every access is volatile.
+const ASSET_BASE: u32 = 0x08040000;
+const MAGIC: u32 = 0x48434C44; // "DLCH" little-endian
+const HEADER_SIZE: u32 = 64;
+const TEXTURE_ENTRY: u32 = 16;
+const FLAT_ENTRY: u32 = 12;
+const SPRITE_ENTRY: u32 = 20;
+const MAP_ENTRY: u32 = 56;
+
+static READY: bool = false;
+static TOTAL: u32 = 0;
+static MAPS: u32 = 0;
+static TEXTURES: u32 = 0;
+static FLATS: u32 = 0;
+static SPRITES: u32 = 0;
+static SKY_OFFSET: u32 = 0;
+static TEXTURE_TABLE: u32 = 0;
+static FLAT_TABLE: u32 = 0;
+static SPRITE_TABLE: u32 = 0;
+static MAP_TABLE: u32 = 0;
+
+fn rd8(offset: u32) -> u8 { return @read_volatile_u8(ASSET_BASE + offset); }
+fn rd16(offset: u32) -> u16 { return @read_volatile_u16(ASSET_BASE + offset); }
+fn rd32(offset: u32) -> u32 { return @read_volatile_u32(ASSET_BASE + offset); }
+
+pub fn init() -> bool {
+    let magic: u32 = rd32(0);
+    if magic != MAGIC { return false; }
+    if rd16(4) != 1u16 { return false; }
+    if rd16(6) as u32 != HEADER_SIZE { return false; }
+    MAPS = rd16(8) as u32;
+    TEXTURES = rd16(10) as u32;
+    FLATS = rd16(12) as u32;
+    SPRITES = rd16(14) as u32;
+    SKY_OFFSET = rd32(16);
+    TEXTURE_TABLE = rd32(20);
+    FLAT_TABLE = rd32(24);
+    SPRITE_TABLE = rd32(28);
+    MAP_TABLE = rd32(32);
+    TOTAL = rd32(36);
+    if MAPS == 0 || TEXTURES == 0 || FLATS == 0 || SPRITES == 0 { return false; }
+    if TOTAL < HEADER_SIZE || TOTAL > 0x80000 { return false; }
+    if TEXTURE_TABLE + TEXTURES * TEXTURE_ENTRY > TOTAL { return false; }
+    if FLAT_TABLE + FLATS * FLAT_ENTRY > TOTAL { return false; }
+    if SPRITE_TABLE + SPRITES * SPRITE_ENTRY > TOTAL { return false; }
+    if MAP_TABLE + MAPS * MAP_ENTRY > TOTAL { return false; }
+    if SKY_OFFSET + 1024 > TOTAL { return false; }
+    READY = true;
+    return true;
+}
+
+pub fn ready() -> bool { return READY; }
+pub fn total_size() -> u32 { return TOTAL; }
+pub fn map_count() -> u32 { return MAPS; }
+pub fn texture_count() -> u32 { return TEXTURES; }
+pub fn flat_count() -> u32 { return FLATS; }
+pub fn sprite_count() -> u32 { return SPRITES; }
+pub fn sky_offset() -> u32 { return SKY_OFFSET; }
+pub fn sky_bit(x: u32, y: u32) -> bool {
+    if x >= 128 || y >= 64 { return false; }
+    let byte: u8 = rd8(SKY_OFFSET + y * 16 + (x >> 3));
+    return (byte & ((1u8 << (x & 7)) as u8)) != 0;
+}
+
+pub fn byte_at(offset: u32) -> u8 {
+    if offset >= TOTAL { return 0; }
+    return rd8(offset);
+}
+
+pub fn u16_at(offset: u32) -> u16 {
+    if offset + 2 > TOTAL { return 0; }
+    return rd16(offset);
+}
+
+pub fn u32_at(offset: u32) -> u32 {
+    if offset + 4 > TOTAL { return 0; }
+    return rd32(offset);
+}
+
+// Map entry: id u16, nine u16 counts, nine u32 offsets.
+fn map_count_field(index: u32, field: u32) -> u32 {
+    if index >= MAPS || field >= 9 { return 0; }
+    return rd16(MAP_TABLE + index * MAP_ENTRY + 2 + field * 2) as u32;
+}
+
+fn map_offset_field(index: u32, field: u32) -> u32 {
+    if index >= MAPS || field >= 9 { return 0; }
+    return rd32(MAP_TABLE + index * MAP_ENTRY + 20 + field * 4);
+}
+
+pub fn map_id(index: u32) -> u16 {
+    if index >= MAPS { return 0; }
+    return rd16(MAP_TABLE + index * MAP_ENTRY);
+}
+pub fn map_things(index: u32) -> u32 { return map_count_field(index, 0); }
+pub fn map_linedefs(index: u32) -> u32 { return map_count_field(index, 1); }
+pub fn map_sidedefs(index: u32) -> u32 { return map_count_field(index, 2); }
+pub fn map_vertexes(index: u32) -> u32 { return map_count_field(index, 3); }
+pub fn map_segs(index: u32) -> u32 { return map_count_field(index, 4); }
+pub fn map_ssectors(index: u32) -> u32 { return map_count_field(index, 5); }
+pub fn map_nodes(index: u32) -> u32 { return map_count_field(index, 6); }
+pub fn map_sectors(index: u32) -> u32 { return map_count_field(index, 7); }
+pub fn map_blockmap_size(index: u32) -> u32 { return map_count_field(index, 8); }
+
+pub fn map_data_offset(index: u32, field: u32) -> u32 { return map_offset_field(index, field); }
+pub fn map_things_offset(index: u32) -> u32 { return map_offset_field(index, 0); }
+pub fn map_linedefs_offset(index: u32) -> u32 { return map_offset_field(index, 1); }
+pub fn map_sidedefs_offset(index: u32) -> u32 { return map_offset_field(index, 2); }
+pub fn map_vertexes_offset(index: u32) -> u32 { return map_offset_field(index, 3); }
+pub fn map_segs_offset(index: u32) -> u32 { return map_offset_field(index, 4); }
+pub fn map_ssectors_offset(index: u32) -> u32 { return map_offset_field(index, 5); }
+pub fn map_nodes_offset(index: u32) -> u32 { return map_offset_field(index, 6); }
+pub fn map_sectors_offset(index: u32) -> u32 { return map_offset_field(index, 7); }
+pub fn map_blockmap_offset(index: u32) -> u32 { return map_offset_field(index, 8); }
+
+// Texture table entry: hash u32, width u16, height u16, offset u32,
+// column bytes u16, flags u16.
+pub fn texture_width(index: u32) -> u16 {
+    if index >= TEXTURES { return 0; }
+    return rd16(TEXTURE_TABLE + index * TEXTURE_ENTRY + 4);
+}
+pub fn texture_height(index: u32) -> u16 {
+    if index >= TEXTURES { return 0; }
+    return rd16(TEXTURE_TABLE + index * TEXTURE_ENTRY + 6);
+}
+pub fn texture_offset(index: u32) -> u32 {
+    if index >= TEXTURES { return 0; }
+    return rd32(TEXTURE_TABLE + index * TEXTURE_ENTRY + 8);
+}
+pub fn texture_column_bytes(index: u32) -> u16 {
+    if index >= TEXTURES { return 0; }
+    return rd16(TEXTURE_TABLE + index * TEXTURE_ENTRY + 12);
+}
+pub fn texture_flags(index: u32) -> u16 {
+    if index >= TEXTURES { return 0; }
+    return rd16(TEXTURE_TABLE + index * TEXTURE_ENTRY + 14);
+}
+pub fn texture_has_mask(index: u32) -> bool { return (texture_flags(index) & 1u16) != 0; }
+pub fn texture_mask_offset(index: u32) -> u32 {
+    if index >= TEXTURES { return 0; }
+    let bytes: u32 = (texture_width(index) as u32) * (texture_column_bytes(index) as u32);
+    return texture_offset(index) + bytes;
+}
+pub fn texture_mask_byte(index: u32, column: u32, row: u32) -> u8 {
+    if index >= TEXTURES || !texture_has_mask(index) { return 0; }
+    let width: u32 = texture_width(index) as u32;
+    let height: u32 = texture_height(index) as u32;
+    let col_bytes: u32 = texture_column_bytes(index) as u32;
+    if row >= height || width == 0 { return 0; }
+    column = column % width;
+    return rd8(texture_mask_offset(index) + column * col_bytes + (row >> 3));
+}
+pub fn texture_opaque(index: u32, column: u32, row: u32) -> bool {
+    if !texture_has_mask(index) { return true; }
+    let byte: u8 = texture_mask_byte(index, column, row);
+    return (byte & ((1u8 << (row & 7)) as u8)) != 0;
+}
+
+// 1bpp column-major wall texture; bit 1 is white.
+pub fn texture_column_byte(index: u32, column: u32, row: u32) -> u8 {
+    if index >= TEXTURES { return 0; }
+    let width: u32 = texture_width(index) as u32;
+    let height: u32 = texture_height(index) as u32;
+    let col_bytes: u32 = texture_column_bytes(index) as u32;
+    if row >= height || width == 0 { return 0; }
+    column = column % width;
+    return rd8(texture_offset(index) + column * col_bytes + (row >> 3));
+}
+
+pub fn texture_bit(index: u32, column: u32, row: u32) -> bool {
+    let byte: u8 = texture_column_byte(index, column, row);
+    return (byte & ((1u8 << (row & 7)) as u8)) != 0;
+}
+
+// Flat table entry: hash u32, width u16, height u16, offset u32.
+pub fn flat_width(index: u32) -> u16 {
+    if index >= FLATS { return 0; }
+    return rd16(FLAT_TABLE + index * FLAT_ENTRY + 4);
+}
+pub fn flat_height(index: u32) -> u16 {
+    if index >= FLATS { return 0; }
+    return rd16(FLAT_TABLE + index * FLAT_ENTRY + 6);
+}
+pub fn flat_offset(index: u32) -> u32 {
+    if index >= FLATS { return 0; }
+    return rd32(FLAT_TABLE + index * FLAT_ENTRY + 8);
+}
+
+pub fn flat_bit(index: u32, x: u32, y: u32) -> bool {
+    let w: u32 = flat_width(index) as u32;
+    let h: u32 = flat_height(index) as u32;
+    if x >= w || y >= h { return false; }
+    let offset: u32 = flat_offset(index) + y * (w >> 3) + (x >> 3);
+    return (rd8(offset) & ((1u8 << (x & 7)) as u8)) != 0;
+}
+
+// Sprite table entry: hash u32, width u16, height u16, left i16, top i16,
+// offset u32, size u32.
+pub fn sprite_width(index: u32) -> u16 {
+    if index >= SPRITES { return 0; }
+    return rd16(SPRITE_TABLE + index * SPRITE_ENTRY + 4);
+}
+pub fn sprite_height(index: u32) -> u16 {
+    if index >= SPRITES { return 0; }
+    return rd16(SPRITE_TABLE + index * SPRITE_ENTRY + 6);
+}
+pub fn sprite_left(index: u32) -> i16 {
+    if index >= SPRITES { return 0; }
+    return @read_volatile_i16(ASSET_BASE + SPRITE_TABLE + index * SPRITE_ENTRY + 8);
+}
+pub fn sprite_top(index: u32) -> i16 {
+    if index >= SPRITES { return 0; }
+    return @read_volatile_i16(ASSET_BASE + SPRITE_TABLE + index * SPRITE_ENTRY + 10);
+}
+pub fn sprite_offset(index: u32) -> u32 {
+    if index >= SPRITES { return 0; }
+    return rd32(SPRITE_TABLE + index * SPRITE_ENTRY + 12);
+}
+pub fn sprite_size(index: u32) -> u32 {
+    if index >= SPRITES { return 0; }
+    return rd32(SPRITE_TABLE + index * SPRITE_ENTRY + 16);
+}
+
+pub fn sprite_byte(index: u32, offset: u32) -> u8 {
+    if index >= SPRITES || offset >= sprite_size(index) { return 0; }
+    return rd8(sprite_offset(index) + offset);
+}
+
+// Map arrays are raw 1-bit/libdoom-compatible records at map_offset(index) + field.
+// These offsets match tools/build.py; callers use map_offset() and add the
+// per-record offset in map.luch.
+
+// A sprite column is a sequence of posts: count u8, then
+// (top u8, length u8, ceil(length/8) data bytes) repeated.
+pub fn sprite_post_count(index: u32, column: u32) -> u8 {
+    if index >= SPRITES { return 0; }
+    let off: u32 = sprite_column_offset(index, column);
+    if off == 0xFFFFFFFFu32 { return 0; }
+    return sprite_byte(index, off);
+}
+
+pub fn sprite_post_offset(index: u32, column: u32, post: u32) -> u32 {
+    if index >= SPRITES { return 0xFFFFFFFFu32; }
+    let off: u32 = sprite_column_offset(index, column);
+    if off == 0xFFFFFFFFu32 { return 0xFFFFFFFFu32; }
+    let n: u32 = sprite_byte(index, off) as u32;
+    if post >= n { return 0xFFFFFFFFu32; }
+    off = off + 1;
+    let p: u32 = 0;
+    while p < post {
+        let len: u32 = sprite_byte(index, off + 1) as u32;
+        off = off + 2 + ((len + 7) >> 3);
+        p = p + 1;
+        if off + 1 >= sprite_size(index) { return 0xFFFFFFFFu32; }
+    }
+    return off;
+}
+pub fn sprite_post_top(index: u32, column: u32, post: u32) -> u8 {
+    let off: u32 = sprite_post_offset(index, column, post);
+    if off == 0xFFFFFFFFu32 { return 0; }
+    return sprite_byte(index, off);
+}
+pub fn sprite_post_len(index: u32, column: u32, post: u32) -> u8 {
+    let off: u32 = sprite_post_offset(index, column, post);
+    if off == 0xFFFFFFFFu32 { return 0; }
+    return sprite_byte(index, off + 1);
+}
+pub fn sprite_post_data(index: u32, column: u32, post: u32) -> u32 {
+    let off: u32 = sprite_post_offset(index, column, post);
+    if off == 0xFFFFFFFFu32 { return 0; }
+    return sprite_offset(index) + off + 2;
+}
+pub fn sprite_post_bit_at(data: u32, index: u32) -> bool {
+    let b: u8 = @read_volatile_u8(ASSET_BASE + data + (index >> 3));
+    return (b & ((1u8 << (index & 7u32)) as u8)) != 0;
+}
+pub fn sprite_column_offset(index: u32, column: u32) -> u32 {
+    if index >= SPRITES { return 0xFFFFFFFFu32; }
+    let off: u32 = 0;
+    let c: u32 = 0;
+    while c < column {
+        if off >= sprite_size(index) { return 0xFFFFFFFFu32; }
+        let n: u32 = sprite_byte(index, off) as u32;
+        off = off + 1;
+        let p: u32 = 0;
+        while p < n {
+            if off + 1 >= sprite_size(index) { return 0xFFFFFFFFu32; }
+            let len: u32 = sprite_byte(index, off + 1) as u32;
+            off = off + 2 + ((len + 7) >> 3);
+            p = p + 1;
+        }
+        c = c + 1;
+    }
+    return off;
+}
+

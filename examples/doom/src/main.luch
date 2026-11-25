@@ -1,0 +1,6 @@
+// Probe entry selection; the game entries arrive with the renderer milestone.
+#[cfg(feature = "probe")]
+import probes.dispatch as probe;
+
+#[cfg(feature = "probe")]
+fn main() { probe.run(); }

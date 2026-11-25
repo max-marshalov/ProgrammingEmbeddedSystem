@@ -1,0 +1,11 @@
+// Select exactly one probe program; --feature probe enables probe mode.
+#[cfg(feature = "probe_m0")]
+import probe_m0 as probe;
+#[cfg(feature = "probe_assets")]
+import probe_assets as probe;
+#[cfg(feature = "probe_blockmap")]
+import probe_blockmap as probe;
+#[cfg(feature = "probe_map")]
+import probe_map as probe;
+
+pub fn run() { probe.run(); }

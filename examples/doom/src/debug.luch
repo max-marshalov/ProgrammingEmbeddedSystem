@@ -1,0 +1,54 @@
+import fixed;
+import map;
+import platform_qemu as platform;
+
+fn line(x0: i32, y0: i32, x1: i32, y1: i32) {
+    let dx: i32 = fixed.abs_i32(x1 - x0);
+    let sx: i32 = 1;
+    if x0 >= x1 { sx = -1; }
+    let dy: i32 = -fixed.abs_i32(y1 - y0);
+    let sy: i32 = 1;
+    if y0 >= y1 { sy = -1; }
+    let err: i32 = dx + dy;
+    let x: i32 = x0;
+    let y: i32 = y0;
+    while true {
+        platform.pixel(x, y, true);
+        if x == x1 && y == y1 { return; }
+        let e2: i32 = err * 2;
+        if e2 >= dy { err = err + dy; x = x + sx; }
+        if e2 <= dx { err = err + dx; y = y + sy; }
+    }
+}
+
+// Draw the current map's linedefs as a wireframe scaled into the full frame.
+pub fn wireframe() {
+    platform.clear_frame();
+    let min_x: i32 = 32767;
+    let max_x: i32 = -32768;
+    let min_y: i32 = 32767;
+    let max_y: i32 = -32768;
+    let i: u32 = 0;
+    while i < map.vertex_count() {
+        let x: i32 = map.vertex_x(i);
+        let y: i32 = map.vertex_y(i);
+        if x < min_x { min_x = x; }
+        if x > max_x { max_x = x; }
+        if y < min_y { min_y = y; }
+        if y > max_y { max_y = y; }
+        i = i + 1;
+    }
+    let span_x: i32 = max_x - min_x;
+    let span_y: i32 = max_y - min_y;
+    if span_x <= 0 || span_y <= 0 { return; }
+    i = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        let x0: i32 = (map.vertex_x(l.v1 as u32) - min_x) * 120 / span_x + 4;
+        let y0: i32 = (map.vertex_y(l.v1 as u32) - min_y) * 60 / span_y + 2;
+        let x1: i32 = (map.vertex_x(l.v2 as u32) - min_x) * 120 / span_x + 4;
+        let y1: i32 = (map.vertex_y(l.v2 as u32) - min_y) * 60 / span_y + 2;
+        line(x0, y0, x1, y1);
+        i = i + 1;
+    }
+}
