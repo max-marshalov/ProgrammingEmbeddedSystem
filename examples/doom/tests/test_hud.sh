@@ -35,5 +35,12 @@ for name, x0, x1 in (("H", 2, 4), ("A", 22, 24), ("B", 42, 44)):
 for x0, x1 in ((17, 21), (37, 41), (57, 59)):
     if lit(x0, x1, 56, 63):
         raise SystemExit(f"HUD gap {x0}-{x1} is not empty")
-print("ok: H/A/B labels and gaps")
+# Open-bowl B: right column is off on rows 0/2/4 and on on rows 1/3.
+for row in (0, 2, 4):
+    if lit(44, 44, 58 + row, 58 + row):
+        raise SystemExit(f"B is closed like an 8 at row {row}")
+for row in (1, 3):
+    if not lit(44, 44, 58 + row, 58 + row):
+        raise SystemExit(f"B lost its right bar at row {row}")
+print("ok: H/A/B labels, open B, and gaps")
 PY
