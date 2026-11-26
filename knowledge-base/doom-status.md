@@ -21,10 +21,12 @@ Branch: `perf/doom-qemu-perf`.
 - Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. On 2026-11-26 the rebuilt `-Os` image (firmware 74,912 B, combined 698,158 B, SHA-256 `758dda4b…`) passed board acceptance: manual capture `captures/manual-os3` gave `state=1 error=0`, 309 frames in 20.12 s = 15.36 FPS with sparse input, flush 25.32 ms, `i2c_speed_hz=400000`, zero NACK/timeout/bus errors; the operator confirmed the Doom frame on the OLED. Autopilot `captures/autopilot-os3` finished map 0 with `state=2 error=0 route_done=1 completed=2` in 318.61 s (budget 450 s), 3336 frames, 10.47 FPS average, 12 DWT wraps. The 10 FPS minimum is met; the 15–24 FPS target is not demonstrated for sustained two-level play.
 - QEMU TCG profiling (2026-11-27): deterministic executed guest instruction,
   translation-block, load and store counters now cover four fixed render cameras
-  and rendered gameplay. `fill_column` was the measured hotspot; hoisting flat
-  light/tone and Z-buffer depth reduced instructions by 15.13–19.74% on the four
-  cameras and 15.58% on 256 gameplay frames. Reference frames, door golden and
-  the complete 3336-frame raw route are bit-identical. These are relative QEMU
+  and rendered gameplay. Hoisting flat light/tone and Z-buffer depth
+  reduced instructions by 15.13–19.74% on the four cameras and 15.58% on 256
+  gameplay frames. Page-batched flat/sky spans then reduced the immediate
+  workload by another 6.43–7.86% on cameras, 6.26% on 16 frames and 5.81% on
+  256 frames; loads and stores also fell. Reference frames, door golden and the
+  complete 3336-frame raw route are bit-identical. These are relative QEMU
   counts, not F427 cycles or board FPS. Report:
   `research/doom-qemu-perf-2026-11-27.md`.
 
@@ -53,8 +55,8 @@ both levels in 318.61 s.
 
 QEMU acceptance on 2026-11-27: `test_qemu_perf.py`, render/reference/runtime,
 determinism, doors, HUD, walkthrough, size, flash build and flash-image checks
-pass. The current unflashed image has firmware 74,784 B, data+bss 33,508 B and
-combined size 698,158 B.
+pass. The current unflashed image has firmware 74,976 B, data+bss 33,508 B and
+combined size 698,158 B (SHA-256 `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`).
 
 Игровые
 сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с

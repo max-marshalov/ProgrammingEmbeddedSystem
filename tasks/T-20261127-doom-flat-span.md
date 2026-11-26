@@ -1,6 +1,6 @@
 # T-20261127-doom-flat-span — байтовый span-рендер flat columns
 
-- **Status:** backlog
+- **Status:** done
 - **Spec:** R-DOOM-1
 - **Parent:** T-20261127-doom-qemu-perf
 - **Blocked by:** — для QEMU-части; board-приёмка требует SDK-1.1M
@@ -53,25 +53,24 @@ FPS STM32F427 и не включает I2C/OLED или board pipeline.
 
 ## План
 
-1. [ ] Зафиксировать baseline на текущем HEAD: четыре render-камеры, 16/256
+1. [x] Зафиксировать baseline на текущем HEAD: четыре render-камеры, 16/256
    gameplay-кадров, frame/state hashes, полный raw route, размеры образа и ELF.
-2. [ ] Добавить `plot_page` в `examples/doom/src/platform_qemu.luch` и
+2. [x] Добавить `plot_page` в `examples/doom/src/platform_qemu.luch` и
    `examples/doom/src/platform_flash.luch`; проверить идентичную семантику на
    пустых, полных, частичных и перекрывающихся historical framebuffer masks.
-3. [ ] Перевести только flat/sky часть `fill_column` на page-aligned byte spans;
+3. [x] Перевести только flat/sky часть `fill_column` на page-aligned byte spans;
    сохранить per-pixel ZBUF updates, wall/sprite/HUD paths и существующий `plot`.
-4. [ ] Прогнать exact-output gates: `test_render.sh`, `test_reference.sh`,
+4. [x] Прогнать exact-output gates: `test_render.sh`, `test_reference.sh`,
    `test_runtime.sh`, `test_determinism.sh`, `test_doors.sh`, `test_hud.sh`.
-5. [ ] Снять те же TCG-метрики и hot-symbol breakdown; принять только измеримое
+5. [x] Снять те же TCG-метрики и hot-symbol breakdown; принять только измеримое
    снижение instructions без роста loads/stores на всех четырёх камерах и
    gameplay workloads. Иначе откатить или пересмотреть реализацию.
-6. [ ] Прогнать `test_walkthrough.sh`, `test_size.sh`, `test_flash_build.sh`,
+6. [x] Прогнать `test_walkthrough.sh`, `test_size.sh`, `test_flash_build.sh`,
    `test_flash_image.py`; сохранить и побитово сравнить полный 3336-кадровый raw
    stream с baseline.
-7. [ ] Принятую правку оформить отдельным атомарным коммитом с changelog
+7. [x] Оформить принятую правку отдельным атомарным коммитом с changelog
    R-DOOM-1, отчётом в `research/`, статусом задачи и локально пересобранными
-   индексами. Код не принят — зафиксировать причину и закрыть задачу без
-   performance-claim.
+   индексами.
 
 ## Команды измерений
 
@@ -116,5 +115,11 @@ python3 examples/doom/tools/capture_stream.py --frames 3336 --format mp4 --keep-
 
 ## Результат
 
-Не начата. План подготовлен 2026-11-27; реализация требует отдельного запуска
-этой задачи.
+Принято 2026-11-27. `plot_page` объединяет flat/sky spans до восьми строк в
+один байтовый RMW; ZBUF и live sector state сохранены. Guest instructions
+снизились на 6.43–7.86% по камерам, 6.26% на 16 кадрах и 5.81% на 256;
+loads/stores не растут. Референсные кадры, door golden и полный raw route из
+3336 кадров побитово совпадают. Firmware 74,976 B, assets 436,014 B,
+data+bss 33,508 B, combined 698,158 B; sidecar проверен. Все focused gates
+проходят. Board FPS не измерялся и не утверждается. Полный отчёт —
+`research/doom-qemu-perf-2026-11-27.md`.

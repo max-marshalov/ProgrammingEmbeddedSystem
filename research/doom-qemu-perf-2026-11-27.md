@@ -95,6 +95,63 @@ also identical. The 16- and 256-frame reports use the same fixed workload
 definition; the full 3336-frame route is checked separately without plugin
 overhead.
 
+## Accepted flat-span batching
+
+The follow-up optimization replaces per-pixel `platform.plot` calls in flat/sky
+column spans with one page RMW for up to eight vertical pixels:
+
+- both platforms expose `plot_page(x, page, set_bits, clear_bits)`;
+- masks cover only valid page rows; false pixels remain in `clear_bits`;
+- ZBUF updates stay in the same per-row loop and only for flat pixels;
+- ceiling, floor and light reads remain live;
+- wall, sprite and HUD paths still use the existing `plot`.
+
+The span loops are intentionally inline. Luch did not inline the first helper
+prototypes at `-Os`; their call/spill overhead erased the store reduction.
+Inlining without merging ZBUF updates also lost the win. Moving ZBUF updates
+into the mask-building row loops shortened live ranges enough to reduce both
+loads and stores.
+
+### Render workload, four frames per camera
+
+| Workload | Instructions before | Instructions after | Change |
+|---|---:|---:|---:|
+| E1M1 spawn | 14,271,988 | 13,278,152 | −6.96% |
+| E1M1 room | 12,435,255 | 11,635,887 | −6.43% |
+| E1M2 spawn | 27,926,512 | 25,730,204 | −7.86% |
+| E1M2 room | 29,772,054 | 27,807,222 | −6.60% |
+
+| Workload | Loads before | Loads after | Change | Stores before | Stores after | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| E1M1 spawn | 2,961,620 | 2,649,816 | −10.53% | 1,273,334 | 1,214,382 | −4.63% |
+| E1M1 room | 2,626,334 | 2,410,546 | −8.22% | 1,149,345 | 1,103,797 | −3.96% |
+| E1M2 spawn | 5,556,040 | 4,878,572 | −12.19% | 2,329,792 | 2,202,468 | −5.47% |
+| E1M2 room | 5,957,224 | 5,339,620 | −10.37% | 2,533,970 | 2,413,154 | −4.77% |
+
+Top-32 `fill_column` contribution fell from 8.59M/5.59M/18.12M/16.63M to
+7.17M/4.61M/15.09M/14.08M instructions across E1M1 spawn/room and E1M2
+spawn/room. `render_things` still did not enter the top 32.
+
+### Rendered gameplay
+
+| Workload | Instructions before | Instructions after | Change | Loads before | Loads after | Stores before | Stores after |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16 frames | 58,394,390 | 54,736,182 | −6.26% | 12,349,677 | 11,238,153 | 5,440,402 | 5,234,759 |
+| 256 frames | 856,305,115 | 806,553,946 | −5.81% | 181,290,112 | 165,879,930 | 79,904,953 | 77,059,804 |
+
+Loads fell 9.00%/8.50% and stores fell 3.78%/3.56% for 16/256 frames.
+All final frame hashes and game state fields remain identical. Reports are
+`examples/doom/build/qemu-perf/flat-span-after-render.json`,
+`flat-span-after-stream16.json` and `flat-span-after-stream256.json`; matching
+`flat-span-before-*` files are the immediate baseline.
+
+Current flash artifacts: firmware 74,976 B (SHA-256
+`b578a07a694b813be50fe85bb4b5494993b11d2908644b16235998fb2d461678`), ELF
+SHA-256 `aace5d5ad3cfcc984dee52b29a53f18be15b8416f368156e30c0987e6c2a6081`,
+combined image 698,158 B (SHA-256
+`338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`).
+Firmware grew by 192 B; the padded combined size is unchanged.
+
 ## Exact-output gates
 
 - `test_render.sh`: pixel counts `3435/2200/3388/1359`.
@@ -107,11 +164,11 @@ overhead.
   `cmp` reports no difference.
 - `test_runtime.sh`: QEMU and host frames identical, 1188 set pixels.
 - `test_walkthrough.sh`: 2 levels, 3336 ticks.
-- `test_size.sh`: firmware 74,784 B, assets 436,014 B, data+bss 33,508 B.
+- `test_size.sh`: firmware 74,976 B, assets 436,014 B, data+bss 33,508 B.
 - `test_flash_build.sh`, `test_flash_image.py` (16 tests) and
   `test_qemu_perf.py` pass.
 - Current combined image: 698,158 B, SHA-256
-  `84355d93f5ef6e38a75c5ce65a74f530e235cd5273ea0168a668bcf55a25c998`;
+  `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`;
   generated sidecar verifies.
 
 The unchanged 3336-frame raw hash covers flats, sky, walls, HUD, sprites, doors,
@@ -135,5 +192,7 @@ SSD1306, flash wait states, ART/cache or DWT, and it cannot predict F427 FPS.
 When SDK-1.1M is available, repeat the manual/autopilot/warm-reset capture from
 `T-20261126-doom-board-perf` and require 400 kHz with zero I2C errors.
 
-Implementation commits: `3a84878d025d0bf18a49dcc3b28c39e82d079f2e` (profiler)
-and `d126754163915635c898d7bd720f1fa31013cdc9` (flat-column optimization).
+Earlier implementation commits: `3a84878d025d0bf18a49dcc3b28c39e82d079f2e`
+(profiler) and `d126754163915635c898d7bd720f1fa31013cdc9` (flat-column
+hoisting). Flat-span evidence is recorded in
+`tasks/T-20261127-doom-flat-span.md`.

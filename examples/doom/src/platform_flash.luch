@@ -390,6 +390,17 @@ pub fn plot(x: i32, y: i32, value: bool) {
     if value { @write_volatile_u8(FRAME_BASE + index, old | bit); }
     else { @write_volatile_u8(FRAME_BASE + index, old & (0xFFu8 - bit)); }
 }
+
+// Apply a vertical byte mask in one RMW. Callers keep set/clear disjoint and
+// mask out rows outside the span; a false pixel still clears its old bit.
+pub fn plot_page(x: i32, page: i32, set_bits: u8, clear_bits: u8) {
+    if x < 0 || page < 0 || x >= 128 || page >= 8 { return; }
+    if (set_bits | clear_bits) == 0u8 { return; }
+    let index: u32 = (page as u32) * 128u32 + (x as u32);
+    let old: u8 = @read_volatile_u8(FRAME_BASE + index);
+    let next: u8 = (old & (0xFFu8 - clear_bits)) | set_bits;
+    @write_volatile_u8(FRAME_BASE + index, next);
+}
 pub fn flush() -> bool { if READY { return ssd1306_flush(); } return false; }
 
 fn keypad_rest() {

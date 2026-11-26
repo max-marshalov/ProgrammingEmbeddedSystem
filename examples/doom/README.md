@@ -153,6 +153,7 @@ LLVM `llvm-addr2line`.
 python3 tests/test_qemu_perf.py
 python3 tools/qemu_perf.py --workload render --repeat 4
 python3 tools/qemu_perf.py --workload stream --frames 16
+python3 tools/qemu_perf.py --workload stream --frames 256
 ```
 
 Отчёты пишутся в `build/qemu-perf/` вместе с SHA-256 образов, финальным кадром
@@ -160,6 +161,10 @@ python3 tools/qemu_perf.py --workload stream --frames 16
 FPS: QEMU не моделирует I2C/SSD1306, flash wait states, ART/cache и DWT.
 Wall-clock время QEMU под плагином не используется. Полный rendered route
 снимается отдельно через `tools/capture_stream.py --frames 3336 --keep-raw`.
+Текущая flat-span оптимизация объединяет до восьми вертикальных flat/sky
+пикселей в один page RMW. Последние before/after отчёты —
+`build/qemu-perf/flat-span-before-*` и `flat-span-after-*`; это по-прежнему
+относительная работа гостя, не F427 cycles или board FPS.
 
 
 ## Снимки экрана

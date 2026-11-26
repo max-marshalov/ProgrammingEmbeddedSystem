@@ -264,23 +264,50 @@ fn fill_column(x: i32, depth: i32, front: u32) {
     let cy: i32 = screen_y(ceil, depth);
     let fy: i32 = screen_y(floor, depth);
     let y: i32 = 0;
-    if cy < 0 { y = 0; }
     while y < cy && y < 64 {
-        if ceiling_pic == SKY_FLAT { platform.plot(x, y, sky_at(x, y)); }
-        else {
-            platform.plot(x, y, flat_on(x, y, tone, legacy));
-            let zi: u32 = (y as u32) * 128u32 + x as u32;
-            if d < ZBUF[zi] { ZBUF[zi] = d; }
+        let rows: i32 = 8 - (y & 7);
+        if cy - y < rows { rows = cy - y; }
+        let valid: u8 = 0xFFu8;
+        if rows < 8 { valid = ((1u8 << (rows as u32)) - 1u8) as u8; }
+        let page_valid: u8 = (valid << ((y & 7) as u32)) as u8;
+        let on: u8 = 0u8;
+        let row: i32 = 0;
+        while row < rows {
+            let value: bool = false;
+            if ceiling_pic == SKY_FLAT { value = sky_at(x, y + row); }
+            else { value = flat_on(x, y + row, tone, legacy); }
+            if value { on = on | ((1u8 << (((y + row) & 7) as u32)) as u8); }
+            if ceiling_pic != SKY_FLAT {
+                let zi: u32 = ((y + row) as u32) * 128u32 + (x as u32);
+                if d < ZBUF[zi] { ZBUF[zi] = d; }
+            }
+            row = row + 1;
         }
-        y = y + 1;
+        let clear: u8 = page_valid & (0xFFu8 - on);
+        platform.plot_page(x, y >> 3, on, clear);
+        y = y + rows;
     }
     y = fy + 1;
     if y < 0 { y = 0; }
     while y < 64 {
-        platform.plot(x, y, flat_on(x, y, tone, legacy));
-        let zi: u32 = (y as u32) * 128u32 + x as u32;
-        if d < ZBUF[zi] { ZBUF[zi] = d; }
-        y = y + 1;
+        let rows: i32 = 8 - (y & 7);
+        if 64 - y < rows { rows = 64 - y; }
+        let valid: u8 = 0xFFu8;
+        if rows < 8 { valid = ((1u8 << (rows as u32)) - 1u8) as u8; }
+        let page_valid: u8 = (valid << ((y & 7) as u32)) as u8;
+        let on: u8 = 0u8;
+        let row: i32 = 0;
+        while row < rows {
+            if flat_on(x, y + row, tone, legacy) {
+                on = on | ((1u8 << (((y + row) & 7) as u32)) as u8);
+            }
+            let zi: u32 = ((y + row) as u32) * 128u32 + (x as u32);
+            if d < ZBUF[zi] { ZBUF[zi] = d; }
+            row = row + 1;
+        }
+        let clear: u8 = page_valid & (0xFFu8 - on);
+        platform.plot_page(x, y >> 3, on, clear);
+        y = y + rows;
     }
 }
 
