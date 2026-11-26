@@ -172,6 +172,17 @@ pub fn texture_bit(index: u32, column: u32, row: u32) -> bool {
     let byte: u8 = texture_column_byte(index, column, row);
     return (byte & ((1u8 << (row & 7)) as u8)) != 0;
 }
+// Callers that draw a texture band cache the table metadata once and use these
+// address helpers for each pixel. Bounds and wrapping are guaranteed upstream.
+pub fn texture_column_bit_at(base: u32, column: u32, column_bytes: u32, row: u32) -> bool {
+    let byte: u8 = rd8(base + column * column_bytes + (row >> 3));
+    return (byte & ((1u8 << (row & 7)) as u8)) != 0;
+}
+
+pub fn texture_mask_bit_at(base: u32, column: u32, column_bytes: u32, row: u32) -> bool {
+    let byte: u8 = rd8(base + column * column_bytes + (row >> 3));
+    return (byte & ((1u8 << (row & 7)) as u8)) != 0;
+}
 
 // Flat table entry: hash u32, width u16, height u16, offset u32.
 pub fn flat_width(index: u32) -> u16 {

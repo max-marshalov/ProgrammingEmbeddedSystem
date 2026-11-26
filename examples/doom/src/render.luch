@@ -210,20 +210,32 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
     let shade: i32 = wall_light(light, depth, side);
     if shade < 0 { shade = 0; }
     if shade > 255 { shade = 255; }
+    let width: u32 = tw as u32;
+
+    let column_bytes: u32 = asset.texture_column_bytes(tex as u32) as u32;
+    let texture_base: u32 = asset.texture_offset(tex as u32);
+    let has_mask: bool = (asset.texture_flags(tex as u32) & 1u16) != 0u16;
+    let mask_base: u32 = (texture_base + width * column_bytes + 3u32) & 0xFFFFFFFCu32;
+    let column: u32 = (u as u32) % width;
+    let offset: i32 = y_off % th;
+    if offset < 0 { offset = offset + th; }
+    let d16: u16 = (depth >> 16) as u16;
     let y: i32 = y0;
     while y <= y1 {
-        let v0: i32 = (((y - ytop) * th) / span) + y_off;
-        let v: i32 = v0 % th;
+        let v0: i32 = (((y - ytop) * th) / span) + offset;
+        let v: i32 = v0;
+        if v >= th { v = v - th; }
         if v < 0 { v = v + th; }
-        if asset.texture_opaque(tex as u32, u as u32, v as u32) {
-            let d16: u16 = (depth >> 16) as u16;
-            let zi: u32 = (y as u32) * 128u32 + x as u32;
-            if d16 < ZBUF[zi] { ZBUF[zi] = d16; }
-            let on: bool = asset.texture_bit(tex as u32, u as u32, v as u32);
-            let thd: i32 = dither(x, y) as i32;
-            let lit: bool = FULLBRIGHT || (STYLE & STYLE_NO_WALL_DITHER) != 0u32 || thd < (shade >> 4);
-            platform.plot(x, y, on && lit);
+        if has_mask && !asset.texture_mask_bit_at(mask_base, column, column_bytes, v as u32) {
+            y = y + 1;
+            continue;
         }
+        let zi: u32 = (y as u32) * 128u32 + x as u32;
+        if d16 < ZBUF[zi] { ZBUF[zi] = d16; }
+        let on: bool = asset.texture_column_bit_at(texture_base, column, column_bytes, v as u32);
+        let thd: i32 = dither(x, y) as i32;
+        let lit: bool = FULLBRIGHT || (STYLE & STYLE_NO_WALL_DITHER) != 0u32 || thd < (shade >> 4);
+        platform.plot(x, y, on && lit);
         y = y + 1;
     }
 }
@@ -231,9 +243,9 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
 fn fill_column(x: i32, depth: i32, front: u32) {
     if depth <= 0 { return; }
     let raw: map.Sector = map.sector(front);
-    let ceil: i32 = map.ceiling_height(front) as i32;
-    let floor: i32 = map.floor_height(front) as i32;
-    let light: u8 = map.sector_light(front);
+    let ceil: i32 = raw.ceiling as i32;
+    let floor: i32 = raw.floor as i32;
+    let light: u8 = raw.light;
     let cy: i32 = screen_y(ceil, depth);
     let fy: i32 = screen_y(floor, depth);
     let y: i32 = 0;
