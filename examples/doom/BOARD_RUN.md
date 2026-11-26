@@ -2,12 +2,13 @@
 
 This file is the board-side companion to
 [`specs/2026-11-25-doom-port.md`](../../specs/2026-11-25-doom-port.md).
-It does not claim the port has run on hardware yet.
+Measured board results are recorded in
+[`research/doom-board-run-2026-11-26.md`](../../research/doom-board-run-2026-11-26.md).
 
 ## 1. Safety and setup
 
 - Target: SDK 1.1M Type 427, STM32F427VIT6, 2 MiB dual-bank flash.
-- Debugger: ST-LINK/V2, USB `0403:6010`; use OpenOCD at 500 kHz.
+- Debugger: FT2232, USB `0403:6010`; use the safe-work-area config at 100 kHz.
 - UART: `/dev/serial/by-id/usb-LMT_Ltd._SDK_1.1M_Debugger-if01-port0`,
   115200 8N1.
 - I2C1: SCL PB8, SDA PB9, 400 kHz target, external 10 kΩ pull-ups to 3V3.
@@ -51,19 +52,22 @@ been revalidated.
 
 ```sh
 SIZE=$(stat -c %s build/doom-combined.bin)
-openocd -f ../../experiments/sdk11m-probe/openocd/sdk11m-f427.cfg \
-  -c "adapter speed 500" \
+openocd -f ../../experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg \
   -c "program build/doom-combined.bin 0x08000000 verify reset exit"
 
 # Readback is a debugger read, not another flash operation.
-openocd -f ../../experiments/sdk11m-probe/openocd/sdk11m-f427.cfg \
-  -c "adapter speed 500" \
+openocd -f ../../experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg \
   -c "init; dump_image build/doom-readback.bin 0x08000000 $SIZE; shutdown"
 cmp build/doom-combined.bin build/doom-readback.bin
 sha256sum build/doom-combined.bin build/doom-readback.bin
 ```
 
 Record both hashes and the exact image size in the run log.
+
+Measured on the connected Type 427 board: the 3,500-byte `00_identity`
+program/verify took 3 s and readback 4.85 s; the 698,158-byte Doom image took
+126 s and readback 214.34 s. The previous `work-area-size 0` path was stopped
+after about 9 minutes because it cannot use block writes.
 
 ## 3. Recovery images
 

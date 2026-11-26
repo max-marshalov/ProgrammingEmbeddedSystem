@@ -241,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.config.is_file():
         parser.error(f"OpenOCD config not found: {args.config}")
+    config = args.config.resolve()
     if port_open(args.host, args.port):
         parser.error(f"GDB port {args.host}:{args.port} is already in use")
 
@@ -251,11 +252,9 @@ def main(argv: list[str] | None = None) -> int:
                 [
                     args.openocd,
                     "-f",
-                    str(args.config),
-                    "-c",
-                    "adapter speed 500",
+                    str(config),
                 ],
-                cwd=out,
+                cwd=REPO,
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
