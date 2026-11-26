@@ -71,6 +71,10 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-27: создана T-20261127-doom-review-fixes: устранение review findings
+  Doom/QEMU perf — profiler robustness, exact/stream regression gates и
+  согласование документации; статус in-progress.
+
 - 2026-11-27: создана T-20261127-doom-flat-span: байтовый span-рендер
   `fill_column`, один framebuffer RMW на страницу вместо восьми пиксельных;
   exact-output, TCG, full-route и resource gates. Реализация не начата.

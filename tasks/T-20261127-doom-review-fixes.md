@@ -1,0 +1,81 @@
+# T-20261127-doom-review-fixes — устранение review findings Doom/QEMU perf
+
+- **Status:** in-progress
+- **Spec:** R-DOOM-1
+- **Parent:** T-20261127-doom-qemu-perf
+- **Blocked by:** —
+- **Model:** opencode-go/hungerg-free
+
+## Goal
+
+`feature/doom-port...perf/doom-qemu-perf`, не меняя отрендеренное изображение, игровое
+состояние или измеренные QEMU-метрики. Исправления делать атомарными коммитами.
+
+## Findings
+
+### Blocking
+
+- `TASKS.md`: две завершённые задачи всё ещё помечены как «Реализация не начата».
+- `research/doom-qemu-perf-2026-11-27.md`: rejected-раздел запрещает coalescing,
+  который уже принят через `plot_page`.
+
+### Correctness and robustness
+
+- `qemu_perf.py`: повторно используемый `tcg.json` может быть принят за новый.
+- Render tape содержит 5 слов вместо установленных 9.
+- Нет внешнего timeout у QEMU-запуска профилировщика.
+- Нет проверок длины dump и полей TCG-отчёта.
+- Render/stream делают частично бесполезные dumps.
+- `GMutex` плагина не инициализирован статически.
+- `probe_stream` дублирует `TAPE_BASE` вместо `tape_u32(0)`.
+
+### Regression coverage
+
+- Нет автоматического exact-frame gate для batched flat/sky path.
+- Нет теста stream frame-limit tape и stream-пути профилировщика.
+- `test_qemu_perf.py` не пропускает окружение без внешних зависимостей и не
+  проверяет stream/report/schema/symbol behavior.
+
+### Documentation and evidence
+
+- Baseline hotspot `28.32M` не воспроизводится: сумма всех блоков `28,778,991`.
+- Gitignored build artifacts названы источниками задачи.
+- Combined-image hashes/padding не зафиксированы в task/memory записях.
+- Команды воспроизводимости расходятся; нет cwd и `stream --frames 256`.
+- Status/spec/research неполно или неоднозначно описывают hoisting, `plot` scope,
+  intermediate/current firmware sizes и exact-output gates.
+- Plan-session memory содержит устаревшую цель «without starting implementation».
+
+## Plan
+
+1. [ ] Зафиксировать задачу и review findings; проверить текущее состояние.
+2. [ ] Исправить profiler/tape contracts, validation, timeouts и plugin init.
+3. [ ] Расширить `test_qemu_perf.py`: prerequisites, render/stream, stale report,
+   schema/symbols и frame-limit behavior.
+4. [ ] Добавить exact SHA-256 для четырёх render-кадров в `test_render.py`.
+5. [ ] Исправить research/README/status/spec/task/memory evidence и команды.
+6. [ ] Запустить focused exact, profiler, stream, size и flash gates.
+7. [ ] Сделать атомарные коммиты, закрыть задачу и обновить локальные views.
+
+## Acceptance
+
+- Все review findings закрыты или явно отмечены как осознанный non-issue.
+- Четыре render-кадра проверяются по точным SHA-256.
+- Stream workload проверяет tape limit, diagnostics, repeatability и growth.
+- Profiler не принимает старый отчёт, валидирует schema/поля и имеет timeout.
+- Render tape соответствует 9-word contract; platform tape base не дублируется.
+- Документация воспроизводима из указанного cwd и не противоречит реализации.
+- Task statuses, combined hashes/padding и baseline hotspot согласованы.
+- Focused gates зелёные; firmware/combined image остаются в бюджете.
+- Каждый логический блок исправлений имеет отдельный Conventional Commit.
+
+## Non-goals
+
+- Изменение рендера, игровой логики, fixed timestep или WAD assets.
+- Новые оптимизации производительности и пересчёт baseline/after метрик.
+- Board/FPS claims без доступа к плате.
+- Переписывание истории уже опубликованных коммитов.
+
+## Result
+
+Pending.
