@@ -22,7 +22,12 @@ relative CPU work on a fixed binary and workload.
 - Exact output can regress through rounding/live-sector changes: retain oracle,
   door golden frame and byte-level frame comparisons.
 
-## Open implementation choices
+## Implemented choices
 
-Select exact plugin output format and symbol attribution after the profiler spike;
-these choices do not change the task acceptance criteria.
+- Plugin schema `tcg-perf-v1` emits executed instructions/blocks, loads/stores
+  and top-32 hot translated blocks; deterministic symbol attribution comes from
+  the matching ELF.
+- Profiling identified `fill_column`; live floor/ceiling/light reads remain in the
+  loop, while invariant light/tone and Z-depth moved outside it.
+- Wall/sprite optimizations were deferred because the measured top cost was flat
+  columns and exact output was preserved without broad changes.

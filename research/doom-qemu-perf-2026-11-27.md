@@ -81,6 +81,20 @@ For the first 16 frames of `probe_stream`:
 Final frame SHA-256, map, route index, player position and diagnostics are
 identical.
 
+For the planned 256-frame gameplay workload:
+
+| Counter | Before | After | Change |
+|---|---:|---:|---:|
+| Instructions | 1,014,385,594 | 856,305,115 | −15.58% |
+| Executed blocks | 115,130,229 | 106,888,361 | −7.16% |
+| Loads | 203,931,319 | 181,290,112 | −11.10% |
+| Stores | 80,425,102 | 79,904,953 | −0.65% |
+
+The 256-frame final image, map, route index, player position and diagnostics are
+also identical. The 16- and 256-frame reports use the same fixed workload
+definition; the full 3336-frame route is checked separately without plugin
+overhead.
+
 ## Exact-output gates
 
 - `test_render.sh`: pixel counts `3435/2200/3388/1359`.
@@ -91,6 +105,14 @@ identical.
 - Full rendered route: 3336 frames, raw stream SHA-256 before and after
   `ce3321c80860c4a5c3c2719e024512779f917a5f2027338965aa481509caae98`;
   `cmp` reports no difference.
+- `test_runtime.sh`: QEMU and host frames identical, 1188 set pixels.
+- `test_walkthrough.sh`: 2 levels, 3336 ticks.
+- `test_size.sh`: firmware 74,784 B, assets 436,014 B, data+bss 33,508 B.
+- `test_flash_build.sh`, `test_flash_image.py` (16 tests) and
+  `test_qemu_perf.py` pass.
+- Current combined image: 698,158 B, SHA-256
+  `84355d93f5ef6e38a75c5ce65a74f530e235cd5273ea0168a668bcf55a25c998`;
+  generated sidecar verifies.
 
 The unchanged 3336-frame raw hash covers flats, sky, walls, HUD, sprites, doors,
 specials and the E1M1→E1M2 transition along the deterministic route.
@@ -112,3 +134,6 @@ This run does not close R-DOOM-1 board acceptance. It does not measure I2C,
 SSD1306, flash wait states, ART/cache or DWT, and it cannot predict F427 FPS.
 When SDK-1.1M is available, repeat the manual/autopilot/warm-reset capture from
 `T-20261126-doom-board-perf` and require 400 kHz with zero I2C errors.
+
+Implementation commits: `3a84878d025d0bf18a49dcc3b28c39e82d079f2e` (profiler)
+and `d126754163915635c898d7bd720f1fa31013cdc9` (flat-column optimization).

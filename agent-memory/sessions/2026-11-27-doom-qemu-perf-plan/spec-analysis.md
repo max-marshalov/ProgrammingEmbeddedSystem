@@ -21,3 +21,13 @@
 - No visual/gameplay/fixed-timestep changes.
 - No cycle-accurate simulator or I2C/OLED optimization.
 - No board FPS claim until hardware capture is repeated.
+
+## Verified acceptance
+
+- Four fixed cameras, 16- and 256-frame rendered gameplay and a full 3336-frame
+  rendered route preserve exact output/state.
+- Runtime, reference, determinism, doors, HUD, walkthrough, size, flash build,
+  flash image and profiler self-tests pass.
+- Firmware is 74,784 B; data+bss is 33,508 B; combined image is 698,158 B with
+  verified SHA-256 sidecar.
+- Relative QEMU metrics do not establish SDK-1.1M FPS or cycles.

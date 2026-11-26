@@ -15,7 +15,8 @@ and record it in the repository (m00155).
 
 ## Repository facts
 
-- Branch `feature/doom-port`, planning baseline HEAD `e3b7c43`.
+- Branch `perf/doom-qemu-perf`, planning baseline HEAD `e3b7c43`; implementation
+  commits `3a84878d` and `d1267541`.
 - QEMU 11.1.3 `netduinoplus2` models F405 and has no I2C/GPIO/SSD1306.
 - `probe_walk` checks game logic but does not render each frame; `probe_stream`
   is the rendered route workload.
@@ -27,4 +28,5 @@ and record it in the repository (m00155).
 - Use dynamic guest instruction/memory counters as relative CPU metrics.
 - Never equate QEMU wall time or `-icount` with F427 cycles/FPS.
 - Keep final board acceptance blocked on SDK-1.1M access.
-- No source optimization, profiler implementation or Doom execution in this task.
+- Implemented only the measured flat-column optimization; did not rewrite walls
+  or sprites because their measured cost did not justify a separate change.

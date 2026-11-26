@@ -1,7 +1,7 @@
 # Doom port status
 
-Date: 2026-11-26
-Branch: `test/doom-board-bringup`.
+Date: 2026-11-27
+Branch: `perf/doom-qemu-perf`.
 
 ## Verified
 
@@ -19,12 +19,20 @@ Branch: `test/doom-board-bringup`.
   `examples/doom/src` — единое дерево модулей; пробники выбираются
   feature-флагами.
 - Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. On 2026-11-26 the rebuilt `-Os` image (firmware 74,912 B, combined 698,158 B, SHA-256 `758dda4b…`) passed board acceptance: manual capture `captures/manual-os3` gave `state=1 error=0`, 309 frames in 20.12 s = 15.36 FPS with sparse input, flush 25.32 ms, `i2c_speed_hz=400000`, zero NACK/timeout/bus errors; the operator confirmed the Doom frame on the OLED. Autopilot `captures/autopilot-os3` finished map 0 with `state=2 error=0 route_done=1 completed=2` in 318.61 s (budget 450 s), 3336 frames, 10.47 FPS average, 12 DWT wraps. The 10 FPS minimum is met; the 15–24 FPS target is not demonstrated for sustained two-level play.
+- QEMU TCG profiling (2026-11-27): deterministic executed guest instruction,
+  translation-block, load and store counters now cover four fixed render cameras
+  and rendered gameplay. `fill_column` was the measured hotspot; hoisting flat
+  light/tone and Z-buffer depth reduced instructions by 15.13–19.74% on the four
+  cameras and 15.58% on 256 gameplay frames. Reference frames, door golden and
+  the complete 3336-frame raw route are bit-identical. These are relative QEMU
+  counts, not F427 cycles or board FPS. Report:
+  `research/doom-qemu-perf-2026-11-27.md`.
 
 ## Open blockers
 
 1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: asset mask alignment, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
 2. Hardware acceptance is clear for `758dda4b…`: 15.36 FPS manual / 10.47 FPS autopilot average, I2C at 400 kHz with zero errors, OLED image confirmed, autopilot finished both levels. Keypad multi-touch remains waived by the operator.
-3. Review fixes changed rendering (live sector flats), init staging and the compiler copy helpers. The resulting image `f9410d05…` is flashed and manually accepted: 14.51 FPS, 400 kHz, zero I2C errors. Remaining board work for this image: autopilot map 0 (`state=2`, `error=0`, `route_done=1`, `completed=2` within 450 s) and a warm-reset manual capture (`state=1`, `error=0`). The board was handed over; 14.51 FPS is below the 15 FPS lower target but above the 10 FPS minimum.
+3. Review fixes changed rendering (live sector flats), init staging and the compiler copy helpers. The resulting image `f9410d05…` is flashed and manually accepted: 14.51 FPS, 400 kHz, zero I2C errors. Remaining board work for this image: autopilot map 0 (`state=2`, `error=0`, `route_done=1`, `completed=2` within 450 s) and a warm-reset manual capture (`state=1`, `error=0`). The board was handed over. The later QEMU optimization branch is not flashed; 14.51 FPS remains the latest measured board result.
 
 ## Tests
 
@@ -42,6 +50,11 @@ compiler link-test covers `__aeabi_memcpy/memmove`. The final combined image is 
 readback took 212.44 s and the readback SHA-256 matched. Manual capture
 measured 309 frames in 20.12 s (15.36 FPS) at 400 kHz; autopilot finished
 both levels in 318.61 s.
+
+QEMU acceptance on 2026-11-27: `test_qemu_perf.py`, render/reference/runtime,
+determinism, doors, HUD, walkthrough, size, flash build and flash-image checks
+pass. The current unflashed image has firmware 74,784 B, data+bss 33,508 B and
+combined size 698,158 B.
 
 Игровые
 сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с
