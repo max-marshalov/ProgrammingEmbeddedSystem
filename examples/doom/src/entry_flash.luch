@@ -26,6 +26,7 @@ pub fn run() {
     if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), MAP_INDEX) {
         platform.fail(5); return;
     }
+    platform.set_state(1u32);
     platform.set_stage(20u32);
     let frames: u32 = 0;
     let game_ticks: u32 = 0;

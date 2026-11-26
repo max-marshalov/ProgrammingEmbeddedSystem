@@ -23,6 +23,23 @@ $LUCH src/main.luch --profile flash --llvm-bin /usr/bin -o /tmp/doom-flash.bin
 нужны `clang`, `ld.lld` и `llvm-objcopy` LLVM 23.1; путь передаётся через
 `--llvm-bin`.
 
+### Прошивка платы
+
+Firmware и ассеты собираются в один padded-образ: firmware занимает
+`0x08000000..0x08040000`, ассеты начинаются с `0x08040000`. Это одна
+flash-операция на холодный запуск, а не две последовательные.
+
+```bash
+mkdir -p build
+$LUCH src/main.luch --profile flash --llvm-bin /usr/bin -o build/doom-flash.bin
+python3 tools/build_flash_image.py --firmware build/doom-flash.bin \
+    --assets assets/doom_assets.bin --out build/doom-combined.bin
+sha256sum -c build/doom-combined.bin.sha256
+```
+
+Полный порядок запуска, recovery, CCM-диагностика и перепроверка T-13:
+[BOARD_RUN.md](BOARD_RUN.md). Аппаратная приёмка ещё не выполнена.
+
 Если `compiler/dist` не содержит свежий пакет, пересоберите его из корня
 репозитория:
 
@@ -52,6 +69,11 @@ QEMU-тесты используют уже собранный `assets/doom_asse
 движение и действия задаются tape: `forward`, `strafe`, `action` (маски 1/2/4 —
 биты 0/1/2: use/fire/pickup), `turn` на кадр. Клавиатура 3×4 сидит на
 PCA9538 (`0x71`), дисплей SSD1306 (`0x3C`) — на I2C1, 400 кГц.
+
+На плате можно отключить клавиатуру и задать детерминированный проход через
+CCM tape: `0xA5` в `0x10000004`, карта 0/1 в `0x10000008`.
+`tools/board_capture.py` записывает tape, сбрасывает плату и сохраняет кадр,
+CCM-диагностику и FPS в JSON. Подробности — в `BOARD_RUN.md`.
 
 HUD: `H` — HP, `A` — armor, `B` — bullets (текущий боезапас). Группы
 разделены промежутками; цифры 3×5, подписи `H/A/B` — легенда.
@@ -98,7 +120,7 @@ COMPILER=../../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_determinism.sh` | повторяемость кадра |
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_doors.sh`, `test_exit.sh` | дверь special 1 и exit-переключатель |
-| `test_flash_build.sh` | flash-профиль, PLL/I2C register pins |
+| `test_flash_build.sh`, `test_flash_image.py`, `test_board_capture.py` | flash-профиль, register pins, combined image, SHA-256 и CCM parser |
 | `test_specials.sh` | лифт 62/88, floor 36, damage, GR 46, scroll 48, donut 9, secret, transition |
 | `test_size.sh`, `test_perf.sh` | 2 MiB flash, data+bss, скорость |
 | `test_walk.sh`, `test_walkthrough.sh` | M6: E1M1/E1M2 от spawn до exit на радиусе 16 |
@@ -210,4 +232,7 @@ src/probes/dispatch.luch   cfg-выбор пробника
 src/probes/probe_*.luch    диагностические программы
 src/*.luch                 общий движок
 assets/doom_assets.bin     контейнер ассетов
+BOARD_RUN.md              аппаратный запуск, recovery и T-13
+tools/build_flash_image.py  firmware + assets в один flash-образ
+tools/board_capture.py   CCM/DWT capture с реальной платы
 ```

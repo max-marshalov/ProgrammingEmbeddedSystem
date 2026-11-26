@@ -12,13 +12,13 @@ Branch: `feature/doom-port`.
 - M4: movement, collision, doors, QEMU tape tests. `wall_between` overflow fixed by converting 16.16 deltas to map units before the cross products; `test_m4.sh` now passes movement/combat/door, `test_keys.sh` passes red key + red door.
 - M6: stateful radius-16 route for E1M1/E1M2 (202/437 waypoints), doors/lifts/key/exit actions; QEMU `test_walk` and `test_walkthrough` pass 2 levels in 3336 ticks, end `(-311,2337)`; independent M6 re-review not run.
 - M5/P1 core (initial M5 review FAIL; P1.8 acceptance and re-review pending): `specials.luch` dispatcher for doors 1/28/31/103/46, lifts 62/88, floor 36, donut 9, scroll 48, sector damage/light/secrets; player z/step/ceiling and floor carry; ammo pools, weapons 1–7, chainsaw, HUD H/A/B groups (health/armor/ammo), keys/secrets; E1M1→E1M2 carry; projectile update for imp/rocket/plasma with wall/monster collision (simplified, no projectile sprites). `test_m4`, `test_keys`, `test_doors`, `test_exit`, `test_render`, `test_reference`, `test_runtime`, `test_determinism`, `test_map`, `test_size`, `test_video`, `test_walk`, `test_walkthrough` green.
-- M7: host render 0.243 ms/frame; flash image 84,560 B; assets 436,014 B; data+bss 35,232 B. Video buffer moved to `0x2001C000`, 12 frames (`_ebss=0x2001b31c`).
+- M7: host render 0.243 ms/frame; flash image 102,336 B; assets 436,014 B; data+bss 43,952 B. Video buffer moved to `0x2001C000`, 12 frames (`_ebss=0x2001b31c`).
 - Current layout: one `src/main.luch`; `entry_qemu`/`entry_flash` and
   `platform_qemu`/`platform_flash` selected by `--profile`; probes live in
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
   `examples/doom/src` — единое дерево модулей; пробники выбираются
   feature-флагами.
-- Flash layer builds; hardware timing/display not verified.
+- Flash layer builds; combined firmware+assets image and board capture tooling are prepared. Hardware timing/display/keypad and T-13 remain unverified.
 
 ## Open blockers
 
@@ -32,7 +32,13 @@ Branch: `feature/doom-port`.
 `test_reference.sh`, `test_determinism.sh`, `test_m4.sh`, `test_keys.sh`,
 `test_map.sh`, `test_size.sh`, `test_perf.sh`, `test_video.sh`,
 `test_doors.sh`, `test_exit.sh`, `test_walk.sh` и `test_walkthrough.sh` — зелёные; walkthrough проходит оба
-уровня на радиусе 16. Игровые
+уровня на радиусе 16.
+
+Focused board-readiness checks on 2026-11-26: `test_flash_build.sh`,
+`test_size.sh`, `test_flash_image.py` (15 tests) and `test_board_capture.py`
+(3 tests) pass. The combined image is 698,158 B; no board command was run.
+
+Игровые
 сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с
 `--profile qemu --feature probe --feature probe_<name>`. `test_m4.sh`,
 `test_keys.sh`, `test_map.sh`, `test_render.sh` и `test_determinism.sh`

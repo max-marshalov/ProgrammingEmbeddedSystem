@@ -24,6 +24,7 @@ const TOTAL_CYCLES_BASE: u32 = 0x10008430;
 const LAST_INPUT_BASE: u32 = 0x10008434;
 const I2C_SPEED_BASE: u32 = 0x10008438;
 const I2C_LAST_BASE: u32 = 0x1000843C;
+const CYCLE_WRAPS_BASE: u32 = 0x10008440;
 const TAPE_BASE: u32 = 0x10000000;
 const FRAME_BYTES: u32 = 1024;
 const DEMCR: u32 = 0xE000EDFC;
@@ -39,6 +40,8 @@ static READY: bool = false;
 static I2C_ERROR: u32 = I2C_ERR_NONE;
 static I2C_HZ: u32 = 400000;
 static INPUT_ERROR: bool = false;
+static LAST_CYCLE: u32 = 0;
+static CYCLE_WRAPS: u32 = 0;
 
 fn wait_cycles(n: u32) {
     let i: u32 = 0;
@@ -65,6 +68,7 @@ fn diagnostics_init() {
     @write_volatile_u32(LAST_INPUT_BASE, 0u32);
     @write_volatile_u32(I2C_SPEED_BASE, 0u32);
     @write_volatile_u32(I2C_LAST_BASE, 0u32);
+    @write_volatile_u32(CYCLE_WRAPS_BASE, 0u32);
     I2C_ERROR = I2C_ERR_NONE;
     INPUT_ERROR = false;
 }
@@ -73,9 +77,19 @@ fn timing_init() {
     @write_volatile_u32(DEMCR, @read_volatile_u32(DEMCR) | 0x01000000u32);
     @write_volatile_u32(DWT_CYCCNT, 0u32);
     @write_volatile_u32(DWT_CTRL, @read_volatile_u32(DWT_CTRL) | 0x00000001u32);
+    LAST_CYCLE = 0u32;
+    CYCLE_WRAPS = 0u32;
 }
 
-fn cycle_count() -> u32 { return @read_volatile_u32(DWT_CYCCNT); }
+fn cycle_count() -> u32 {
+    let now: u32 = @read_volatile_u32(DWT_CYCCNT);
+    if now < LAST_CYCLE {
+        CYCLE_WRAPS = CYCLE_WRAPS + 1u32;
+        @write_volatile_u32(CYCLE_WRAPS_BASE, CYCLE_WRAPS);
+    }
+    LAST_CYCLE = now;
+    return now;
+}
 
 fn clock_init() -> bool {
     // HSE 25 MHz -> PLL 168 MHz, APB1 42 MHz, APB2 84 MHz.
