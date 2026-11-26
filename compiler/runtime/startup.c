@@ -55,6 +55,58 @@ void *__aeabi_memclr8(void *dest, size_t count)
     return memory_clear(dest, count);
 }
 
+/* Aggregate copies lower to the copy helpers at -Os.  memmove semantics also
+ * cover the memcpy entry points: copying backwards is required only when the
+ * ranges overlap, and the extra branch is irrelevant outside the frame loop. */
+__attribute__((optnone)) static void *memory_move(void *dest, const void *src, size_t count)
+{
+    unsigned char *out = (unsigned char *)dest;
+    const unsigned char *in = (const unsigned char *)src;
+    if (out == in || count == 0) {
+        return dest;
+    }
+    if ((uintptr_t)out < (uintptr_t)in) {
+        for (size_t i = 0; i < count; ++i) {
+            out[i] = in[i];
+        }
+    } else {
+        for (size_t i = count; i > 0; --i) {
+            out[i - 1] = in[i - 1];
+        }
+    }
+    return dest;
+}
+
+void *__aeabi_memcpy(void *dest, const void *src, size_t count)
+{
+    return memory_move(dest, src, count);
+}
+
+void *__aeabi_memcpy4(void *dest, const void *src, size_t count)
+{
+    return memory_move(dest, src, count);
+}
+
+void *__aeabi_memcpy8(void *dest, const void *src, size_t count)
+{
+    return memory_move(dest, src, count);
+}
+
+void *__aeabi_memmove(void *dest, const void *src, size_t count)
+{
+    return memory_move(dest, src, count);
+}
+
+void *__aeabi_memmove4(void *dest, const void *src, size_t count)
+{
+    return memory_move(dest, src, count);
+}
+
+void *__aeabi_memmove8(void *dest, const void *src, size_t count)
+{
+    return memory_move(dest, src, count);
+}
+
 extern uint32_t __vector_table;
 extern uint32_t _sidata, _sdata, _edata, _sbss, _ebss;
 extern void luch_main(void);

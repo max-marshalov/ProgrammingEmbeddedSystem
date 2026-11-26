@@ -61,6 +61,42 @@ class FirmwareBuilderTest {
         }
     }
 
+    @Test fun `copy helpers resolve at link time`() {
+        val configured = System.getenv("LUCH_LLVM_BIN")?.let(Path::of)
+        assumeTrue(llvm23Available(configured), "LLVM 23.1 tools not available; set LUCH_LLVM_BIN")
+        val originalRuntime = Path.of("runtime")
+        val runtime = temp.resolve("copy runtime")
+        Files.createDirectory(runtime)
+        for (name in listOf("startup.c", "vectors.S", "flash.ld", "qemu.ld")) {
+            Files.copy(originalRuntime.resolve(name), runtime.resolve(name))
+        }
+        val ir = """
+            declare ptr @__aeabi_memcpy(ptr, ptr, i32)
+            declare ptr @__aeabi_memcpy4(ptr, ptr, i32)
+            declare ptr @__aeabi_memcpy8(ptr, ptr, i32)
+            declare ptr @__aeabi_memmove(ptr, ptr, i32)
+            declare ptr @__aeabi_memmove4(ptr, ptr, i32)
+            declare ptr @__aeabi_memmove8(ptr, ptr, i32)
+            define void @luch_main() {
+              %a = alloca [64 x i8]
+              %b = alloca [64 x i8]
+              %ap = getelementptr [64 x i8], ptr %a, i32 0, i32 0
+              %bp = getelementptr [64 x i8], ptr %b, i32 0, i32 0
+              call ptr @__aeabi_memcpy(ptr %ap, ptr %bp, i32 64)
+              call ptr @__aeabi_memcpy4(ptr %ap, ptr %bp, i32 64)
+              call ptr @__aeabi_memcpy8(ptr %ap, ptr %bp, i32 64)
+              call ptr @__aeabi_memmove(ptr %ap, ptr %bp, i32 64)
+              call ptr @__aeabi_memmove4(ptr %ap, ptr %bp, i32 64)
+              call ptr @__aeabi_memmove8(ptr %ap, ptr %bp, i32 64)
+              ret void
+            }
+        """.trimIndent()
+        for (profile in FirmwareProfile.entries) {
+            val result = FirmwareBuilder.build(ir, profile, runtime, configured)
+            assertInstanceOf(FirmwareResult.Success::class.java, result, result.toString())
+        }
+    }
+
     @Test fun `LLVM links Cortex M4 firmware with dynamic signed and unsigned division`() {
         val configured = System.getenv("LUCH_LLVM_BIN")?.let(Path::of)
         assumeTrue(llvm23Available(configured), "LLVM 23.1 tools not available; set LUCH_LLVM_BIN")
