@@ -359,11 +359,11 @@ pub fn init() -> bool {
     while i < FRAME_BYTES { @write_volatile_u8(FRAME_BASE + i, 0u8); i = i + 1; }
     set_stage(4u32);
     if !peripherals_init() { return false; }
-    set_stage(5u32);
     if !i2c_configure(400000u32) { return false; }
     if !ssd1306_probe() {
         if !i2c_configure(100000u32) { return false; }
     }
+    set_stage(5u32);
     READY = true;
     return true;
 }

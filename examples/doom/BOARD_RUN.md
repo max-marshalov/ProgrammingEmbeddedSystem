@@ -203,9 +203,9 @@ Stage values:
 | 0 | diagnostics reset and tape validation |
 | 1 | clock |
 | 2 | timing |
-| 3 | I2C 400 kHz |
+| 3 | I2C 100 kHz panel init |
 | 4 | GPIO/peripherals |
-| 5 | init complete |
+| 5 | init complete (400 kHz armed or fallback selected) |
 | 10/11/12 | asset validation/spawn/render init |
 | 20 | frame begin |
 | 21 | input |
@@ -245,9 +245,9 @@ Record at least:
 - warm run: reset and capture again without reflashing to expose state/reset
   assumptions.
 
-If 400 kHz is not reliable, the firmware retries the peripheral sequence at
-100 kHz. Record `i2c_speed_hz=100000`; do not report the 400 kHz timing target
-as met.
+Init brings the panel up at 100 kHz, then arms 400 kHz and probes the panel
+with `0x00`, `0xAF`. If the probe fails, the firmware keeps running at 100 kHz.
+Record `i2c_speed_hz=100000`; do not report the 400 kHz timing target as met.
 
 ## 7. T-13 revalidation protocol
 
