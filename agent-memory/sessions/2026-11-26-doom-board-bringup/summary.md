@@ -10,3 +10,7 @@
   the board: verify/readback hash passed, PC/MSP and UART `DONE code=0` OK.
 - Current UID differs from the earlier stand record; treat as a potentially
   different board and keep measurements setup-specific.
+- T-13 trial 1 was cancelled during program A; cancellation errors are not a
+  board-failure result. Safe recovery restored the board again.
+- RAM `08_oled` passed (94 ms@100 kHz, 24 ms@400 kHz, all rc=0); operator
+  confirmed readable OLED text.

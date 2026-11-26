@@ -108,6 +108,11 @@ That config uses 100 kHz, reset-start/reset-init overrides and
 are expected; the operation is slower. Never retry a failed normal-config
 program in the same power session: cold-cycle first, then use this fallback.
 
+Before T-13 or the first Doom flash, run RAM `08_oled` and require visible,
+readable output. A blank OLED under `00_identity` is expected because that
+probe does not drive the display, but it is not sufficient evidence that the
+OLED path works.
+
 ## 4. Host capture tool
 
 `tools/board_capture.py` starts OpenOCD, restores a 12-byte CCM tape, resets

@@ -123,8 +123,34 @@ record `003b00293039510a38303439`. Treat this session as a potentially
 different physical board; do not assume an old backup or old board-specific
 measurement applies.
 
+## Interrupted T-13 and OLED gate
+
+T-13 trial 1 was started, then cancelled at the operator's request before any
+result was produced. `program-A.log` ended with:
+
+```text
+Error: libusb_handle_events() failed with LIBUSB_ERROR_INTERRUPTED
+Error: error while flushing MPSSE queue: -4
+```
+
+Those errors are consistent with cancelling OpenOCD during programming, not
+with a reproduced T-13 flash failure. No OpenOCD or UART-capture process
+remained. Because the operation had started, the board was treated as having
+uncertain flash contents.
+
+After another operator cold boot, safe-config `00_identity` recovery again
+programmed, verified and read back with the expected hash. The first attempt
+to invoke `host/run_ram.sh` directly failed with `Permission denied`; the
+script is not executable in this checkout. Running it through `bash` loaded
+the RAM `08_oled` image successfully.
+
+`08_oled` reported I2C init 0, OLED init 0, every draw `rc=0`, 94 ms per frame
+at 100 kHz, 24 ms at 400 kHz and `DONE code=0`. The operator confirmed the
+final readable `LUCH / F427 / I2C OK / 128X64` text on the OLED. Raw logs:
+`tmp/manual-run/20261126T173655/06-recovery-oled/`.
+
 ## Next gate
 
-Proceed to the RAM-only peripheral probes. T-13 must use the safe-flash config
-on this setup, and its result applies only to this board/adapter/power/USB
-combination.
+The display path is now visibly verified. Resume T-13 with the safe-flash
+config, one trial at a time and a cold boot before each trial. Its result
+applies only to this board/adapter/power/USB combination.

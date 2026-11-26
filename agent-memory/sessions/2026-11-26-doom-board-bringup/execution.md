@@ -45,3 +45,15 @@
 - Current UID `003a00313039510a38303439` differs from the earlier stand UID;
   treat this as potentially a different board.
 - Next: RAM `17_keypad`/`24_bus_mix`, then safe-config T-13 trials.
+
+## Stage 5 — interrupted T-13 and OLED verification
+
+- T-13 trial 1 was cancelled during program A at the operator's request.
+  OpenOCD ended with `LIBUSB_ERROR_INTERRUPTED` / MPSSE flush `-4`; no process
+  remained. This is cancellation, not a reproduced T-13 result.
+- Another cold boot plus safe recovery restored `00_identity` and readback.
+- Direct `run_ram.sh` invocation failed with `Permission denied`; invoking it
+  through `bash` loaded RAM `08_oled` successfully.
+- OLED: all draws rc=0, 94 ms@100 kHz, 24 ms@400 kHz, `DONE code=0`; operator
+  confirmed readable `LUCH / F427 / I2C OK / 128X64`.
+- Next: resume T-13 one trial at a time with safe config.
