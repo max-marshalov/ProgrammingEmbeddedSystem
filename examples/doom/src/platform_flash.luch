@@ -14,8 +14,15 @@ const TICKS_BASE: u32 = 0x10008408;
 const TAPE_BASE: u32 = 0x10000000;
 const FRAME_BYTES: u32 = 1024;
 
+const I2C_ERR_NONE: u32 = 0;
+const I2C_ERR_NACK: u32 = 2;
+const I2C_ERR_TIMEOUT: u32 = 3;
+const I2C_ERR_BUS: u32 = 4;
+
 static FRAME: u8[1024] = [0; 1024];
 static READY: bool = false;
+static I2C_ERROR: u32 = I2C_ERR_NONE;
+static I2C_HZ: u32 = 400000;
 
 fn wait_cycles(n: u32) {
     let i: u32 = 0;
@@ -63,40 +70,51 @@ fn i2c_clear_flags() {
     let sr2: u16 = @read_volatile_u16(I2C1 + 0x18);
 }
 
+fn i2c_set_error(code: u32) {
+    if I2C_ERROR == I2C_ERR_NONE { I2C_ERROR = code; }
+}
+
 fn i2c_wait_flag(flag: u16) -> bool {
     let guard: u32 = 0;
     while guard < 100000u32 {
         let sr1: u16 = @read_volatile_u16(I2C1 + 0x14);
-        if (sr1 & 0x0400u16) != 0u16 {
+        if (sr1 & 0x0F00u16) != 0u16 {
+            if (sr1 & 0x0400u16) != 0u16 { i2c_set_error(I2C_ERR_NACK); }
+            else { i2c_set_error(I2C_ERR_BUS); }
             i2c_clear_flags();
             return false;
         }
         if (sr1 & flag) != 0u16 { return true; }
         guard = guard + 1;
     }
+    i2c_set_error(I2C_ERR_TIMEOUT);
     return false;
 }
 
-fn i2c_start(addr: u8) -> bool {
+fn i2c_start_mode(addr: u8, read: bool) -> bool {
     i2c_clear_flags();
-    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) | 0x0100u16);
+    I2C_ERROR = I2C_ERR_NONE;
+    if (@read_volatile_u16(I2C1 + 0x18) & 0x0001u16) != 0u16 {
+        i2c_set_error(I2C_ERR_BUS);
+        return false;
+    }
+    let cr1: u16 = @read_volatile_u16(I2C1 + 0x00);
+    @write_volatile_u16(I2C1 + 0x00, cr1 | 0x0500u16);
     if !i2c_wait_flag(0x0001u16) { return false; }
-    @write_volatile_u8(I2C1 + 0x10, addr << 1);
+    let dr: u8 = addr << 1;
+    if read { dr = dr | 1u8; }
+    @write_volatile_u8(I2C1 + 0x10, dr);
     if !i2c_wait_flag(0x0002u16) { return false; }
     i2c_clear_flags();
+    if read {
+        let cr1: u16 = @read_volatile_u16(I2C1 + 0x00);
+        @write_volatile_u16(I2C1 + 0x00, (cr1 & 0xFBFFu16) | 0x0200u16);
+    }
     return true;
 }
 
-fn i2c_start_read(addr: u8) -> bool {
-    i2c_clear_flags();
-    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) | 0x0100u16);
-    if !i2c_wait_flag(0x0001u16) { return false; }
-    @write_volatile_u8(I2C1 + 0x10, (addr << 1) | 1u8);
-    if !i2c_wait_flag(0x0002u16) { return false; }
-    i2c_clear_flags();
-    @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) & 0xFBFFu16);
-    return true;
-}
+fn i2c_start(addr: u8) -> bool { return i2c_start_mode(addr, false); }
+fn i2c_start_read(addr: u8) -> bool { return i2c_start_mode(addr, true); }
 
 fn i2c_send(v: u8) -> bool {
     if !i2c_wait_flag(0x0080u16) { return false; }
@@ -109,53 +127,87 @@ fn i2c_read_byte() -> u32 {
     return @read_volatile_u8(I2C1 + 0x10) as u32;
 }
 
-fn i2c_end() {
+fn i2c_end() -> bool {
     @write_volatile_u16(I2C1 + 0x00, @read_volatile_u16(I2C1 + 0x00) | 0x0200u16);
+    let guard: u32 = 0;
+    while guard < 100000u32 {
+        if (@read_volatile_u16(I2C1 + 0x18) & 0x0001u16) == 0u16 { return true; }
+        guard = guard + 1;
+    }
+    i2c_set_error(I2C_ERR_TIMEOUT);
+    return false;
 }
 
 fn write_reg(addr: u8, reg: u8, value: u8) -> bool {
     if !i2c_start(addr) { i2c_end(); return false; }
     if !i2c_send(reg) { i2c_end(); return false; }
     if !i2c_send(value) { i2c_end(); return false; }
-    i2c_end();
-    return true;
+    return i2c_end();
+}
+
+fn read_reg(addr: u8, reg: u8) -> u32 {
+    if !i2c_start(addr) { i2c_end(); return 0xFFFFFFFFu32; }
+    if !i2c_send(reg) { i2c_end(); return 0xFFFFFFFFu32; }
+    if !i2c_end() { return 0xFFFFFFFFu32; }
+    if !i2c_start_read(addr) { i2c_end(); return 0xFFFFFFFFu32; }
+    let value: u32 = i2c_read_byte();
+    if !i2c_end() { return 0xFFFFFFFFu32; }
+    return value;
+}
+
+fn pca9538_pin_output(pin: u32, value: bool) -> bool {
+    let config: u32 = read_reg(PCA, 0x03u8);
+    if config == 0xFFFFFFFFu32 { return false; }
+    let next_config: u8 = (config & (~(1u32 << pin))) as u8;
+    if !write_reg(PCA, 0x03u8, next_config) { return false; }
+    let output: u32 = read_reg(PCA, 0x01u8);
+    if output == 0xFFFFFFFFu32 { return false; }
+    let next_output: u32 = output & (~(1u32 << pin));
+    if value { next_output = next_output | (1u32 << pin); }
+    return write_reg(PCA, 0x01u8, next_output as u8);
+}
+
+fn pca9538_reset_oled() -> bool {
+    if !pca9538_pin_output(0u32, true) { return false; }
+    wait_cycles(1000);
+    if !pca9538_pin_output(0u32, false) { return false; }
+    wait_cycles(1000);
+    return pca9538_pin_output(0u32, true);
 }
 
 fn ssd1306_init() -> bool {
-    if !write_reg(PCA, 0x01u8, 0xEFu8) { return false; }
-    wait_cycles(1000);
-    if !write_reg(PCA, 0x03u8, 0xEFu8) { return false; }
-    wait_cycles(1000);
+    if !pca9538_reset_oled() { return false; }
     if !i2c_start(0x3Cu8) { i2c_end(); return false; }
     if !i2c_send(0x00u8) { i2c_end(); return false; }
-    let cmds: u8[25] = [0xAE,0xD5,0x80,0xA8,0x3F,0xD3,0x00,0x40,0x8D,0x14,0x20,0x00,0xA1,0xC8,0xDA,0x12,0x81,0xCF,0xD9,0xF1,0xDB,0x40,0xA4,0xA6,0xAF];
+    let cmds: u8[24] = [0xAE,0x20,0x00,0xC8,0x40,0x81,0xFF,0xA6,0xA8,0x3F,0xA4,0xD3,0x00,0xD5,0xF0,0xD9,0x22,0xDA,0x12,0xDB,0x20,0x8D,0x14,0xAF];
     let i: u32 = 0;
-    while i < 25 {
+    while i < 24 {
         if !i2c_send(cmds[i]) { i2c_end(); return false; }
         i = i + 1;
     }
-    i2c_end();
-    return true;
+    return i2c_end();
 }
 
-fn ssd1306_flush() {
+fn ssd1306_flush() -> bool {
     let page: u32 = 0;
     while page < 8 {
-        if i2c_start(0x3Cu8) {
-            i2c_send(0x00u8);
-            i2c_send(0xB0u8 + (page as u8));
-            i2c_send(0x00u8);
-            i2c_send(0x10u8);
-            i2c_end();
-            if i2c_start(0x3Cu8) {
-                i2c_send(0x40u8);
-                let i: u32 = 0;
-                while i < 128 { i2c_send(FRAME[page * 128 + i]); i = i + 1; }
-                i2c_end();
-            }
+        if !i2c_start(0x3Cu8) { i2c_end(); return false; }
+        if !i2c_send(0x00u8) { i2c_end(); return false; }
+        if !i2c_send(0xB0u8 + (page as u8)) { i2c_end(); return false; }
+        if !i2c_send(0x00u8) { i2c_end(); return false; }
+        if !i2c_send(0x10u8) { i2c_end(); return false; }
+        if !i2c_end() { return false; }
+        if !i2c_start(0x3Cu8) { i2c_end(); return false; }
+        if !i2c_send(0x40u8) { i2c_end(); return false; }
+        let i: u32 = 0;
+        while i < 128 {
+            if !i2c_send(FRAME[page * 128 + i]) { i2c_end(); return false; }
+            i = i + 1;
         }
+        if !i2c_end() { return false; }
         page = page + 1;
     }
+    return true;
 }
 
 fn keypad_init() -> bool {
@@ -163,32 +215,58 @@ fn keypad_init() -> bool {
     return write_reg(KEYPAD, 0x01u8, 0x0Fu8);
 }
 
-pub fn init() -> bool {
-    if !clock_init() { return false; }
-    // RCC: GPIOB and I2C1 clocks.
-    @write_volatile_u32(RCC + 0x30, @read_volatile_u32(RCC + 0x30) | 0x00000002u32);
-    @write_volatile_u32(RCC + 0x40, @read_volatile_u32(RCC + 0x40) | 0x00200000u32);
-    // PB8/PB9 AF4, open-drain, high speed, pull-up.
-    let moder: u32 = @read_volatile_u32(GPIOB + 0x00);
-    @write_volatile_u32(GPIOB + 0x00, moder & 0xFFF0FFFFu32 | 0x000A0000u32);
-    @write_volatile_u32(GPIOB + 0x04, @read_volatile_u32(GPIOB + 0x04) | 0x00000300u32);
-    @write_volatile_u32(GPIOB + 0x08, @read_volatile_u32(GPIOB + 0x08) | 0x000A0000u32);
-    @write_volatile_u32(GPIOB + 0x0C, @read_volatile_u32(GPIOB + 0x0C) | 0x00050000u32);
-    @write_volatile_u32(GPIOB + 0x24, (@read_volatile_u32(GPIOB + 0x24) & 0xFFFFFF00u32) | 0x00000044u32);
-    // I2C1 400 kHz at 42 MHz APB1: FREQ=42, CCR=0x8023, TRISE=14.
+fn i2c_configure(hz: u32) -> bool {
+    if hz != 400000u32 && hz != 100000u32 { return false; }
+    if (@read_volatile_u16(I2C1 + 0x18) & 0x0001u16) != 0u16 {
+        i2c_set_error(I2C_ERR_BUS);
+        return false;
+    }
     @write_volatile_u16(I2C1 + 0x00, 0u16);
     @write_volatile_u16(I2C1 + 0x00, 0x8000u16);
     wait_cycles(100);
     @write_volatile_u16(I2C1 + 0x00, 0u16);
     @write_volatile_u16(I2C1 + 0x04, 42u16);
     @write_volatile_u16(I2C1 + 0x24, 0u16);
-    @write_volatile_u16(I2C1 + 0x1C, 0x8023u16);
-    @write_volatile_u16(I2C1 + 0x20, 14u16);
+    if hz == 400000u32 {
+        let ccr: u32 = (42000000u32 + (3u32 * hz) / 2u32) / (3u32 * hz);
+        @write_volatile_u16(I2C1 + 0x1C, (ccr | 0x8000u32) as u16);
+        @write_volatile_u16(I2C1 + 0x20, 13u16);
+    } else {
+        let ccr: u32 = (42000000u32 + hz) / (2u32 * hz);
+        @write_volatile_u16(I2C1 + 0x1C, ccr as u16);
+        @write_volatile_u16(I2C1 + 0x20, 43u16);
+    }
     @write_volatile_u16(I2C1 + 0x00, 0x0401u16);
+    I2C_ERROR = I2C_ERR_NONE;
+    I2C_HZ = hz;
+    return true;
+}
+
+fn peripherals_init() -> bool {
+    if !ssd1306_init() { return false; }
+    return keypad_init();
+}
+
+
+pub fn init() -> bool {
+    if !clock_init() { return false; }
+    // RCC: GPIOB and I2C1 clocks.
+    @write_volatile_u32(RCC + 0x30, @read_volatile_u32(RCC + 0x30) | 0x00000002u32);
+    @write_volatile_u32(RCC + 0x40, @read_volatile_u32(RCC + 0x40) | 0x00200000u32);
+    // PB8/PB9 AF4, open-drain, high speed; external 10 kOhm pull-ups.
+    let moder: u32 = @read_volatile_u32(GPIOB + 0x00);
+    @write_volatile_u32(GPIOB + 0x00, moder & 0xFFF0FFFFu32 | 0x000A0000u32);
+    @write_volatile_u32(GPIOB + 0x04, @read_volatile_u32(GPIOB + 0x04) | 0x00000300u32);
+    @write_volatile_u32(GPIOB + 0x08, @read_volatile_u32(GPIOB + 0x08) | 0x000A0000u32);
+    @write_volatile_u32(GPIOB + 0x0C, @read_volatile_u32(GPIOB + 0x0C) & 0xFFF0FFFFu32);
+    @write_volatile_u32(GPIOB + 0x24, (@read_volatile_u32(GPIOB + 0x24) & 0xFFFFFF00u32) | 0x00000044u32);
+    if !i2c_configure(400000u32) { return false; }
     let i: u32 = 0;
     while i < FRAME_BYTES { FRAME[i] = 0; i = i + 1; }
-    if !ssd1306_init() { return false; }
-    if !keypad_init() { return false; }
+    if !peripherals_init() {
+        if !i2c_configure(100000u32) { return false; }
+        if !peripherals_init() { return false; }
+    }
     READY = true;
     return true;
 }
@@ -208,11 +286,17 @@ pub fn plot(x: i32, y: i32, value: bool) {
     if value { FRAME[(uy >> 3) * 128 + ux] = FRAME[(uy >> 3) * 128 + ux] | bit; }
     else { FRAME[(uy >> 3) * 128 + ux] = FRAME[(uy >> 3) * 128 + ux] & (0xFFu8 - bit); }
 }
-pub fn flush() { if READY { ssd1306_flush(); } }
+pub fn flush() -> bool { if READY { return ssd1306_flush(); } return false; }
 
 fn keypad_rest() {
     write_reg(KEYPAD, 0x03u8, 0xF0u8);
     write_reg(KEYPAD, 0x01u8, 0x0Fu8);
+}
+
+fn keypad_rest_keep_error() {
+    let error: u32 = I2C_ERROR;
+    keypad_rest();
+    I2C_ERROR = error;
 }
 
 // 4 rows x 3 columns, active low. Return one bit per key (row*3+col),
@@ -222,16 +306,16 @@ pub fn scan() -> u32 {
     let row: u32 = 0;
     while row < 4 {
         let cfg: u8 = (0xF0u32 | (0x0Fu32 & (~(1u32 << row)))) as u8;
-        if !write_reg(KEYPAD, 0x03u8, cfg) { keypad_rest(); return 0xFFFFFFFFu32; }
-        if !write_reg(KEYPAD, 0x01u8, 0x00u8) { keypad_rest(); return 0xFFFFFFFFu32; }
+        if !write_reg(KEYPAD, 0x03u8, cfg) { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
+        if !write_reg(KEYPAD, 0x01u8, 0x00u8) { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
         wait_cycles(2000);
-        if !i2c_start(KEYPAD) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
-        if !i2c_send(0x00u8) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
-        i2c_end();
-        if !i2c_start_read(KEYPAD) { i2c_end(); keypad_rest(); return 0xFFFFFFFFu32; }
+        if !i2c_start(KEYPAD) { i2c_end(); keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
+        if !i2c_send(0x00u8) { i2c_end(); keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
+        if !i2c_end() { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
+        if !i2c_start_read(KEYPAD) { i2c_end(); keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
         let v: u32 = i2c_read_byte();
-        i2c_end();
-        if v == 0xFFFFFFFFu32 { keypad_rest(); return 0xFFFFFFFFu32; }
+        if !i2c_end() { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
+        if v == 0xFFFFFFFFu32 { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
         let col: u32 = 0;
         while col < 3 {
             if (v & (1u32 << (4u32 + col))) == 0u32 {
@@ -267,3 +351,5 @@ pub fn fail(code: u32) { set_error(code); @trap(); }
 pub fn ticks() -> u32 { return @read_volatile_u32(TICKS_BASE); }
 pub fn tape_u16(index: u32) -> u16 { return 0; }
 pub fn tape_u32(index: u32) -> u32 { return 0; }
+pub fn i2c_error() -> u32 { return I2C_ERROR; }
+pub fn i2c_speed() -> u32 { return I2C_HZ; }

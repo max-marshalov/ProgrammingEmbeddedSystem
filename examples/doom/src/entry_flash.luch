@@ -50,6 +50,8 @@ pub fn run() {
         }
         render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
         render.set_view_z(player.z() + 41);
-        if render.frame() { hud.draw(); platform.flush(); }
+        if !render.frame() { platform.fail(7); return; }
+        hud.draw();
+        if !platform.flush() { platform.fail(6); return; }
     }
 }
