@@ -33,7 +33,7 @@ python3 tools/build_flash_image.py \
   --firmware build/doom-flash.bin \
   --assets assets/doom_assets.bin \
   --out build/doom-combined.bin
-sha256sum -c build/doom-combined.bin.sha256
+(cd build && sha256sum -c doom-combined.bin.sha256)
 stat -c 'combined size: %s bytes' build/doom-combined.bin
 ```
 

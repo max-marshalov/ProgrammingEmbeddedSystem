@@ -34,7 +34,7 @@ mkdir -p build
 $LUCH src/main.luch --profile flash --llvm-bin /usr/bin -o build/doom-flash.bin
 python3 tools/build_flash_image.py --firmware build/doom-flash.bin \
     --assets assets/doom_assets.bin --out build/doom-combined.bin
-sha256sum -c build/doom-combined.bin.sha256
+(cd build && sha256sum -c doom-combined.bin.sha256)
 ```
 
 Полный порядок запуска, recovery, CCM-диагностика и перепроверка T-13:

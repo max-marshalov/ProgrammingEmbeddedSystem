@@ -121,6 +121,31 @@ class FlashImageTest(unittest.TestCase):
             f"{digest}  {out_path.name}\n".encode("utf-8"),
         )
 
+    def test_sha256_sidecar_verifies_from_image_directory(self) -> None:
+        out_path = self.tmp / "nested" / "combined.bin"
+        flash.write_flash_image(self.firmware_path, self.assets_path, out_path)
+        sidecar_path = Path(f"{out_path}.sha256")
+
+        verified = subprocess.run(
+            ["sha256sum", "-c", sidecar_path.name],
+            cwd=out_path.parent,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(verified.returncode, 0, verified.stdout + verified.stderr)
+
+        out_path.write_bytes(out_path.read_bytes() + b"corrupt")
+        rejected = subprocess.run(
+            ["sha256sum", "-c", sidecar_path.name],
+            cwd=out_path.parent,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("FAILED", rejected.stdout + rejected.stderr)
+
     def test_cli_success(self) -> None:
         out_path = self.tmp / "cli" / "exact-name.bin"
         result = subprocess.run(
