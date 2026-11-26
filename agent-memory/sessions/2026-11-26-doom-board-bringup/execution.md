@@ -81,3 +81,12 @@
   anomaly recorded separately from the flash PASS.
 - Raw logs `tmp/manual-run/20261126T173655/09-t13-trial3/`.
 - Next gate: cold boot only and require readable OLED before further tests.
+
+## Stage 9 — keypad runs and explicit operator instructions
+
+- First `17_keypad`: all 12 keys down/up, CRC OK; hold/multi not captured.
+- Repeat reached ready but no start key; no scan.
+- Wrote `tmp/manual-run/20261126T173655/KEYPAD_INSTRUCTIONS.md` with row/column
+  mapping and explicit start signal.
+- Next run failed before ready: `I2C init=2` (`I2C1_ERR_TIMEOUT`).
+- No flash operation during RAM attempts; next gate is cold boot + OLED check.

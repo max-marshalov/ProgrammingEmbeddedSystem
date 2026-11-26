@@ -19,3 +19,6 @@
 - T-13 trial 2 PASS with safe config; A/B hashes, readbacks and UART passed.
 - T-13 flash repeatability passed 3/3 with safe config; trial 3 also exposed a
   reset/I2C anomaly (`i2c_init=2`, `FAIL code=1`) that needs a clean OLED gate.
+- Keypad all-12 passed once; hold/multi still unverified. Later RAM retry
+  failed before ready with `I2C init=2` timeout; explicit operator instructions
+  are in `tmp/manual-run/20261126T173655/KEYPAD_INSTRUCTIONS.md`.

@@ -200,3 +200,28 @@ conservative one-flash-operation-per-cold-boot rule until another board or an
 explicit policy change supports relaxing it. Before any further test, perform
 a cold boot without flash and require a readable OLED again; investigate the
 reset/I2C anomaly if it repeats.
+
+## RAM keypad attempts and operator instructions
+
+RAM `17_keypad` first run passed all 12 keys down/up with trace CRC OK. Hold
+and simultaneous-key acceptance were not captured in that run. A repeat
+reached `KEYPAD ready` but no key was pressed before the start timeout.
+
+At the operator's request, the exact row/column procedure was written to
+`tmp/manual-run/20261126T173655/KEYPAD_INSTRUCTIONS.md`. The following run was
+configured to emit an explicit `СТАРТ СЕЙЧАС` notification, but firmware failed
+before readiness:
+
+```text
+I2C init=2 hz=100000
+```
+
+`I2C1_ERR_TIMEOUT` is 2; this run never reached `KEYPAD ready`, so no key
+sequence was possible. No flash operation occurred in these RAM attempts.
+Raw logs are under `10-keypad/`, `11-keypad-hold-multi/`,
+`12-keypad-hold-multi/` and `13-keypad-hold-multi/`.
+
+## Next gate
+
+Cold power-cycle, require readable OLED, then retry keypad once from the clean
+boot. Do not treat hold/multi-touch as verified yet.
