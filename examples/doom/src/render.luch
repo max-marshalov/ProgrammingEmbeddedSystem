@@ -155,15 +155,13 @@ fn adjust_light(light: u8) -> i32 {
     return v;
 }
 
-fn flat_on(x: i32, y: i32, light: u8, floor: bool) -> bool {
-    let l: i32 = adjust_light(light);
+fn flat_on(x: i32, y: i32, tone: i32, legacy: i32) -> bool {
     if (STYLE & STYLE_FLAT_TONES) != 0u32 {
-        let q: i32 = (l * 5) >> 8;
         let th: i32 = DITHER2[(((y & 1) * 2) + (x & 1)) as u32] as i32;
-        return th < q;
+        return th < tone;
     }
     let th: i32 = dither(x, y) as i32;
-    return th < (l >> 4);
+    return th < legacy;
 }
 
 fn isqrt(n: i32) -> i32 {
@@ -255,20 +253,23 @@ fn fill_column(x: i32, depth: i32, front: u32) {
     if depth <= 0 { return; }
     // Heights and light are live sector state: doors, lifts and light specials
     // mutate them after the level loads. Only the flat picture is static.
-    let raw: map.Sector = map.sector(front);
+    let ceiling_pic: u16 = map.sector_ceiling_pic(front);
     let ceil: i32 = map.ceiling_height(front);
     let floor: i32 = map.floor_height(front);
     let light: u8 = map.sector_light(front);
+    let adjusted: i32 = adjust_light(light);
+    let tone: i32 = (adjusted * 5) >> 8;
+    let legacy: i32 = adjusted >> 4;
+    let d: u16 = (depth >> 16) as u16;
     let cy: i32 = screen_y(ceil, depth);
     let fy: i32 = screen_y(floor, depth);
     let y: i32 = 0;
     if cy < 0 { y = 0; }
     while y < cy && y < 64 {
-        if raw.ceiling_pic == SKY_FLAT { platform.plot(x, y, sky_at(x, y)); }
+        if ceiling_pic == SKY_FLAT { platform.plot(x, y, sky_at(x, y)); }
         else {
-            platform.plot(x, y, flat_on(x, y, light, false));
+            platform.plot(x, y, flat_on(x, y, tone, legacy));
             let zi: u32 = (y as u32) * 128u32 + x as u32;
-            let d: u16 = (depth >> 16) as u16;
             if d < ZBUF[zi] { ZBUF[zi] = d; }
         }
         y = y + 1;
@@ -276,9 +277,8 @@ fn fill_column(x: i32, depth: i32, front: u32) {
     y = fy + 1;
     if y < 0 { y = 0; }
     while y < 64 {
-        platform.plot(x, y, flat_on(x, y, light, true));
+        platform.plot(x, y, flat_on(x, y, tone, legacy));
         let zi: u32 = (y as u32) * 128u32 + x as u32;
-        let d: u16 = (depth >> 16) as u16;
         if d < ZBUF[zi] { ZBUF[zi] = d; }
         y = y + 1;
     }

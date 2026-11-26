@@ -163,6 +163,11 @@ pub fn sector(i: u32) -> Sector {
         tag: u16_at(at + 10) };
 }
 
+pub fn sector_ceiling_pic(i: u32) -> u16 {
+    if i >= VIEW.sectors { return 0xFFFFu16; }
+    return u16_at(VIEW.sectors_offset + i * 12 + 6);
+}
+
 pub fn reset_state() {
     let i: u32 = 0;
     while i < VIEW.sectors {
