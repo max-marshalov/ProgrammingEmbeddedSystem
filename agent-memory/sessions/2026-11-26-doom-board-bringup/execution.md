@@ -1,0 +1,26 @@
+# Execution log
+
+## Stage 0 — host preflight
+
+- Branch `test/doom-board-bringup`, HEAD `b2f6f4a`.
+- Serial device present; OpenOCD/GDB ports free.
+- All planned image hashes match.
+- Factory backup absent at `/tmp/opencode/sdk11m-backup/factory-sdk11m.bin`.
+
+## Stage 1 — read-only board probe
+
+- OpenOCD 500 kHz detected `stm32f427vit6.cpu` and Cortex-M4 r0p1.
+- `mdw 0xE0042000 1` returned no printed value; command exited zero.
+- Operator: OLED shows an unrelated program; no UART capture.
+- Operator accepted the no-backup risk for subsequent recovery flashing.
+- Next: operator cold power-cycle, then one `00_identity` flash operation.
+
+## Stage 2 — first recovery flash attempt
+
+- Operator cold-cycled DBG USB and authorized one `00_identity` program.
+- OpenOCD reported `device id = 0x20016419`, flash 2048 KiB.
+- Program failed: `Invalid ACK (0) in DAP response`; write to `0x20004048`.
+- Readback 3500 B succeeded; all bytes `0xFF`; SHA-256
+  `1d4e08a750e9098dd46c155be977f68c80708ca02f60aa07a76bf14ec1cf10e1`.
+- Raw logs: `tmp/manual-run/20261126T173655/01-identity/`.
+- Stopped; operator cold boot/USB change and RAM-only probe required next.
