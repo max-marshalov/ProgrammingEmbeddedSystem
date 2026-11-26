@@ -261,7 +261,10 @@ Preconditions:
   adapter speed 500 kHz, and exact host date;
 - verify both probe hashes from section 3;
 - cold power-cycle before every trial;
-- never write option bytes.
+- never write option bytes;
+- note that the historical T-13 observation used 500 kHz. The 2026-11-26
+  trials used the safe-workarea configuration (100 kHz reset/program);
+  500 kHz was not re-tested, so do not cite those trials as 500 kHz evidence.
 
 For each of three trials:
 

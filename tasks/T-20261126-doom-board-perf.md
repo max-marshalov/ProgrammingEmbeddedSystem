@@ -23,7 +23,7 @@
 - Залитый образ: combined 698,158 B, SHA-256
   `18ff8e78fce177428230e75c13c8af5c355a1c2ed76c3e84e3d18565ae331863`;
   program/verify 126 s, readback 214.34 s.
-- `examples/doom/build/doom-combined.bin` (SHA-256 `09a27e8d…`) собран в
+- `examples/doom/build/doom-combined.bin` (698,158 B) собран в
   18:52 с app-image компилятора от 2026-11-25 18:14, то есть ещё с `-O0`;
   он **не залит** и как новая версия не годится.
 - Коммит `362b9e6` перевёл program IR на общий `-Os` и добавил локальные
@@ -47,7 +47,7 @@
 
 ### 1. Пересобрать компилятор
 
-- `mv compiler/dist/linux /tmp/luch-dist-o0` (не удалять до успешной
+- `mv compiler/dist/linux compiler/dist/linux-o0` (не удалять до успешной
   сборки: `build-app.sh` отказывается писать в существующий каталог).
 - `sh compiler/tools/build-app.sh` из корня; при неудаче вернуть старый
   `dist` и разобраться с Maven/jpackage.
@@ -67,7 +67,7 @@ python3 tools/build_flash_image.py --firmware build/doom-flash.bin \
 
 Гейты до платы:
 
-- `tests/test_perf.sh` — ожидание около 0.723 ms/кадр на хосте;
+- `tests/test_perf.sh` — 0.67–0.80 ms/кадр на хосте (шум), фактические 0.697;
 - `tests/test_size.sh` — firmware ≤ 0x40000, data+bss < 192 KiB;
 - `tests/test_flash_build.sh`, `python3 tests/test_flash_image.py`;
 - `tests/test_render.sh`, `tests/test_reference.sh`, `tests/test_runtime.sh`;
