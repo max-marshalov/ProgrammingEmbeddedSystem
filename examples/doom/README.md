@@ -149,6 +149,8 @@ plugin: он считает исполненные guest-инструкции, t
 stores. Нужны C compiler, `pkg-config glib-2.0`, QEMU с поддержкой plugins и
 LLVM `llvm-addr2line`.
 
+Команды ниже выполняются из каталога `examples/doom`:
+
 ```bash
 python3 tests/test_qemu_perf.py
 python3 tools/qemu_perf.py --workload render --repeat 4
@@ -156,11 +158,18 @@ python3 tools/qemu_perf.py --workload stream --frames 16
 python3 tools/qemu_perf.py --workload stream --frames 256
 ```
 
-Отчёты пишутся в `build/qemu-perf/` вместе с SHA-256 образов, финальным кадром
-и top-32 hot blocks. Это динамическая работа гостя, а не циклы STM32F427 или
-FPS: QEMU не моделирует I2C/SSD1306, flash wait states, ART/cache и DWT.
-Wall-clock время QEMU под плагином не используется. Полный rendered route
-снимается отдельно через `tools/capture_stream.py --frames 3336 --keep-raw`.
+Отчёты пишутся в локальный gitignored-каталог `build/qemu-perf/` вместе с
+SHA-256 образов, финальным кадром и top-32 hot blocks. Это динамическая работа
+гостя, а не циклы STM32F427 или FPS: QEMU не моделирует I2C/SSD1306, flash wait
+states, ART/cache и DWT. Wall-clock время QEMU под плагином не используется.
+`test_qemu_perf.py` проверяет render/stream paths, schema/symbols, свежесть
+отчёта, malformed/truncated dumps и короткий stream frame limit. Полный rendered
+route снимается отдельно:
+
+```bash
+python3 tools/capture_stream.py --frames 3336 --keep-raw --format mp4
+```
+
 Текущая flat-span оптимизация объединяет до восьми вертикальных flat/sky
 пикселей в один page RMW. Последние before/after отчёты —
 `build/qemu-perf/flat-span-before-*` и `flat-span-after-*`; это по-прежнему

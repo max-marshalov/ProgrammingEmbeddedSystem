@@ -71,18 +71,18 @@ effect rules.
 
 ## Changelog
 
-- 2026-11-27: создана T-20261127-doom-review-fixes: устранение review findings
-  Doom/QEMU perf — profiler robustness, exact/stream regression gates и
-  согласование документации; статус in-progress.
+- 2026-11-27: выполнена T-20261127-doom-review-fixes: profiler validation,
+  canonical tape/dumps, exact render SHA-256 и stream-limit tests; документация
+  и evidence согласованы. Коммиты `f5d554b4`, `9a1108166`.
 
 - 2026-11-27: создана T-20261127-doom-flat-span: байтовый span-рендер
   `fill_column`, один framebuffer RMW на страницу вместо восьми пиксельных;
-  exact-output, TCG, full-route и resource gates. Реализация не начата.
+  exact-output, TCG, full-route и resource gates. Выполнена; отчёт в research.
 
 - 2026-11-27: создана T-20261127-doom-qemu-perf: воспроизводимый TCG-профиль
   Doom, фиксированные render/gameplay workload и оптимизация только измеренных
   hot paths. QEMU-counts не считаются циклами F427; board-приёмка отложена.
-  Реализация не начата.
+  Реализация завершена; exact frames, state и полный rendered route сохранены.
 
 - 2026-11-26: создана T-20261126-doom-fixed-timestep: нормализация скорости
   игры независимо от фактического fps; выполнять после запуска порта на

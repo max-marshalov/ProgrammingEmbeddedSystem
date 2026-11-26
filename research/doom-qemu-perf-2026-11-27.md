@@ -18,15 +18,18 @@ and the x86 host benchmark are not used as target timing evidence.
 Commands:
 
 ```sh
+cd examples/doom
 python3 tests/test_qemu_perf.py
 python3 tools/qemu_perf.py --workload render --repeat 4
 python3 tools/qemu_perf.py --workload stream --frames 16
+python3 tools/qemu_perf.py --workload stream --frames 256
 python3 tools/capture_stream.py --frames 3336 --keep-raw --format mp4
 ```
 
-Machine-readable reports are local under `examples/doom/build/qemu-perf/`.
-The plugin self-test compares two identical runs exactly and verifies that
-doubling render iterations increases every dynamic counter.
+Machine-readable reports are local under `examples/doom/build/qemu-perf/`;
+that directory is gitignored and is reproduced by the commands above, not a
+tracked source. The plugin self-test compares two identical runs exactly and
+verifies render/stream repeatability and counter growth.
 
 ## Measured hotspot
 
@@ -39,6 +42,9 @@ for the following executed instruction counts:
 | E1M1 room | 7,884,972 | 3,207,536 |
 | E1M2 spawn | 24,959,720 | 2,596,512 |
 | E1M2 room | 23,222,612 | 5,793,840 |
+
+On the first 16 gameplay frames, the top-32 `fill_column` blocks total
+28,778,991 of 58,394,390 guest instructions before flat-span batching.
 
 `render_things` did not enter the top 32. Disassembly showed that `fill_column`
 inlined light adjustment and flat tone calculation and recomputed them for each
@@ -144,17 +150,25 @@ All final frame hashes and game state fields remain identical. Reports are
 `examples/doom/build/qemu-perf/flat-span-after-render.json`,
 `flat-span-after-stream16.json` and `flat-span-after-stream256.json`; matching
 `flat-span-before-*` files are the immediate baseline.
+Review-fixes reruns under `review-fixes-{render,stream16,stream256}.json` match
+all instruction/block/load/store counters, frame hashes and stream diagnostics.
 
-Current flash artifacts: firmware 74,976 B (SHA-256
-`b578a07a694b813be50fe85bb4b5494993b11d2908644b16235998fb2d461678`), ELF
-SHA-256 `aace5d5ad3cfcc984dee52b29a53f18be15b8416f368156e30c0987e6c2a6081`,
-combined image 698,158 B (SHA-256
-`338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`).
-Firmware grew by 192 B; the padded combined size is unchanged.
+Image-size sequence: the hoisting result was 74,784 B, the accepted board `-Os`
+image was 74,912 B, and flat-span batching is 74,976 B. The packer pads firmware
+to 262,144 B before appending 436,014 B of assets, so every combined image is
+698,158 B. Current firmware SHA-256:
+`b578a07a694b813be50fe85bb4b5494993b11d2908644b16235998fb2d461678`; ELF
+SHA-256 `aace5d5ad3cfcc984dee52b29a53f18be15b8416f368156e30c0987e6c2a6081`;
+combined SHA-256
+`338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`.
 
 ## Exact-output gates
 
-- `test_render.sh`: pixel counts `3435/2200/3388/1359`.
+- `test_render.sh`: exact SHA-256 for E1M1 spawn/room and E1M2 spawn/room:
+  `a96a023ae4ab33ef5829e4e74fa4ea83e23aaa1e7750ac3f2796e37f991efab4`,
+  `3fc5e3a5078b8d29a1312e66f78755d36c09fe9ba863879d8beed6357f715c3a`,
+  `73505a80978e28a5138e957ae360f5b62adbe79e13b4d203394c314cc6495263`,
+  `634d341c02877fa530ba6d92ac6adcfa4158108ea9dedba7e726893f3ba2e88b`.
 - `test_reference.sh`: all four wall oracles differ by 0 bits.
 - `test_doors.sh`: pinned frame SHA-256 matches.
 - `test_hud.sh`: labels, opened door and gaps pass.
@@ -166,7 +180,8 @@ Firmware grew by 192 B; the padded combined size is unchanged.
 - `test_walkthrough.sh`: 2 levels, 3336 ticks.
 - `test_size.sh`: firmware 74,976 B, assets 436,014 B, data+bss 33,508 B.
 - `test_flash_build.sh`, `test_flash_image.py` (16 tests) and
-  `test_qemu_perf.py` pass.
+  `test_qemu_perf.py` (5 tests: render/stream, schema/symbols, stale report,
+  malformed schema/counters and truncated dump) pass.
 - Current combined image: 698,158 B, SHA-256
   `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`;
   generated sidecar verifies.
@@ -181,9 +196,11 @@ specials and the E1M1→E1M2 transition along the deterministic route.
   without a measured gameplay hotspot.
 - Wall-band rewrites: previous work already removed per-pixel division and
   caches metadata. The current profile does not justify another rewrite.
-- Removing false `platform.plot` writes or coalescing framebuffer writes: false
-  writes clear bits, and coalescing is outside the current Luch volatile-access
-  contract. These would change observable frames or the language contract.
+- Removing false `platform.plot` writes without preserving their clear semantics
+  remains rejected: those writes clear stale framebuffer bits.
+- Unmasked coalescing through the existing per-pixel `plot` contract remains
+  outside this run. The accepted `plot_page` API is the explicit, bounded
+  page-RMW exception documented above.
 
 ## Board continuation
 
@@ -196,3 +213,5 @@ Earlier implementation commits: `3a84878d025d0bf18a49dcc3b28c39e82d079f2e`
 (profiler) and `d126754163915635c898d7bd720f1fa31013cdc9` (flat-column
 hoisting). Flat-span evidence is recorded in
 `tasks/T-20261127-doom-flat-span.md`.
+
+- Profiler/regression hardening: `9a1108166689fc244c133d3f9e14607ecdf32c76`.

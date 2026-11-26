@@ -12,3 +12,9 @@
   walkthrough as the no-tape/default-limit gate.
 - Correct evidence in committed research/tasks; label local build reports as
   reproducible artifacts rather than sources.
+- Initialize `GMutex` in plugin install instead of using `G_MUTEX_INIT`; installed
+  GLib 2.82 no longer exposes that initializer macro.
+- Bound short stream work with route_index==1 and a 20M instruction ceiling;
+  startup alone executes about 7.5M instructions, so a 1M ceiling was invalid.
+- Re-run render/16/256 workloads after tooling changes; every counter, frame
+  hash and stream diagnostic matches the accepted flat-span reports.

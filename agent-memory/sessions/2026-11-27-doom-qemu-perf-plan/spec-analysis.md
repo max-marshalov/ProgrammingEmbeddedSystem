@@ -28,6 +28,7 @@
   rendered route preserve exact output/state.
 - Runtime, reference, determinism, doors, HUD, walkthrough, size, flash build,
   flash image and profiler self-tests pass.
-- Firmware is 74,784 B; data+bss is 33,508 B; combined image is 698,158 B with
-  verified SHA-256 sidecar.
+- Hoisting snapshot: firmware 74,784 B; data+bss 33,508 B; combined 698,158 B
+  after padding firmware to 262,144 B. Flat-span current firmware is 74,976 B;
+  combined SHA-256 `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`.
 - Relative QEMU metrics do not establish SDK-1.1M FPS or cycles.

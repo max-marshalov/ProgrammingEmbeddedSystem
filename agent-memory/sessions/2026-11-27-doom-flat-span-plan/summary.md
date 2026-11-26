@@ -12,7 +12,8 @@ was requested.
 - Created `tasks/T-20261127-doom-flat-span.md` with status `backlog`.
 - Defined `plot_page(x, page, set_bits, clear_bits)` with one volatile RMW per
   nonempty page byte and exact false-pixel clearing semantics.
-- Kept `platform.plot` for HUD/point drawing and kept ZBUF row-major.
+- Kept `platform.plot` for walls, sprites, HUD and other point drawing; ZBUF
+  stayed row-major.
 - Added exact-output, TCG, full-route, size and flash acceptance gates.
 - Recorded non-goals: front-to-back traversal, wall/sprite/HUD batching, ZBUF
   layout/clearing changes and board I2C work.
@@ -20,6 +21,8 @@ was requested.
 
 ## Current state
 
-Planning only. Source code is unchanged. The task is ready for a later
-implementation session. Board acceptance remains separate and unavailable
-without SDK-1.1M.
+Planning was completed in this session; implementation followed in
+`agent-memory/sessions/2026-11-27-doom-flat-span/`. The task is accepted with
+firmware 74,976 B and combined SHA-256
+`338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`.
+Board acceptance remains separate and unavailable without SDK-1.1M.

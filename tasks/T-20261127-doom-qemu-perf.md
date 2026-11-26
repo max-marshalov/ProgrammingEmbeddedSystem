@@ -174,3 +174,5 @@ TCG-профилировщик реализован; self-test повторяе�
 baseline. Firmware 74,784 B, data+bss 33,508 B, combined 698,158 B. Полный
 отчёт — `research/doom-qemu-perf-2026-11-27.md`. Board acceptance остаётся
 открытым до появления SDK-1.1M.
+- Follow-up review hardening `9a110816` добавил report/tape validation,
+  exact SHA-256 render gates и stream-limit tests без изменения метрик.

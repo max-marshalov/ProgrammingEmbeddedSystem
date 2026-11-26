@@ -9,10 +9,12 @@
 ## Repository facts
 
 - Branch `perf/doom-qemu-perf`, starting HEAD `f707b64`.
+- Task-capture commit: `f5d554b44e863e43eb42fdbcb3e668018f820b5d`.
 - Renderer output and full 3336-frame route are accepted and must remain exact.
 - Current render frame hashes: `a96a023a…`, `3fc5e3a5…`, `73505a80…`, `634d341c…`.
 - Current firmware 74,976 B; combined 698,158 B; combined SHA-256
   `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`.
+- Profiler/test implementation commit: `9a1108166689fc244c133d3f9e14607ecdf32c76`.
 
 ## Constraints
 

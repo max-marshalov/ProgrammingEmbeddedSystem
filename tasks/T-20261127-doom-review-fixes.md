@@ -1,6 +1,6 @@
 # T-20261127-doom-review-fixes — устранение review findings Doom/QEMU perf
 
-- **Status:** in-progress
+- **Status:** done
 - **Spec:** R-DOOM-1
 - **Parent:** T-20261127-doom-qemu-perf
 - **Blocked by:** —
@@ -8,8 +8,9 @@
 
 ## Goal
 
-`feature/doom-port...perf/doom-qemu-perf`, не меняя отрендеренное изображение, игровое
-состояние или измеренные QEMU-метрики. Исправления делать атомарными коммитами.
+Устранить review findings ветки `feature/doom-port...perf/doom-qemu-perf` без
+изменения отрендеренного изображения, игрового состояния и QEMU-метрик.
+Исправления выполняются атомарными коммитами.
 
 ## Findings
 
@@ -48,14 +49,14 @@
 
 ## Plan
 
-1. [ ] Зафиксировать задачу и review findings; проверить текущее состояние.
-2. [ ] Исправить profiler/tape contracts, validation, timeouts и plugin init.
-3. [ ] Расширить `test_qemu_perf.py`: prerequisites, render/stream, stale report,
+1. [x] Зафиксировать задачу и review findings; проверить текущее состояние.
+2. [x] Исправить profiler/tape contracts, validation, timeouts и plugin init.
+3. [x] Расширить `test_qemu_perf.py`: prerequisites, render/stream, stale report,
    schema/symbols и frame-limit behavior.
-4. [ ] Добавить exact SHA-256 для четырёх render-кадров в `test_render.py`.
-5. [ ] Исправить research/README/status/spec/task/memory evidence и команды.
-6. [ ] Запустить focused exact, profiler, stream, size и flash gates.
-7. [ ] Сделать атомарные коммиты, закрыть задачу и обновить локальные views.
+4. [x] Добавить exact SHA-256 для четырёх render-кадров в `test_render.py`.
+5. [x] Исправить research/README/status/spec/task/memory evidence и команды.
+6. [x] Запустить focused exact, profiler, stream, size и flash gates.
+7. [x] Сделать атомарные коммиты, закрыть задачу и обновить локальные views.
 
 ## Acceptance
 
@@ -78,4 +79,11 @@
 
 ## Result
 
-Pending.
+Завершено 2026-11-27. Task commit `f5d554b4`; profiler/tape/test commit
+`9a1108166`. Профилировщик валидирует свежий report, schema/counters/dump layouts,
+имеет внешний timeout и явно инициализирует mutex. Render/stream tape contracts
+синхронизированы; четыре кадра закреплены SHA-256, короткий stream workload
+проверяет limit, diagnostics, repeatability и growth. Research/README/spec/tasks/
+memory согласованы, combined padding/hash и точный hotspot зафиксированы.
+Focused exact/profiler/stream/walkthrough/size/flash gates зелёные; повторные
+render/16/256 TCG reports совпадают с accepted flat-span counters и кадрами.

@@ -19,14 +19,14 @@ FPS STM32F427 и не включает I2C/OLED или board pipeline.
 ## Baseline
 
 - Ветка: `perf/doom-qemu-perf`, HEAD `5d96f6e`.
-- До span-правки `fill_column` остаётся доминирующим hot path: его горячие блоки
-  дают около 28.32M из 58.39M guest instructions на 16 gameplay-кадрах.
+- До span-правки `fill_column` остаётся доминирующим hot path: его top-32 блоки
+  дают 28,778,991 из 58,394,390 guest instructions на 16 gameplay-кадрах.
 - Последний полный rendered route: 3336 кадров, SHA-256
   `ce3321c80860c4a5c3c2719e024512779f917a5f2027338965aa481509caae98`.
 - Firmware 74,784 B; assets 436,014 B; data+bss 33,508 B.
-- Источники: `research/doom-qemu-perf-2026-11-27.md`,
-  `examples/doom/build/qemu-perf/flat-stream.json`,
-  `examples/doom/build/qemu-perf/baseline-full/full-walkthrough.raw`.
+- Источники: `research/doom-qemu-perf-2026-11-27.md` и focused tests; локальные
+  отчёты под `examples/doom/build/qemu-perf/` воспроизводятся командами ниже
+  и не являются tracked evidence.
 
 ## Целевой дизайн
 
@@ -75,10 +75,11 @@ FPS STM32F427 и не включает I2C/OLED или board pipeline.
 ## Команды измерений
 
 ```bash
-python3 examples/doom/tools/qemu_perf.py --workload render --repeat 4
-python3 examples/doom/tools/qemu_perf.py --workload stream --frames 16 --repeat 4
-python3 examples/doom/tools/qemu_perf.py --workload stream --frames 256 --repeat 4
-python3 examples/doom/tools/capture_stream.py --frames 3336 --format mp4 --keep-raw --out-dir examples/doom/build/qemu-perf/flat-span-full
+cd examples/doom
+python3 tools/qemu_perf.py --workload render --repeat 4
+python3 tools/qemu_perf.py --workload stream --frames 16
+python3 tools/qemu_perf.py --workload stream --frames 256
+python3 tools/capture_stream.py --frames 3336 --format mp4 --keep-raw --out-dir build/qemu-perf/flat-span-full
 ```
 
 ## Acceptance
@@ -120,6 +121,8 @@ python3 examples/doom/tools/capture_stream.py --frames 3336 --format mp4 --keep-
 снизились на 6.43–7.86% по камерам, 6.26% на 16 кадрах и 5.81% на 256;
 loads/stores не растут. Референсные кадры, door golden и полный raw route из
 3336 кадров побитово совпадают. Firmware 74,976 B, assets 436,014 B,
-data+bss 33,508 B, combined 698,158 B; sidecar проверен. Все focused gates
-проходят. Board FPS не измерялся и не утверждается. Полный отчёт —
-`research/doom-qemu-perf-2026-11-27.md`.
+data+bss 33,508 B. Firmware дополняется до 262,144 B, поэтому combined остаётся
+698,158 B; SHA-256 combined —
+`338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`.
+Sidecar проверен, все focused gates проходят. Board FPS не измерялся и не
+утверждается. Полный отчёт — `research/doom-qemu-perf-2026-11-27.md`.

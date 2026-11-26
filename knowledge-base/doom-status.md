@@ -53,10 +53,12 @@ readback took 212.44 s and the readback SHA-256 matched. Manual capture
 measured 309 frames in 20.12 s (15.36 FPS) at 400 kHz; autopilot finished
 both levels in 318.61 s.
 
-QEMU acceptance on 2026-11-27: `test_qemu_perf.py`, render/reference/runtime,
+QEMU acceptance on 2026-11-27: `test_qemu_perf.py` (5 tests), render/reference/runtime,
 determinism, doors, HUD, walkthrough, size, flash build and flash-image checks
-pass. The current unflashed image has firmware 74,976 B, data+bss 33,508 B and
-combined size 698,158 B (SHA-256 `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`).
+pass. Four render frames are pinned by exact SHA-256; the profiler checks fresh
+reports, schema/symbols, malformed/truncated dumps and short stream limits. The
+current unflashed image has firmware 74,976 B, data+bss 33,508 B and combined
+size 698,158 B (SHA-256 `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`).
 
 Игровые
 сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с

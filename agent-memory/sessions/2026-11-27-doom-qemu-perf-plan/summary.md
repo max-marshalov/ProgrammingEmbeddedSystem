@@ -20,7 +20,7 @@ for Doom without board access. User requests: m00155, then m00275.
   and 15.58% on 256 gameplay frames.
 - Reference frames, door golden and all 3336 rendered route frames are identical.
 - Focused tests, full walkthrough, size, flash build/image and profiler checks pass.
-- Implementation commits: `3a84878d` and `d1267541`.
+- Implementation commits: `3a84878d`, `d1267541`, `e8c1a26` and `9a110816`.
 
 ## Plan contents
 

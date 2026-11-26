@@ -2,9 +2,9 @@
 
 ## Objective
 
-User request (m00155): plan the recommended QEMU/TCG performance workflow for
-Doom, without starting implementation. Open objectives: deliver the written plan
-and record it in the repository (m00155).
+Original request (m00155): plan the QEMU/TCG performance workflow for Doom,
+without starting implementation in that planning session. The plan and its
+implementation are now complete; no objective from this session remains open.
 
 ## Contract and links
 
@@ -16,7 +16,7 @@ and record it in the repository (m00155).
 ## Repository facts
 
 - Branch `perf/doom-qemu-perf`, planning baseline HEAD `e3b7c43`; implementation
-  commits `3a84878d` and `d1267541`.
+  commits `3a84878d`, `d1267541`, `e8c1a26` and `9a110816`.
 - QEMU 11.1.3 `netduinoplus2` models F405 and has no I2C/GPIO/SSD1306.
 - `probe_walk` checks game logic but does not render each frame; `probe_stream`
   is the rendered route workload.
