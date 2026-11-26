@@ -18,12 +18,12 @@ Branch: `test/doom-board-bringup`.
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
   `examples/doom/src` — единое дерево модулей; пробники выбираются
   feature-флагами.
-- Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. Doom manual mode runs, but the first capture is 2.823 FPS at I2C 100 kHz after one NACK; performance acceptance fails.
+- Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. On 2026-11-26 the rebuilt `-Os` image (firmware 74,912 B, combined 698,158 B, SHA-256 `758dda4b…`) passed board acceptance: manual capture `state=1 error=0`, 309 frames in 20.12 s = 15.36 FPS, flush 25.32 ms, `i2c_speed_hz=400000`, zero NACK/timeout/bus errors; the operator confirmed the Doom frame on the OLED. Autopilot map 0 finished with `state=2 error=0 route_done=1 completed=2` in 318.61 s (budget 450 s), 3336 frames, 12 DWT wraps.
 
 ## Open blockers
 
 1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: asset mask alignment, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
-2. Board flash/readback and manual execution are verified. Open hardware blockers: 2.823 FPS vs 10 FPS minimum, I2C fallback to 100 kHz, unconfirmed Doom OLED image, autopilot/warm-reset acceptance, and waived keypad multi-touch.
+2. Hardware acceptance is clear for this image: 15.36 FPS manual / 10.47 FPS autopilot average, I2C at 400 kHz with zero errors, OLED image confirmed, autopilot finished both levels. Keypad multi-touch remains waived by the operator; review remediation is the only open blocker.
 
 ## Tests
 
@@ -36,9 +36,10 @@ Branch: `test/doom-board-bringup`.
 
 Focused board-readiness checks on 2026-11-26: `test_flash_build.sh`,
 `test_size.sh`, `test_flash_image.py` (16 tests) and `test_board_capture.py`
-(6 tests) pass. The combined image is 698,158 B. Board program/verify took
-126 s and readback 214.34 s with matching SHA-256; manual capture measured
-57 frames in 20.19 s (2.823 FPS).
+(6 tests) pass. The final combined image is 698,158 B; program/verify plus
+readback took 212.44 s and the readback SHA-256 matched. Manual capture
+measured 309 frames in 20.12 s (15.36 FPS) at 400 kHz; autopilot finished
+both levels in 318.61 s.
 
 Игровые
 сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с

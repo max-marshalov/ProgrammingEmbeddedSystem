@@ -1,6 +1,6 @@
 # T-20261126-doom-board-perf — оптимизированная сборка Doom и заливка на SDK-1.1M
 
-- **Status:** todo
+- **Status:** done
 - **Spec:** R-DOOM-1
 - **Blocked by:** —
 - **Model:** opencode-go/deepseek-v4.1-flash
@@ -174,3 +174,32 @@ flush ≈ 24–27 ms, итого ≈ 108 ms ≈ 9 FPS, то есть порог 
   `dist` не удалять до успешной новой сборки.
 - Ниже 10 FPS autopilot функционально не завершается за 450 s; не
   растягивать бюджет молча — сначала шаг 5.
+
+
+## Результат
+
+- Компилятор пересобран из HEAD: Maven 301 тест, 0 failures; новая
+  app-image содержит AEABI helpers и `-Os`, старый `dist` сохранён как
+  `compiler/dist/linux-o0`.
+- Образ: firmware 74,912 B, data+bss 33,508 B, combined 698,158 B,
+  SHA-256 `758dda4b74dc57aa0e0a1be9ee1c69125533c48112d2c8c23916c1fbbae8065b`.
+- Гейты: render 3435/2200/3388/1359, reference diff 0 бит, runtime
+  QEMU/host identical, walkthrough 3336 тиков, flash build/size/flash-image
+  зелёные.
+- Заливка: одна операция после cold boot, program/verify + readback
+  212.44 s, SHA-256 совпал.
+- Первый `-Os` захват упал на init (state=0, stage=4); причина — `-Os`
+  вырезал цикл `wait_cycles`, reset OLED остался без задержек. Задержки
+  переведены на `DWT_CYCCNT`; init идёт на 100 kHz, после инициализации
+  шина поднимается до 400 kHz с `ssd1306_probe` и fallback только по
+  провалу probe.
+- Manual: state=1, error=0, 309 кадров за 20.12 s = 15.36 FPS,
+  flush 25.32 ms, `i2c_speed_hz=400000`, NACK/timeout/bus = 0; оператор
+  подтвердил кадр Doom на OLED.
+- Autopilot map 0: state=2, error=0, route_done=1, completed=2,
+  3336 кадров за 318.61 s (бюджет 450 s), 12 DWT wraps.
+- Autopilot capture падал до запуска игры: watchpoint ставился после
+  `monitor reset run`. Скрипт теперь делает `monitor reset halt` до
+  watchpoint и `continue` со сброса; `test_board_capture.py` 6/6.
+- Warm reset: manual capture после `monitor reset run` дал state=1,
+  error=0; autopilot — state=2.

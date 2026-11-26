@@ -320,3 +320,120 @@ The operator has not yet confirmed the OLED image from this capture. Autopilot
 map 0 at the minimum 10 FPS needs 333.6 s; at the measured 2.823 FPS a full
 walkthrough cannot finish inside the 450 s capture budget. Investigate render
 cost and the I2C fallback before treating autopilot as an acceptance test.
+
+## Optimized rebuild — `-Os` image, 400 kHz, acceptance PASS
+
+The installed compiler distribution was stale: it was built on 2026-11-25
+18:14, before commit `362b9e6` (2026-11-26 18:43) switched the program IR to
+`-Os` and added the AEABI helpers. The image flashed above therefore still
+used the old `-O0` path. `compiler/dist/linux` was moved aside and
+`sh compiler/tools/build-app.sh` rebuilt the distribution; Maven reported
+301 tests, 0 failures, 69 skipped and `BUILD SUCCESS`. The new app image
+contains six `__aeabi_*` symbols and `FirmwareBuilder` selects `-Os`.
+
+Rebuilt artifacts:
+
+- `examples/doom/build/doom-flash.bin` — 74,912 B (previously 102,080 B)
+- `examples/doom/build/doom-combined.bin` — 698,158 B
+- SHA-256 `758dda4b74dc57aa0e0a1be9ee1c69125533c48112d2c8c23916c1fbbae8065b`
+- data+bss 33,508 B
+
+Focused gates after the final source edits: render pixel counts
+3435/2200/3388/1359, reference diff 0 bits, QEMU/host frames identical,
+walkthrough 2 levels in 3336 ticks, flash build OK, size OK, flash-image
+16/16 tests. The host perf check measured 0.671–0.800 ms/frame across runs;
+the variation is noise and was not used as an optimization signal.
+
+One cold power-cycle was used, then one safe-work-area operation programmed
+and verified the image; independent readback matched byte for byte and the
+hash. Program/verify plus readback took 212.44 s.
+
+### First capture after the flash — init failure, then 100 kHz
+
+The first manual capture failed before drawing:
+
+```text
+state=0 error=2 stage=4 frames=0 fps=0
+i2c_speed_hz=100000 i2c_timeout=2 last_i2c_error=3
+```
+
+`error=2` means `platform.init()` failed at `peripherals_init`. A second
+capture without reflashing succeeded:
+
+```text
+state=1 error=0 frames=137 fps=6.808 flush_ms=97.548
+i2c_nack=1 i2c_speed_hz=100000 render_cycles=7205199
+```
+
+The transient init failure and the NACK had one cause. `wait_cycles` spun on
+an ordinary counter; at `-Os` the loop was removed entirely, so the PCA9538
+OLED reset produced no delays. Disassembly of `pca9538_reset_oled` in the
+`-Os` firmware showed no delay loop and `wait_cycles` was inlined away. At
+`-O0` the loop survived with a different cycles-per-iteration cost, which is
+why the earlier image initialized. The C reference
+`experiments/sdk11m-probe/src/pca9538.c` drives the reset pin 1 ms high,
+2 ms low and waits 10 ms after release.
+
+`wait_cycles` now reads `DWT_CYCCNT` and is optimization-proof
+(1/2/10 ms = 168,000/336,000/1,680,000 cycles). Disassembly of the final
+firmware shows the `0xE0001004` load inside the `pca9538_reset_oled` loop.
+Platform init also changed: I2C starts at 100 kHz for the panel reset and
+initialization, then rises to 400 kHz; `ssd1306_probe()` sends `0x00`, `0xAF`
+and falls back to 100 kHz only if the probe fails. This removes the startup
+NACK without giving up the 400 kHz runtime bus.
+
+### Renderer change
+
+`draw_band` now updates the texture column quotient and remainder
+incrementally instead of dividing once per pixel. The arithmetic is the same
+floor division, and the four reference-camera frames stayed bit-identical
+(diff 0 bits). An inlined texture/mask bit read was tried and reverted because
+it changed the frames (E1M1 room 2056 vs 2200 pixels, E1M2 room 2244 vs 1359).
+A sprite-row incremental variant was also tried and reverted; sprite pixel
+counts are 19/60/80, and the host timing change was inside the noise band.
+
+### Final manual capture — 15.36 FPS at 400 kHz
+
+```text
+state=1 error=0 frames=309 elapsed=20.12 s fps=15.36
+flush=25.32 ms i2c_speed_hz=400000 i2c_nack=0 i2c_timeout=0 i2c_bus_error=0
+input=206,506 cycles hud=10,084 cycles
+last frame render=10,966,806 total=16,118,970 cycles
+```
+
+The operator confirmed that the OLED showed the Doom frame during this
+capture. 15.36 FPS meets the 10 FPS minimum and the lower bound of the
+15–24 FPS target; flush dropped from 97.55 ms to 25.32 ms.
+
+### Autopilot acceptance
+
+Two autopilot attempts failed before touching the game:
+
+```text
+Warning: Could not insert hardware watchpoint 1.
+Error: can't add write watchpoint at 0x10008400, target running
+```
+
+The GDB script ran `monitor reset run` before `continue`, so the core was
+running when GDB tried to insert the diagnostic watchpoint. The autopilot
+script now does `monitor reset halt` before setting the watchpoint and then
+continues from reset. `tests/test_board_capture.py` (6 tests) passes.
+
+The rebuilt image then completed autopilot map 0:
+
+```text
+state=2 error=0 frames=3336 elapsed=318.61 s fps=10.47
+route_done=1 completed=2 route_index=436 health=108 ammo=70 keys=4
+flush=25.32 ms i2c_speed_hz=400000 i2c_nack=0
+cycle_wraps=12
+```
+
+318.61 s is inside the 450 s budget, so the two-level autopilot acceptance
+passes. The 10.47 FPS average includes startup and both level transitions;
+the steady-state manual capture is 15.36 FPS. The 12 DWT wraps were accounted
+for by the counter-overflow field.
+
+### Remaining scope
+
+Review remediation items in `knowledge-base/doom-status.md` are still open.
+The keypad multi-touch acceptance remains waived by the operator.
