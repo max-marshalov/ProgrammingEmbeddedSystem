@@ -34,6 +34,18 @@
 - Commit `efb7bf7f0cff57a90e25b79410bd903aafac98e7`.
 - Built combined image locally and verified firmware prefix/padding/assets.
 
+## Stage 5 — review remediation
+
+- Restored SSD1306 `0xA1`; commit
+  `3f703827b6e0f2c1e7adf87eda2e5d619abd74f7`.
+- Made documented SHA verification reproducible; commit
+  `ed4a9f738db31e02129cafd60a4b37f5839bb12b`.
+- Set 450 s capture timeout and enforced acceptance exit status; commit
+  `08053acf80b156eb4a9d69386e3ebc2a4b38c4a8`.
+- Reset diagnostics before tape validation and corrected stage labels; commit
+  `e0e548cd72a82daa4a4ed9ae12d66b1c6d1870c0`.
+- Rebuilt firmware 102352 B and combined image 698158 B.
+
 ## Not run
 
 No board/cLab command, T-13 trial, hardware acceptance check or full Doom suite.

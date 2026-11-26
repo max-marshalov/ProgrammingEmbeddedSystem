@@ -27,17 +27,22 @@ plan → implementation, runbook and final report.
 - `3df28b89216fff96b0ddcc9d9374f1065d6e0ac4` autopilot
 - `106e8578fb248b6f7f35bc100588e737ba5296ce` combined image
 - `efb7bf7f0cff57a90e25b79410bd903aafac98e7` capture/runbook
+- `f987837e3c502157189a64006fa35598d852d400` ignore Doom build outputs
+- `3f703827b6e0f2c1e7adf87eda2e5d619abd74f7` SSD1306 A1
+- `ed4a9f738db31e02129cafd60a4b37f5839bb12b` reproducible SHA check
+- `08053acf80b156eb4a9d69386e3ebc2a4b38c4a8` capture timeout/exit status
+- `e0e548cd72a82daa4a4ed9ae12d66b1c6d1870c0` diagnostics reset/stage table
 
 ## Verification
 
 - `test_flash_build.sh`: pass.
-- `test_size.sh`: pass; firmware 102336, assets 436014, data+bss 43952.
-- `test_flash_image.py`: 15 pass.
-- `test_board_capture.py`: 3 pass.
+- `test_size.sh`: pass; firmware 102352, assets 436014, data+bss 43952.
+- `test_flash_image.py`: 16 pass.
+- `test_board_capture.py`: 6 pass.
 - Python byte-compilation and real combined-image build/byte comparison:
   pass.
 - Combined image: 698158 B, SHA-256
-  `b2c1f8cf8acaee734d4a52ded8cacb12fc28ebb282ceda46bea2f512afc5c070`.
+  `18ff8e78fce177428230e75c13c8af5c355a1c2ed76c3e84e3d18565ae331863`.
 
 ## Remaining
 

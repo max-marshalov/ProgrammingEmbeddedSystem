@@ -40,15 +40,15 @@ artifacts are local and are not committed.
 ## Prepared Doom artifacts
 
 The flash profile and combined image were rebuilt after the board-readiness
-changes:
+review fixes:
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `examples/doom/build/doom-flash.bin` | 102336 | `dc5174983acbd1a5b24488112a948ba1bec3e1a2352ace7a4cc091e8f32c0ef8` |
-| `examples/doom/build/doom-combined.bin` | 698158 | `b2c1f8cf8acaee734d4a52ded8cacb12fc28ebb282ceda46bea2f512afc5c070` |
+| `examples/doom/build/doom-flash.bin` | 102352 | `d248008e0efb245fece40d7acc43fa3a3cca16b19fc54f304be4c8fd442ca5d1` |
+| `examples/doom/build/doom-combined.bin` | 698158 | `18ff8e78fce177428230e75c13c8af5c355a1c2ed76c3e84e3d18565ae331863` |
 
 The combined image contains 159808 zero padding bytes before the assets.
-Firmware ELF sections: text 77280, data 25056, bss 18896; data+bss is 43952
+Firmware ELF sections: text 76860, data 25056, bss 18896; data+bss is 43952
 bytes. These files stay local under the ignored `examples/doom/build/`
 directory.
 

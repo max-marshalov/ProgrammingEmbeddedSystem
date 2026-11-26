@@ -27,3 +27,11 @@ runtime rejects.
 
 Fixed 35 Hz simulation remains unimplemented. Board measurements must precede
 that change. cLab has no Doom profile and is unsuitable.
+
+## Review remediation contract
+
+- OLED init is the measured 25-byte sequence with `0xA1`.
+- SHA-256 sidecar verification runs from the combined-image directory.
+- Capture timeout is 450 s and exit status encodes manual/autopilot success.
+- Diagnostics reset precedes autopilot map validation.
+- Stage 0 means diagnostics reset/tape validation; 23 render and 24 HUD.

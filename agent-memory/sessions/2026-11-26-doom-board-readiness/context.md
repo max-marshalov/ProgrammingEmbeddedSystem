@@ -3,7 +3,7 @@
 - Session: `2026-11-26-doom-board-readiness`
 - Date: 2026-11-26
 - Branch: `feature/doom-port`
-- Current head before final report commit: `efb7bf7f0cff57a90e25b79410bd903aafac98e7`
+- Current head before final remediation report commit: `e0e548cd72a82daa4a4ed9ae12d66b1c6d1870c0`
 
 ## Task
 

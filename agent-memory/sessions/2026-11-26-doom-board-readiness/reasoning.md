@@ -30,3 +30,12 @@ prove that one-operation-per-cold-boot is universal.
 No OLED/keypad/I2C/FPS behavior is hardware-verified. `board_capture.py` has
 host tests and a dry run, but its real OpenOCD target path is still unproven.
 The current autopilot still ties game speed to FPS.
+
+## Review remediation
+
+The missing `0xA1` was a real orientation defect, not a cosmetic preference:
+the measured C driver and HW16 require segment remap with COM scan remap.
+The SHA sidecar remains standard basename format; verification runs from the
+image directory. Capture timeout is 450 s because 4000 ticks at the acceptance
+floor of 10 FPS already consumes 400 s. Invalid tape now fails only after
+diagnostics initialization, avoiding stale CCM success state.
