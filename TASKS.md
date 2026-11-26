@@ -72,8 +72,8 @@ effect rules.
 ## Changelog
 
 - 2026-11-27: выполнена T-20261127-doom-review-fixes: profiler validation,
-  canonical tape/dumps, exact render SHA-256 и stream-limit tests; документация
-  и evidence согласованы. Коммиты `f5d554b4`, `9a1108166`.
+  canonical tape/dumps, exact render SHA-256, stream-limit/timeout tests и skip
+  без GLib dev; документация и evidence согласованы. Коммиты `f5d554b4`, `9a1108166`.
 
 - 2026-11-27: создана T-20261127-doom-flat-span: байтовый span-рендер
   `fill_column`, один framebuffer RMW на страницу вместо восьми пиксельных;

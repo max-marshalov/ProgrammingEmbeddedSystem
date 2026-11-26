@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,6 +37,10 @@ class TcgProfilerTest(unittest.TestCase):
                        if shutil.which(tool) is None)
         if missing:
             raise unittest.SkipTest("missing profiler prerequisites: " + ", ".join(missing))
+        glib = subprocess.run(["pkg-config", "--exists", "glib-2.0"],
+                              capture_output=True)
+        if glib.returncode != 0:
+            raise unittest.SkipTest("missing profiler prerequisite: glib-2.0")
 
         cls.temp = tempfile.TemporaryDirectory(prefix="doom-tcg-test-")
         cls.addClassCleanup(cls.temp.cleanup)
@@ -108,6 +113,11 @@ class TcgProfilerTest(unittest.TestCase):
             self.args, self.stream_binary, self.stream_elf, self.plugin, 1, work)
         self.assertNotEqual(scene["instructions"], 1)
         self.assertGreater(scene["instructions"], 1)
+
+    def test_checked_timeout_reports_command(self):
+        with self.assertRaisesRegex(RuntimeError, "command timed out"):
+            qemu_perf.checked(
+                [sys.executable, "-c", "import time; time.sleep(1)"], timeout=0.01)
 
     def test_report_validation_rejects_missing_schema_and_counters(self):
         work = self.root / "invalid-report"

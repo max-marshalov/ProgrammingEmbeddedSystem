@@ -12,3 +12,5 @@
   image-size/padding/hash evidence, spec/README/status and planning memory.
 - Focused exact/profiler/stream/walkthrough gates pass; render/16/256 TCG
   counters, frame hashes and diagnostics are unchanged from flat-span acceptance.
+- Follow-up review fixes normalize timeout errors and skip missing GLib dev;
+  `test_qemu_perf.py` now has 6 passing tests.

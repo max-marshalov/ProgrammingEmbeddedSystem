@@ -42,6 +42,10 @@ def checked(command: list[str], *, capture: bool = True,
         raise RuntimeError(
             f"command failed ({error.returncode}): {shlex.join(command)}\n{details}"
         ) from error
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(
+            f"command timed out after {error.timeout}s: {shlex.join(command)}"
+        ) from error
 
 
 def unpack_exact(fmt: str, data: bytes, label: str) -> tuple:

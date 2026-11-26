@@ -180,8 +180,8 @@ combined SHA-256
 - `test_walkthrough.sh`: 2 levels, 3336 ticks.
 - `test_size.sh`: firmware 74,976 B, assets 436,014 B, data+bss 33,508 B.
 - `test_flash_build.sh`, `test_flash_image.py` (16 tests) and
-  `test_qemu_perf.py` (5 tests: render/stream, schema/symbols, stale report,
-  malformed schema/counters and truncated dump) pass.
+  `test_qemu_perf.py` (6 tests: render/stream, schema/symbols, stale report,
+  malformed schema/counters, truncated dump and timeout error) pass.
 - Current combined image: 698,158 B, SHA-256
   `338e85e21a27a121184f6fc0ca9ad1fbef4e17eef6fe453803fabc6add38bd44`;
   generated sidecar verifies.
@@ -215,3 +215,5 @@ hoisting). Flat-span evidence is recorded in
 `tasks/T-20261127-doom-flat-span.md`.
 
 - Profiler/regression hardening: `9a1108166689fc244c133d3f9e14607ecdf32c76`.
+- Follow-up review hardening normalizes `TimeoutExpired` and skips the profiler
+  self-test when the GLib development package is unavailable.

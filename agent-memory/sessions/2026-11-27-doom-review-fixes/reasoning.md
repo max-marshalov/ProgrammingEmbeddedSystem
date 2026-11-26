@@ -18,3 +18,7 @@
   startup alone executes about 7.5M instructions, so a 1M ceiling was invalid.
 - Re-run render/16/256 workloads after tooling changes; every counter, frame
   hash and stream diagnostic matches the accepted flat-span reports.
+- Catch `TimeoutExpired` separately so callers receive the command and timeout
+  context instead of a raw subprocess exception.
+- Probe `pkg-config --exists glib-2.0` before building the plugin; binary
+  presence alone does not prove the development package is installed.

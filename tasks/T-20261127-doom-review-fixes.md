@@ -25,6 +25,8 @@
 - `qemu_perf.py`: повторно используемый `tcg.json` может быть принят за новый.
 - Render tape содержит 5 слов вместо установленных 9.
 - Нет внешнего timeout у QEMU-запуска профилировщика.
+- `checked()` не оборачивал `TimeoutExpired`, а тест не пропускал отсутствие
+  dev-пакета `glib-2.0` при наличии самого `pkg-config`.
 - Нет проверок длины dump и полей TCG-отчёта.
 - Render/stream делают частично бесполезные dumps.
 - `GMutex` плагина не инициализирован статически.
@@ -87,3 +89,5 @@
 memory согласованы, combined padding/hash и точный hotspot зафиксированы.
 Focused exact/profiler/stream/walkthrough/size/flash gates зелёные; повторные
 render/16/256 TCG reports совпадают с accepted flat-span counters и кадрами.
+Follow-up review P3: `checked()` нормализует `TimeoutExpired` в `RuntimeError`;
+self-test пропускается при отсутствии GLib dev даже при наличии `pkg-config`.

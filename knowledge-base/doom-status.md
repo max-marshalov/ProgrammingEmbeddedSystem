@@ -53,7 +53,7 @@ readback took 212.44 s and the readback SHA-256 matched. Manual capture
 measured 309 frames in 20.12 s (15.36 FPS) at 400 kHz; autopilot finished
 both levels in 318.61 s.
 
-QEMU acceptance on 2026-11-27: `test_qemu_perf.py` (5 tests), render/reference/runtime,
+QEMU acceptance on 2026-11-27: `test_qemu_perf.py` (6 tests), render/reference/runtime,
 determinism, doors, HUD, walkthrough, size, flash build and flash-image checks
 pass. Four render frames are pinned by exact SHA-256; the profiler checks fresh
 reports, schema/symbols, malformed/truncated dumps and short stream limits. The
