@@ -442,7 +442,7 @@ pub fn ticks() -> u32 {
     return value;
 }
 pub fn input_failed() -> bool { return INPUT_ERROR; }
-pub fn tape_u16(index: u32) -> u16 { return 0; }
-pub fn tape_u32(index: u32) -> u32 { return 0; }
+pub fn tape_u16(index: u32) -> u16 { return @read_volatile_u16(TAPE_BASE + index * 2); }
+pub fn tape_u32(index: u32) -> u32 { return @read_volatile_u32(TAPE_BASE + index * 4); }
 pub fn i2c_error() -> u32 { return I2C_ERROR; }
 pub fn i2c_speed() -> u32 { return I2C_HZ; }
