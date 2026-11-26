@@ -241,11 +241,14 @@ fn pca9538_pin_output(pin: u32, value: bool) -> bool {
 }
 
 fn pca9538_reset_oled() -> bool {
+    /* Match the measured C reset timing: low pulse and post-release settle. */
     if !pca9538_pin_output(0u32, true) { return false; }
-    wait_cycles(1000);
+    wait_cycles(168000u32);
     if !pca9538_pin_output(0u32, false) { return false; }
-    wait_cycles(1000);
-    return pca9538_pin_output(0u32, true);
+    wait_cycles(336000u32);
+    if !pca9538_pin_output(0u32, true) { return false; }
+    wait_cycles(1680000u32);
+    return true;
 }
 
 fn ssd1306_init() -> bool {
