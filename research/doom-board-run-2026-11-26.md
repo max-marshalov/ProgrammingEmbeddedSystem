@@ -225,3 +225,14 @@ Raw logs are under `10-keypad/`, `11-keypad-hold-multi/`,
 
 Cold power-cycle, require readable OLED, then retry keypad once from the clean
 boot. Do not treat hold/multi-touch as verified yet.
+
+## Clean keypad retry — hold passed, multi-touch incomplete
+
+After a cold boot and readable OLED, `17_keypad` started with `I2C init=0`.
+The operator received explicit start/window/done notifications. `id0` was
+held from t=1032 ms to t=3498 ms (2466 ms), satisfying the hold check.
+
+Several two-key masks were observed (`0x003`, `0x005`, `0x009`, `0x201`), but
+the required full triple masks `0x007`, `0x209`, `0x111`, `0x244` and `0x888`
+were not all captured. Trace CRC is OK and `DONE code=0`; multi-touch
+acceptance remains incomplete. Raw logs: `14-keypad-clean/`.

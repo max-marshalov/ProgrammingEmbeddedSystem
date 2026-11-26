@@ -90,3 +90,10 @@
   mapping and explicit start signal.
 - Next run failed before ready: `I2C init=2` (`I2C1_ERR_TIMEOUT`).
 - No flash operation during RAM attempts; next gate is cold boot + OLED check.
+
+## Stage 10 — clean keypad retry
+
+- Cold boot + readable OLED gate passed; RAM keypad I2C init0.
+- Explicit `СТАРТ СЕЙЧАС` / window / done notifications worked.
+- Hold id0 2466 ms passed; required full triple masks were not all captured.
+- Trace CRC OK, DONE code0; multi-touch acceptance still incomplete.

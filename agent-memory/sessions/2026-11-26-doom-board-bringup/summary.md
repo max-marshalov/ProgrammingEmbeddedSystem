@@ -22,3 +22,5 @@
 - Keypad all-12 passed once; hold/multi still unverified. Later RAM retry
   failed before ready with `I2C init=2` timeout; explicit operator instructions
   are in `tmp/manual-run/20261126T173655/KEYPAD_INSTRUCTIONS.md`.
+- Clean keypad retry: explicit start signal worked, hold passed (2466 ms),
+  but required full triple masks were not all captured; multi-touch incomplete.
