@@ -43,9 +43,11 @@ static INPUT_ERROR: bool = false;
 static LAST_CYCLE: u32 = 0;
 static CYCLE_WRAPS: u32 = 0;
 
+// DWT-based delay: a plain counting loop is removed by the optimizer at -Os,
+// which silently deleted the OLED reset pulse and made init racy.
 fn wait_cycles(n: u32) {
-    let i: u32 = 0;
-    while i < n { i = i + 1; }
+    let start: u32 = @read_volatile_u32(DWT_CYCCNT);
+    while (@read_volatile_u32(DWT_CYCCNT) - start) < n { }
 }
 fn counter_inc(addr: u32) {
     @write_volatile_u32(addr, @read_volatile_u32(addr) + 1u32);
@@ -286,6 +288,15 @@ fn ssd1306_flush() -> bool {
     return true;
 }
 
+// One harmless command write used to confirm the panel still answers after
+// the bus is re-armed at the fast speed.
+fn ssd1306_probe() -> bool {
+    if !i2c_start(0x3Cu8) { i2c_end(); return false; }
+    if !i2c_send(0x00u8) { i2c_end(); return false; }
+    if !i2c_send(0xAFu8) { i2c_end(); return false; }
+    return i2c_end();
+}
+
 fn keypad_init() -> bool {
     if !write_reg(KEYPAD, 0x03u8, 0xF0u8) { return false; }
     return write_reg(KEYPAD, 0x01u8, 0x0Fu8);
@@ -340,15 +351,19 @@ pub fn init() -> bool {
     @write_volatile_u32(GPIOB + 0x0C, @read_volatile_u32(GPIOB + 0x0C) & 0xFFF0FFFFu32);
     @write_volatile_u32(GPIOB + 0x24, (@read_volatile_u32(GPIOB + 0x24) & 0xFFFFFF00u32) | 0x00000044u32);
     set_stage(3u32);
-    if !i2c_configure(400000u32) { return false; }
+    // Bring the panel up on the conservative bus: a 400 kHz init NACKed while
+    // the panel was still coming out of reset, which cost a fallback and the
+    // whole frame budget. The fast bus is armed after the panel acknowledged.
+    if !i2c_configure(100000u32) { return false; }
     let i: u32 = 0;
     while i < FRAME_BYTES { @write_volatile_u8(FRAME_BASE + i, 0u8); i = i + 1; }
     set_stage(4u32);
-    if !peripherals_init() {
-        if !i2c_configure(100000u32) { return false; }
-        if !peripherals_init() { return false; }
-    }
+    if !peripherals_init() { return false; }
     set_stage(5u32);
+    if !i2c_configure(400000u32) { return false; }
+    if !ssd1306_probe() {
+        if !i2c_configure(100000u32) { return false; }
+    }
     READY = true;
     return true;
 }

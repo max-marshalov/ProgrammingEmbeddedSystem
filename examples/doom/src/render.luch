@@ -220,21 +220,32 @@ fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth:
     let offset: i32 = y_off % th;
     if offset < 0 { offset = offset + th; }
     let d16: u16 = (depth >> 16) as u16;
+    // Exact incremental form of ((y - ytop) * th) / span: q/r carry the
+    // quotient and remainder so the integer floor stays pixel-identical.
+    let num: i32 = (y0 - ytop) * th;
+    let q: i32 = num / span;
+    let r: i32 = num % span;
+    let q_inc: i32 = th / span;
+    let r_inc: i32 = th % span;
+    let shade_shift: i32 = shade >> 4;
+    let no_wall_dither: bool = FULLBRIGHT || (STYLE & STYLE_NO_WALL_DITHER) != 0u32;
     let y: i32 = y0;
     while y <= y1 {
-        let v0: i32 = (((y - ytop) * th) / span) + offset;
-        let v: i32 = v0;
+        let v: i32 = q + offset;
         if v >= th { v = v - th; }
         if v < 0 { v = v + th; }
-        if has_mask && !asset.texture_mask_bit_at(mask_base, column, column_bytes, v as u32) {
+        q = q + q_inc;
+        r = r + r_inc;
+        if r >= span { r = r - span; q = q + 1; }
+        let vr: u32 = v as u32;
+        if has_mask && !asset.texture_mask_bit_at(mask_base, column, column_bytes, vr) {
             y = y + 1;
             continue;
         }
         let zi: u32 = (y as u32) * 128u32 + x as u32;
         if d16 < ZBUF[zi] { ZBUF[zi] = d16; }
-        let on: bool = asset.texture_column_bit_at(texture_base, column, column_bytes, v as u32);
-        let thd: i32 = dither(x, y) as i32;
-        let lit: bool = FULLBRIGHT || (STYLE & STYLE_NO_WALL_DITHER) != 0u32 || thd < (shade >> 4);
+        let on: bool = asset.texture_column_bit_at(texture_base, column, column_bytes, vr);
+        let lit: bool = no_wall_dither || (dither(x, y) as i32) < shade_shift;
         platform.plot(x, y, on && lit);
         y = y + 1;
     }
