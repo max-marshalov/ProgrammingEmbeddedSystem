@@ -236,3 +236,22 @@ Several two-key masks were observed (`0x003`, `0x005`, `0x009`, `0x201`), but
 the required full triple masks `0x007`, `0x209`, `0x111`, `0x244` and `0x888`
 were not all captured. Trace CRC is OK and `DONE code=0`; multi-touch
 acceptance remains incomplete. Raw logs: `14-keypad-clean/`.
+
+## RAM stage result — bus_mix passed; keypad multi-touch waived
+
+The operator declined another keypad repeat and instructed continuation
+without that stage. Therefore all-12 and hold are verified, while full
+multi-touch remains unverified by explicit operator decision.
+
+RAM `24_bus_mix` passed after the clean boot:
+
+```text
+I2C init=0
+OLED init=0
+KEYPAD init=0
+BUSMIX loops=20 errors=0 cycles=338146646
+DONE code=0
+```
+
+Trace CRC is OK. Raw logs: `15-bus-mix/`. This clears the RAM I2C/OLED gate;
+it does not clear the deferred keypad multi-touch acceptance item.

@@ -97,3 +97,10 @@
 - Explicit `СТАРТ СЕЙЧАС` / window / done notifications worked.
 - Hold id0 2466 ms passed; required full triple masks were not all captured.
 - Trace CRC OK, DONE code0; multi-touch acceptance still incomplete.
+
+## Stage 11 — keypad waiver and bus_mix pass
+
+- Operator declined another keypad repeat and authorized continuing.
+- All-12 and hold passed; full multi-touch remains waived/unverified.
+- RAM `24_bus_mix`: 20 loops, errors0, cycles338146646, CRC OK, DONE code0.
+- RAM I2C/OLED gate cleared; next is combined Doom flash after cold boot.

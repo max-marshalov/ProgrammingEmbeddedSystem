@@ -24,3 +24,5 @@
   are in `tmp/manual-run/20261126T173655/KEYPAD_INSTRUCTIONS.md`.
 - Clean keypad retry: explicit start signal worked, hold passed (2466 ms),
   but required full triple masks were not all captured; multi-touch incomplete.
+- Operator waived further keypad multi-touch testing; RAM `24_bus_mix` passed
+  20 loops/errors0/cycles338146646, CRC OK, DONE code0.
