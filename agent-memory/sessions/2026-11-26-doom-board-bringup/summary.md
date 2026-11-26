@@ -44,3 +44,10 @@
   `__aeabi_memcpy/memmove`; evidence chronology and FPS claims corrected.
 - Next: rebuild, one cold-boot flash, manual/autopilot/warm-reset captures.
   Keypad multi-touch remains waived.
+
+## Handover
+
+- The review-fix image `f9410d05…` was flashed and manually captured:
+  14.51 FPS, 400 kHz, zero I2C errors.
+- Autopilot was invalidated by operator RESETs and then cancelled because the
+  board was handed over. No warm-reset capture exists for this image.

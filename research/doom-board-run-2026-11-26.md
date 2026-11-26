@@ -456,6 +456,33 @@ passes. The 10.47 FPS average includes startup and both level transitions;
 the steady-state manual capture is 15.36 FPS. The 12 DWT wraps were accounted
 for by the counter-overflow field.
 
+### Review-fix image — manual PASS, autopilot not completed
+
+All gates passed after the review fixes (render/reference/runtime/walkthrough,
+doors pinned frame, flash build/size/flash-image, compiler link test). The new
+image is firmware 74,928 B, combined 698,158 B, SHA-256
+`f9410d053c927394b58a2ffceaf67762b9092c66a1a27a34248e20e0baf035b9`.
+
+A third cold power-cycle was used. The flash command took 124.69 s; the
+independent readback matched byte for byte and SHA-256. The wrapper recorded
+212.57 s for program, verify and readback.
+
+```text
+state=1 error=0 frames=292 elapsed=20.12 s fps=14.51
+flush=25.32 ms i2c_speed_hz=400000
+i2c_nack=0 i2c_timeout=0 i2c_bus_error=0 stage=23
+last frame render=3,827,389 total=9,457,110 cycles
+```
+
+Capture: `examples/doom/captures/manual-review/capture.json` (archived as
+`research/evidence/2026-11-26/manual-review.capture.json`). The last frame is
+56.29 ms; the average is 68.9 ms. 14.51 FPS is below the 15 FPS lower target
+on this capture, though above the 10 FPS minimum.
+
+The operator pressed RESET during the first autopilot run, invalidating it.
+The board was then handed over, so the rerun and the warm-reset capture were
+cancelled. This image has no valid autopilot result.
+
 ### Remaining scope
 
 Review remediation items in `knowledge-base/doom-status.md` are still open.
