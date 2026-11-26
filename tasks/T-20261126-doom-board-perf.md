@@ -35,6 +35,9 @@
 
 ## План
 
+> Исторический план исполнения. Актуальный статус — в разделах «Результат»
+> и «Review remediation»; следующие board-задачи перечислены там же.
+
 ### 0. Preflight
 
 - Проверить инструменты, плату и recovery-образы:
@@ -151,6 +154,9 @@ flush ≈ 24–27 ms, итого ≈ 108 ms ≈ 9 FPS, то есть порог 
   зависания I2C.
 - Результаты и changelog записаны; коммиты атомарные.
 
+> DoD закрыт на образе `758dda4b…`. Для `f9410d05…` autopilot и warm reset
+> не сняты — см. «Review remediation».
+
 ## Acceptance на плате (из BOARD_RUN.md)
 
 - OLED: полный кадр 128×64, правильная ориентация, без полос.
@@ -225,3 +231,12 @@ flush ≈ 24–27 ms, итого ≈ 108 ms ≈ 9 FPS, то есть порог 
 - Autopilot и warm-reset для `f9410d05…` не сняты: оператор нажал RESET во
   время прогона, затем плату сдали; прогон остановлен. Числа выше относятся
   к `758dda4b…`.
+- Следующие board-задачи для `f9410d05…`:
+  1. `python3 tools/board_capture.py --mode autopilot --map 0 --timeout 450
+     --out captures/autopilot-review`; приёмка: `state=2`, `error=0`,
+     `route_done=1`, `completed=2` за 450 s.
+  2. Warm-reset manual: `python3 tools/board_capture.py --mode manual
+     --seconds 20 --out captures/manual-review-warm`; приёмка: `state=1`,
+     `error=0`, 400 kHz, нулевые I2C-счётчики, кадры растут.
+  3. Keypad multi-touch остаётся waived.
+  Во время capture не нажимать RESET: это обнуляет маршрут и invalidates run.

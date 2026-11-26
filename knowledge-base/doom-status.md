@@ -24,7 +24,7 @@ Branch: `test/doom-board-bringup`.
 
 1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: asset mask alignment, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
 2. Hardware acceptance is clear for `758dda4b…`: 15.36 FPS manual / 10.47 FPS autopilot average, I2C at 400 kHz with zero errors, OLED image confirmed, autopilot finished both levels. Keypad multi-touch remains waived by the operator.
-3. Review fixes changed rendering (live sector flats), init staging and the compiler copy helpers. The resulting image `f9410d05…` is flashed and manually accepted: 14.51 FPS, 400 kHz, zero I2C errors. Autopilot and warm-reset were not captured for it; the board was handed over. 14.51 FPS is below the 15 FPS lower target but above the 10 FPS minimum.
+3. Review fixes changed rendering (live sector flats), init staging and the compiler copy helpers. The resulting image `f9410d05…` is flashed and manually accepted: 14.51 FPS, 400 kHz, zero I2C errors. Remaining board work for this image: autopilot map 0 (`state=2`, `error=0`, `route_done=1`, `completed=2` within 450 s) and a warm-reset manual capture (`state=1`, `error=0`). The board was handed over; 14.51 FPS is below the 15 FPS lower target but above the 10 FPS minimum.
 
 ## Tests
 

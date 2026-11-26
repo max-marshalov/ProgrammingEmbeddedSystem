@@ -483,7 +483,20 @@ The operator pressed RESET during the first autopilot run, invalidating it.
 The board was then handed over, so the rerun and the warm-reset capture were
 cancelled. This image has no valid autopilot result.
 
-### Remaining scope
+### Next board session
 
-Review remediation items in `knowledge-base/doom-status.md` are still open.
-The keypad multi-touch acceptance remains waived by the operator.
+The board was handed over after the `f9410d05…` manual capture. When it
+returns:
+
+1. Autopilot map 0 on `f9410d05…`:
+   `python3 tools/board_capture.py --mode autopilot --map 0 --timeout 450
+   --out captures/autopilot-review`. Accept `state=2`, `error=0`,
+   `route_done=1`, `completed=2` within 450 s.
+2. Warm-reset manual capture on the same image:
+   `python3 tools/board_capture.py --mode manual --seconds 20
+   --out captures/manual-review-warm`. Accept `state=1`, `error=0`, frames
+   growing, `i2c_speed_hz=400000`, zero NACK/timeout/bus.
+3. Keypad multi-touch remains waived by the operator.
+
+Do not press RESET during a capture: it zeroes the route and invalidates the
+run, as happened with the first `f9410d05…` autopilot attempt.
