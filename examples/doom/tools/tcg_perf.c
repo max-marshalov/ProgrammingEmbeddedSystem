@@ -83,6 +83,7 @@ static void on_exit(void *userdata)
     (void)userdata;
     uint64_t instructions = 0;
     uint64_t executions = 0;
+    /* Translation events may repeat a PC after self-modifying code. */
     uint64_t translated = blocks->len;
     uint64_t loads = qemu_plugin_u64_sum(load_count);
     uint64_t stores = qemu_plugin_u64_sum(store_count);
@@ -141,6 +142,7 @@ QEMU_PLUGIN_EXPORT int qemu_plugin_install(qemu_plugin_id_t id,
         return -1;
     }
 
+    g_mutex_init(&blocks_lock);
     blocks = g_array_new(FALSE, FALSE, sizeof(Block));
     memory_scoreboard = qemu_plugin_scoreboard_new(sizeof(MemoryCounts));
     load_count = qemu_plugin_scoreboard_u64_in_struct(

@@ -21,6 +21,7 @@ CAMERAS = [
     ("E1M2 spawn", -32, -240, 1024, 1),
     ("E1M2 room", 0, 400, 2048, 1),
 ]
+COUNTERS = ("instructions", "blocks", "translated_blocks", "loads", "stores")
 
 
 def sha256(path: Path) -> str:
@@ -31,8 +32,23 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def checked(command: list[str], *, capture: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(command, check=True, text=True, capture_output=capture)
+def checked(command: list[str], *, capture: bool = True,
+            timeout: float | None = None) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(command, check=True, text=True, capture_output=capture,
+                              timeout=timeout)
+    except subprocess.CalledProcessError as error:
+        details = (error.stderr or error.stdout or "").strip()
+        raise RuntimeError(
+            f"command failed ({error.returncode}): {shlex.join(command)}\n{details}"
+        ) from error
+
+
+def unpack_exact(fmt: str, data: bytes, label: str) -> tuple:
+    expected = struct.calcsize(fmt)
+    if len(data) != expected:
+        raise RuntimeError(f"{label} is {len(data)} bytes, expected {expected}")
+    return struct.unpack(fmt, data)
 
 
 def build_plugin(args: argparse.Namespace, build_dir: Path) -> Path:
@@ -78,11 +94,45 @@ def symbolize(addr2line: Path, elf: Path, blocks: list[dict]) -> list[dict]:
     return result
 
 
+def load_report(path: Path, addr2line: Path, elf: Path) -> dict:
+    try:
+        report = json.loads(path.read_text())
+    except FileNotFoundError as error:
+        raise RuntimeError(f"QEMU plugin produced no report: {path}") from error
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"invalid TCG report JSON: {path}: {error}") from error
+    if not isinstance(report, dict):
+        raise RuntimeError("TCG report must be a JSON object")
+    if report.get("schema") != "tcg-perf-v1":
+        raise RuntimeError(f"unexpected TCG report schema: {report.get('schema')!r}")
+    for key in COUNTERS:
+        value = report.get(key)
+        if type(value) is not int or value < 0:
+            raise RuntimeError(f"invalid TCG counter {key!r}: {value!r}")
+    blocks = report.get("hot_blocks")
+    if not isinstance(blocks, list):
+        raise RuntimeError("TCG report hot_blocks must be a list")
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            raise RuntimeError(f"TCG hot block {index} must be an object")
+        if not isinstance(block.get("pc"), str):
+            raise RuntimeError(f"TCG hot block {index} has no PC")
+        for key in ("instructions", "executions"):
+            value = block.get(key)
+            if type(value) is not int or value < 0:
+                raise RuntimeError(f"invalid TCG hot block {index} counter {key!r}")
+    report["hot_blocks"] = symbolize(addr2line, elf, blocks)
+    return report
+
+
 def run_profile(args: argparse.Namespace, binary: Path, elf: Path, plugin: Path,
-                tape: Path, work_dir: Path, timeout: float) -> tuple[dict, bytes, bytes]:
+                tape: Path, work_dir: Path, timeout: float, *,
+                workload: str) -> tuple[dict, bytes, bytes | None, bytes | None]:
+    if workload not in ("render", "stream"):
+        raise ValueError(f"unknown profiler workload: {workload}")
     raw_report = work_dir / "tcg.json"
     frame = work_dir / "frame.bin"
-    diagnostics = work_dir / "diagnostics.bin"
+    raw_report.unlink(missing_ok=True)
     command = [
         sys.executable, str(QEMU_PROBE),
         "--qemu", str(args.qemu), "--bin", str(binary), "--elf", str(elf),
@@ -92,34 +142,43 @@ def run_profile(args: argparse.Namespace, binary: Path, elf: Path, plugin: Path,
         "--qemu-arg=-plugin",
         f"--qemu-arg={plugin},output={raw_report}",
         "--dump", f"0x10008000:1024:{frame}",
-        "--dump", "0x1000840C:4:" + str(work_dir / "sprites.bin"),
-        "--dump", "0x10008460:20:" + str(diagnostics),
     ]
-    result = checked(command)
+    if workload == "render":
+        command.append("--dump")
+        command.append("0x1000840C:4:" + str(work_dir / "sprites.bin"))
+    else:
+        command.append("--dump")
+        command.append("0x10008460:20:" + str(work_dir / "diagnostics.bin"))
+    result = checked(command, timeout=timeout + 10.0)
     if not raw_report.exists():
         raise RuntimeError(f"QEMU plugin produced no report\n{result.stdout}{result.stderr}")
-    report = json.loads(raw_report.read_text())
-    if report.get("schema") != "tcg-perf-v1":
-        raise RuntimeError(f"unexpected TCG report schema: {report.get('schema')!r}")
-    report["hot_blocks"] = symbolize(args.addr2line, elf, report["hot_blocks"])
-    return report, frame.read_bytes(), diagnostics.read_bytes()
+    report = load_report(raw_report, args.addr2line, elf)
+    frame_data = frame.read_bytes()
+    if len(frame_data) != 1024:
+        raise RuntimeError(f"frame dump is {len(frame_data)} bytes, expected 1024")
+    sprites = ((work_dir / "sprites.bin").read_bytes()
+               if workload == "render" else None)
+    diagnostics = ((work_dir / "diagnostics.bin").read_bytes()
+                   if workload == "stream" else None)
+    return report, frame_data, sprites, diagnostics
 
 
 def render_scene(args: argparse.Namespace, binary: Path, elf: Path, plugin: Path,
                  camera: tuple, repeat: int, work_dir: Path) -> dict:
     name, x, y, angle, map_index = camera
     tape = work_dir / "tape.bin"
-    tape.write_bytes(struct.pack("<iiIII", x, y, angle, map_index, repeat))
-    report, frame, diagnostics = run_profile(
-        args, binary, elf, plugin, tape, work_dir, args.timeout)
-    sprites = struct.unpack("<I", (work_dir / "sprites.bin").read_bytes())[0]
+    tape.write_bytes(struct.pack("<iiIIIIiii", x, y, angle, map_index, repeat,
+                                 0, 0, 0, 0))
+    report, frame, sprites_data, _ = run_profile(
+        args, binary, elf, plugin, tape, work_dir, args.timeout, workload="render")
+    assert sprites_data is not None
+    sprites = unpack_exact("<I", sprites_data, "sprite dump")[0]
     return {
         "name": name,
         "camera": {"x": x, "y": y, "angle": angle, "map": map_index},
         "repeat": repeat,
         "frame_sha256": hashlib.sha256(frame).hexdigest(),
         "sprite_pixels": sprites,
-        "diagnostics_hex": diagnostics.hex(),
         **report,
     }
 
@@ -128,9 +187,11 @@ def stream_scene(args: argparse.Namespace, binary: Path, elf: Path, plugin: Path
                  frames: int, work_dir: Path) -> dict:
     tape = work_dir / "tape.bin"
     tape.write_bytes(struct.pack("<I", frames))
-    report, frame, diagnostics = run_profile(
-        args, binary, elf, plugin, tape, work_dir, args.timeout)
-    map_index, route_index, player_x, player_y, done = struct.unpack("<5I", diagnostics)
+    report, frame, _, diagnostics_data = run_profile(
+        args, binary, elf, plugin, tape, work_dir, args.timeout, workload="stream")
+    assert diagnostics_data is not None
+    map_index, route_index, player_x, player_y, done = unpack_exact(
+        "<5I", diagnostics_data, "stream diagnostics")
     return {
         "name": "E1M1->E1M2",
         "frames": frames,
@@ -177,6 +238,8 @@ def main() -> int:
     label = args.workload
     build_dir = args.build_dir or DOOM / "build/qemu-perf" / label
     output = args.out or DOOM / "build/qemu-perf" / f"{label}.json"
+    if "," in str(build_dir):
+        parser.error("--build-dir must not contain commas used by QEMU plugin args")
     build_dir.mkdir(parents=True, exist_ok=True)
     output.parent.mkdir(parents=True, exist_ok=True)
     plugin = build_plugin(args, build_dir)

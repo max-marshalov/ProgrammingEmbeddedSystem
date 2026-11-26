@@ -15,7 +15,8 @@ from pathlib import Path
 root, qemu, asset, out = map(Path, sys.argv[1:])
 for repeat, name in ((1, "one"), (2, "two")):
     tape = out / f"t{repeat}.bin"
-    tape.write_bytes(struct.pack("<iiIII", 1056, -3616, 1024, 0, repeat))
+    tape.write_bytes(struct.pack("<iiIIIIiii", 1056, -3616, 1024, 0, repeat,
+                                 0, 0, 0, 0))
     subprocess.run([sys.executable, str(root / "../../compiler/runtime/tests/qemu_probe.py"),
                     "--qemu", str(qemu), "--bin", str(out / "r.bin"),
                     "--elf", str(out / "r.elf"), "--state", "2",

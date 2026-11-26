@@ -11,7 +11,6 @@ import render;
 
 const COUNT: u32 = 0x10008410;
 const LIMIT: u32 = 4000;
-const FRAME_LIMIT_BASE: u32 = 0x10000000;
 
 fn fail(code: u32) {
     @write_volatile_u32(COUNT, 0xFFFFFFFFu32);
@@ -28,7 +27,8 @@ pub fn run() {
         return;
     }
 
-    let requested: u32 = @read_volatile_u32(FRAME_LIMIT_BASE);
+    // No tape leaves zero in CCM, preserving the full LIMIT route.
+    let requested: u32 = platform_qemu.tape_u32(0);
     let limit: u32 = LIMIT;
     if requested > 0u32 && requested < LIMIT { limit = requested; }
     let map_index: u32 = 0;
