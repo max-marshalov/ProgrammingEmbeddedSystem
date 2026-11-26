@@ -71,7 +71,9 @@ object FirmwareBuilder {
             val common = listOf(clang, "--target=armv7em-none-eabihf", "-mcpu=cortex-m4", "-mthumb",
                 "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-ffreestanding", "-fno-builtin",
                 "-fno-stack-protector", "-ffunction-sections", "-fdata-sections", "-Os")
-            run(common + listOf("-O0", "-x", "ir", "-c", ir.toString(), "-o", programObject.toString()), FirmwarePhase.PROGRAM, log)
+            // Keep the shared size-oriented optimization for program IR; the previous
+            // -O0 override dominated tight bare-metal loops such as the Doom renderer.
+            run(common + listOf("-x", "ir", "-c", ir.toString(), "-o", programObject.toString()), FirmwarePhase.PROGRAM, log)
             run(common + listOf("-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().toString(),
                 "-o", startupObject.toString()), FirmwarePhase.RUNTIME, log)
             val vectorTarget = if (profile == FirmwareProfile.FLASH) "-DLUCH_STM32F427=1" else "-DLUCH_STM32F405=1"

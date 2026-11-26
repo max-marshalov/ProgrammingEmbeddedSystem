@@ -1,4 +1,5 @@
 /* Минимальный рантайм скалярного подмножества Луча для Cortex-M4. */
+#include <stddef.h>
 #include <stdint.h>
 
 #if !defined(__arm__) || !defined(__thumb__) || !defined(__ARM_ARCH_7EM__)
@@ -6,6 +7,53 @@
 #endif
 _Static_assert(sizeof(void *) == 4, "This runtime requires 32-bit pointers");
 _Static_assert(sizeof(uint32_t) == 4, "This runtime requires 32-bit uint32_t");
+
+/* LLVM lowers aggregate stores to AEABI memory helpers at -Os.  Keep the
+ * implementations local: bare-metal links do not pull compiler-rt, and an
+ * optimized byte loop here would recurse into the helper it implements. */
+__attribute__((optnone)) static void *memory_fill(void *dest, size_t count, unsigned char value)
+{
+    unsigned char *bytes = (unsigned char *)dest;
+    for (size_t i = 0; i < count; ++i) {
+        bytes[i] = value;
+    }
+    return dest;
+}
+
+__attribute__((optnone)) static void *memory_clear(void *dest, size_t count)
+{
+    return memory_fill(dest, count, 0);
+}
+
+void *__aeabi_memset(void *dest, size_t count, int value)
+{
+    return memory_fill(dest, count, (unsigned char)value);
+}
+
+void *__aeabi_memclr(void *dest, size_t count)
+{
+    return memory_clear(dest, count);
+}
+
+void *__aeabi_memset4(void *dest, size_t count, int value)
+{
+    return memory_fill(dest, count, (unsigned char)value);
+}
+
+void *__aeabi_memclr4(void *dest, size_t count)
+{
+    return memory_clear(dest, count);
+}
+
+void *__aeabi_memset8(void *dest, size_t count, int value)
+{
+    return memory_fill(dest, count, (unsigned char)value);
+}
+
+void *__aeabi_memclr8(void *dest, size_t count)
+{
+    return memory_clear(dest, count);
+}
 
 extern uint32_t __vector_table;
 extern uint32_t _sidata, _sdata, _edata, _sbss, _ebss;

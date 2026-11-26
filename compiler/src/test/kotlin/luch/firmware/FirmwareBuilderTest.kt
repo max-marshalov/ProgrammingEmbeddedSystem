@@ -33,6 +33,34 @@ class FirmwareBuilderTest {
         assertTrue(failure.message.contains("clang"))
     }
 
+    @Test fun `optimized aggregate stores link with runtime memory helpers`() {
+        val configured = System.getenv("LUCH_LLVM_BIN")?.let(Path::of)
+        assumeTrue(llvm23Available(configured), "LLVM 23.1 tools not available; set LUCH_LLVM_BIN")
+        val originalRuntime = Path.of("runtime")
+        val runtime = temp.resolve("runtime")
+        Files.createDirectory(runtime)
+        for (name in listOf("startup.c", "vectors.S", "flash.ld", "qemu.ld")) {
+            Files.copy(originalRuntime.resolve(name), runtime.resolve(name))
+        }
+        val source = """
+            static BYTES: u8[64] = [0u8; 64];
+            static WORDS: u32[64] = [0u32; 64];
+            fn main() {
+                let i: u32 = 0;
+                while i < 64u32 { BYTES[i] = 7u8; WORDS[i] = i; i = i + 1u32; }
+                i = 0;
+                while i < 64u32 { BYTES[i] = 0u8; WORDS[i] = 0u32; i = i + 1u32; }
+                @write_volatile_u32(0x20000000u32, WORDS[63]);
+            }
+        """.trimIndent()
+        val compiled = Compiler.compile("main.luch", source.toByteArray())
+        val ir = assertInstanceOf(CompileResult.Success::class.java, compiled).llvmIr
+        for (profile in FirmwareProfile.entries) {
+            val result = FirmwareBuilder.build(ir, profile, runtime, configured)
+            assertInstanceOf(FirmwareResult.Success::class.java, result, result.toString())
+        }
+    }
+
     @Test fun `LLVM links Cortex M4 firmware with dynamic signed and unsigned division`() {
         val configured = System.getenv("LUCH_LLVM_BIN")?.let(Path::of)
         assumeTrue(llvm23Available(configured), "LLVM 23.1 tools not available; set LUCH_LLVM_BIN")
