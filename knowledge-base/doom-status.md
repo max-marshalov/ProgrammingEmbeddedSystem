@@ -1,7 +1,7 @@
 # Doom port status
 
 Date: 2026-11-26
-Branch: `feature/doom-port`.
+Branch: `test/doom-board-bringup`.
 
 ## Verified
 
@@ -18,12 +18,12 @@ Branch: `feature/doom-port`.
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
   `examples/doom/src` — единое дерево модулей; пробники выбираются
   feature-флагами.
-- Flash layer builds; combined firmware+assets image and board capture tooling are prepared. Hardware timing/display/keypad and T-13 remain unverified.
+- Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. Doom manual mode runs, but the first capture is 2.823 FPS at I2C 100 kHz after one NACK; performance acceptance fails.
 
 ## Open blockers
 
 1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: asset mask alignment, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
-2. No board verification; display/keypad/timing remain QEMU-only assumptions.
+2. Board flash/readback and manual execution are verified. Open hardware blockers: 2.823 FPS vs 10 FPS minimum, I2C fallback to 100 kHz, unconfirmed Doom OLED image, autopilot/warm-reset acceptance, and waived keypad multi-touch.
 
 ## Tests
 
@@ -36,7 +36,9 @@ Branch: `feature/doom-port`.
 
 Focused board-readiness checks on 2026-11-26: `test_flash_build.sh`,
 `test_size.sh`, `test_flash_image.py` (16 tests) and `test_board_capture.py`
-(6 tests) pass. The combined image is 698,158 B; no board command was run.
+(6 tests) pass. The combined image is 698,158 B. Board program/verify took
+126 s and readback 214.34 s with matching SHA-256; manual capture measured
+57 frames in 20.19 s (2.823 FPS).
 
 Игровые
 сборки идут из `src/main.luch` с `--profile qemu|flash`; пробники — с

@@ -403,3 +403,24 @@ flash writes.
   `-O2`, tail calls, effect analysis for callees, and the non-volatile
   static guarantee (T-14). Only the C-model hardware semantics are
   measured.
+
+## 16. Safe block-write flash work area (2026-11-26)
+
+The normal 500 kHz OpenOCD config failed before programming while loading the
+flash algorithm at `0x20004048` (`Invalid ACK (0) in DAP response`). The
+100 kHz `work-area-size 0` recovery path worked but cannot use block writes.
+
+`experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg` keeps the
+100 kHz reset overrides and uses a 0x1000-byte work area at SRAM1
+`0x20008000`, with backup disabled. On the connected Type 427 board:
+
+- `00_identity` 3500 B: program/verify 3 s, readback 4.85 s, hash PASS.
+- Doom combined 698158 B: program/verify 126 s, readback 214.34 s,
+  byte-for-byte and SHA-256 PASS.
+- Doom manual 20 s: state1/error0, 57 frames, 2.823 FPS, I2C 100 kHz after one
+  NACK, render231.66 ms, flush97.55 ms.
+
+Raw logs: `tmp/manual-run/20261126T173655/18-workarea-test/`,
+`19-doom-flash-fast/`, `20-manual/`. This measurement is specific to the
+observed UID `003a00313039510a38303439`; it does not establish behaviour for
+every SDK-1.1M board.

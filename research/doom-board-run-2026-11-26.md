@@ -255,3 +255,68 @@ DONE code=0
 
 Trace CRC is OK. Raw logs: `15-bus-mix/`. This clears the RAM I2C/OLED gate;
 it does not clear the deferred keypad multi-touch acceptance item.
+
+## Combined Doom flash — slow path stopped and recovered
+
+The first combined Doom operation started at 18:13:54 with
+`sdk11m-f427-safe-flash.cfg`. After about nine minutes it had produced only
+`** Programming Started **`, so the operator chose to stop rather than wait
+for the estimated multi-hour halfword-write path. A cold boot showed a partial
+random OLED pattern, confirming that flash contained an incomplete image.
+
+One safe `00_identity` recovery then programmed, verified and read back the
+expected 3500-byte image/hash. Raw logs:
+`tmp/manual-run/20261126T173655/16-doom-flash/` and `17-doom-recovery/`.
+
+## Safe block-write work area — PASS
+
+The normal 500 kHz config failed while loading OpenOCD's flash algorithm at
+`0x20004048`. The original safe config avoided that address by disabling the
+work area, but lost block writes. A new config keeps the 100 kHz reset
+overrides and places a 0x1000-byte work area at the already exercised SRAM1
+address `0x20008000`, with backup disabled.
+
+On `00_identity`, program/verify took 3 s and independent readback 4.85 s;
+all 3500 bytes and SHA-256 matched. Raw logs:
+`tmp/manual-run/20261126T173655/18-workarea-test/`.
+
+The permanent config is
+`experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg`.
+
+## Combined Doom flash — PASS
+
+After another cold boot, one operation programmed and verified the 698158-byte
+combined image in 126 s. Independent readback took 214.34 s, matched byte for
+byte and produced SHA-256
+`18ff8e78fce177428230e75c13c8af5c355a1c2ed76c3e84e3d18565ae331863`.
+
+Raw logs: `tmp/manual-run/20261126T173655/19-doom-flash-fast/`.
+
+`board_capture.py` initially failed before touching the target because it
+launched OpenOCD from the capture directory while repository configs use
+repo-relative `source` paths, and it overrode the selected config with 500 kHz.
+The tool now launches from the repository root and leaves adapter speed to the
+config.
+
+## First Doom manual capture — runs, performance acceptance FAIL
+
+The 20-second manual capture produced:
+
+```text
+state=1 error=0 frames=57 fps=2.823 flush_ms=97.550 i2c_nack=1
+i2c_speed_hz=100000 stage=23
+input=5.230 ms render=231.664 ms hud=1.470 ms flush=97.550 ms
+last-frame total=348.396 ms
+```
+
+The firmware executes and stays in manual state, but 2.823 FPS is below the
+10 FPS minimum and 15–24 FPS target. The single NACK caused the documented
+fallback to 100 kHz; the measured 97.55 ms flush matches the 100 kHz OLED
+baseline. Render is the largest stage at 231.66 ms, so restoring 400 kHz alone
+cannot meet acceptance. Raw logs and CCM/DWT dumps:
+`tmp/manual-run/20261126T173655/20-manual/`.
+
+The operator has not yet confirmed the OLED image from this capture. Autopilot
+map 0 at the minimum 10 FPS needs 333.6 s; at the measured 2.823 FPS a full
+walkthrough cannot finish inside the 450 s capture budget. Investigate render
+cost and the I2C fallback before treating autopilot as an acceptance test.

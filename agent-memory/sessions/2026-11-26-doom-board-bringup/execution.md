@@ -104,3 +104,30 @@
 - All-12 and hold passed; full multi-touch remains waived/unverified.
 - RAM `24_bus_mix`: 20 loops, errors0, cycles338146646, CRC OK, DONE code0.
 - RAM I2C/OLED gate cleared; next is combined Doom flash after cold boot.
+
+## Stage 12 — first Doom flash stopped and recovered
+
+- Combined Doom started with `work-area-size 0`; after about 9 minutes only
+  `Programming Started` was visible. Operator chose stop/optimize.
+- Cold boot showed partial random OLED pixels; safe `00_identity` recovery
+  restored the expected 3500-byte image/hash.
+- Raw logs `16-doom-flash/`, `17-doom-recovery/`.
+
+## Stage 13 — safe block-write work area and Doom flash PASS
+
+- New `sdk11m-f427-safe-workarea.cfg`: 100 kHz reset overrides plus 0x1000-byte
+  work area at SRAM1 `0x20008000`, backup off.
+- `00_identity` program/verify 3 s, readback 4.85 s, hash PASS.
+- Combined Doom 698158 B program/verify 126 s, readback 214.34 s, byte-for-byte
+  and SHA `18ff8e78fce177428230e75c13c8af5c355a1c2ed76c3e84e3d18565ae331863` PASS.
+- Raw logs `18-workarea-test/`, `19-doom-flash-fast/`.
+
+## Stage 14 — first Doom manual capture
+
+- `board_capture.py` was fixed to launch OpenOCD from repo root and preserve
+  the selected config's adapter speed.
+- Manual 20 s: state1/error0, 57 frames, 2.823 FPS, flush97.55 ms, I2C 100 kHz,
+  one NACK, stage23; render231.66 ms, HUD1.47 ms, input5.23 ms.
+- Firmware runs, but performance acceptance FAIL (<10 FPS). OLED image still
+  awaits operator confirmation; autopilot cannot finish map0 within450 s at
+  this FPS. Raw logs `20-manual/`.
