@@ -103,6 +103,7 @@ def run(
     expects: list[tuple[int, int]] | None = None,
     dumps: list[tuple[int, int, Path]] | None = None,
     timeout: float = 10.0,
+    qemu_args: list[str] | None = None,
 ):
     validate_image(binary, elf)
     state_address = elf_symbol(elf, "luch_program_state")
@@ -116,9 +117,10 @@ def run(
         port = server.getsockname()[1]
     # Первую копию QEMU читает при reset, вторую исполняет по адресу линковки.
     args = [str(qemu), "-M", "netduinoplus2", "-display", "none", "-serial", "none",
-            "-monitor", "none", "-qmp", f"tcp:127.0.0.1:{port},server=on,wait=off",
-            "-device", f"loader,file={binary},addr=0x00000000,force-raw=on",
-            "-device", f"loader,file={binary},addr=0x20000000,force-raw=on"]
+            "-monitor", "none", "-qmp", f"tcp:127.0.0.1:{port},server=on,wait=off"]
+    args.extend(qemu_args or [])
+    args += ["-device", f"loader,file={binary},addr=0x00000000,force-raw=on",
+             "-device", f"loader,file={binary},addr=0x20000000,force-raw=on"]
     for address, path in loads or []:
         args += ["-device", f"loader,file={path},addr=0x{address:x},force-raw=on"]
     process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -191,6 +193,13 @@ def main():
     parser.add_argument("--elf", type=Path, required=True)
     parser.add_argument("--state", type=int, required=True)
     parser.add_argument("--timeout", type=float, default=10.0)
+    parser.add_argument(
+        "--qemu-arg",
+        action="append",
+        default=[],
+        metavar="ARG",
+        help="append a raw QEMU argument before guest image loaders",
+    )
     parser.add_argument("--error", type=int)
     parser.add_argument(
         "--load",
@@ -234,7 +243,8 @@ def main():
             parser.error(f"--dump expects ADDR:SIZE:PATH, got {item!r}")
         dumps.append((int(address, 0), int(size, 0), Path(path).resolve()))
     try:
-        run(args.qemu, args.bin.resolve(), args.elf, args.state, args.error, loads, expects, dumps, args.timeout)
+        run(args.qemu, args.bin.resolve(), args.elf, args.state, args.error,
+            loads, expects, dumps, args.timeout, args.qemu_arg)
     except (OSError, ValueError, RuntimeError, TimeoutError, AssertionError, struct.error, IndexError) as exc:
         print(str(exc), file=sys.stderr)
         return 1

@@ -11,6 +11,7 @@ import render;
 
 const COUNT: u32 = 0x10008410;
 const LIMIT: u32 = 4000;
+const FRAME_LIMIT_BASE: u32 = 0x10000000;
 
 fn fail(code: u32) {
     @write_volatile_u32(COUNT, 0xFFFFFFFFu32);
@@ -27,9 +28,12 @@ pub fn run() {
         return;
     }
 
+    let requested: u32 = @read_volatile_u32(FRAME_LIMIT_BASE);
+    let limit: u32 = LIMIT;
+    if requested > 0u32 && requested < LIMIT { limit = requested; }
     let map_index: u32 = 0;
     let count: u32 = 0;
-    while count < LIMIT {
+    while count < limit {
         autopilot.step();
         player.pickup();
         player.tick();
@@ -52,5 +56,10 @@ pub fn run() {
         @write_volatile_u32(COUNT, count);
     }
     @write_volatile_u32(COUNT, count);
+    @write_volatile_u32(0x10008460, map_index);
+    @write_volatile_u32(0x10008464, autopilot.index());
+    @write_volatile_u32(0x10008468, player.x() as u32);
+    @write_volatile_u32(0x1000846C, player.y() as u32);
+    @write_volatile_u32(0x10008470, autopilot.done() as u32);
     platform_qemu.set_state(2);
 }

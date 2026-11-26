@@ -142,6 +142,25 @@ python3 tools/route.py --check
 
 В `compiler/src/test` Doom-специфичных тестов нет: walkthrough проверяется
 только `test_walkthrough.sh`.
+## QEMU TCG-профиль
+
+Для относительной оценки работы ARM-кода без платы используется QEMU TCG
+plugin: он считает исполненные guest-инструкции, translation blocks, loads и
+stores. Нужны C compiler, `pkg-config glib-2.0`, QEMU с поддержкой plugins и
+LLVM `llvm-addr2line`.
+
+```bash
+python3 tests/test_qemu_perf.py
+python3 tools/qemu_perf.py --workload render --repeat 4
+python3 tools/qemu_perf.py --workload stream --frames 16
+```
+
+Отчёты пишутся в `build/qemu-perf/` вместе с SHA-256 образов, финальным кадром
+и top-32 hot blocks. Это динамическая работа гостя, а не циклы STM32F427 или
+FPS: QEMU не моделирует I2C/SSD1306, flash wait states, ART/cache и DWT.
+Wall-clock время QEMU под плагином не используется. Полный rendered route
+снимается отдельно через `tools/capture_stream.py --frames 3336 --keep-raw`.
+
 
 ## Снимки экрана
 
