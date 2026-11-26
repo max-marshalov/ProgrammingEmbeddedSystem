@@ -1,0 +1,17 @@
+import asset;
+import actors;
+import platform_qemu;
+import player;
+
+pub fn run() {
+    if !asset.init() { platform_qemu.fail(1); return; }
+    if !player.spawn(0) { platform_qemu.fail(2); return; }
+    actors.init();
+    // E1M1 exit switch at x=2912; stand in front (east) of it.
+    player.set_position(2960 << 16, (-4768) << 16);
+    player.set_angle(0);
+    if !player.use() { platform_qemu.fail(3); return; }
+    if !player.exit_requested() { platform_qemu.fail(4); return; }
+    @write_volatile_u32(0x10008460, 1);
+    platform_qemu.set_state(2);
+}

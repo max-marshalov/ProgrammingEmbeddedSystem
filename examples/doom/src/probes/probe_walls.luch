@@ -1,0 +1,16 @@
+import asset;
+import platform_qemu;
+import render;
+
+pub fn run() {
+    if !asset.init() { platform_qemu.fail(1); }
+    render.set_walls_only(true);
+    // Wall reference camera: x, y, angle, map index come from tape words 0..3.
+    if !render.init(platform_qemu.tape_u32(0) as i32,
+                    platform_qemu.tape_u32(1) as i32,
+                    platform_qemu.tape_u32(2),
+                    platform_qemu.tape_u32(3)) { platform_qemu.fail(2); }
+    render.set_fullbright(true);
+    if !render.frame() { platform_qemu.fail(3); }
+    platform_qemu.set_state(2);
+}

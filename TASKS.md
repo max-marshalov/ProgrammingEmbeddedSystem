@@ -71,6 +71,53 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-27: выполнена T-20261127-doom-review-fixes: profiler validation,
+  canonical tape/dumps, exact render SHA-256, stream-limit/timeout tests и skip
+  без GLib dev; документация и evidence согласованы. Коммиты `f5d554b4`, `9a1108166`.
+
+- 2026-11-27: создана T-20261127-doom-flat-span: байтовый span-рендер
+  `fill_column`, один framebuffer RMW на страницу вместо восьми пиксельных;
+  exact-output, TCG, full-route и resource gates. Выполнена; отчёт в research.
+
+- 2026-11-27: создана T-20261127-doom-qemu-perf: воспроизводимый TCG-профиль
+  Doom, фиксированные render/gameplay workload и оптимизация только измеренных
+  hot paths. QEMU-counts не считаются циклами F427; board-приёмка отложена.
+  Реализация завершена; exact frames, state и полный rendered route сохранены.
+
+- 2026-11-26: создана T-20261126-doom-fixed-timestep: нормализация скорости
+  игры независимо от фактического fps; выполнять после запуска порта на
+  SDK-1.1M.
+
+- 2026-11-26: создана T-20261126-doom-weapon-sprite: отображение
+  небольшого оружия от первого лица с отдачей и вспышкой; задача в backlog,
+  реализация не начата.
+- 2026-11-26: выполнена T-20261126-doom-hud-groups: HUD разделён на
+  `H`/`A`/`B` (HP/Armor/Bullets), 3×5 цифры, промежутки 5 px, открытая `B`; добавлены
+  `probe_hud`/`test_hud.sh`; firmware 84,560 B, data+bss 35,232 B.
+
+- 2026-11-26: создана T-20261126-doom-review-remediation: план
+  исправления review `main...feature/doom-port` — R0 review-gate,
+  R1 flash clock/I2C/GPIO, R2 live renderer/oracle, R3 weapon/HUD/
+  projectile/36, R4 capture, R5–R6 should-fix, R7 P1.8, R8 re-review.
+  Код не менялся.
+
+- 2026-11-25: создана T-20261125-doom-m5: подробный план P1 —
+  trigger matrix, двери 1/28/31/103/46, лифты 62/88, 36 turboLower,
+  48 scroll, 9 donut, пол/камера, свет/урон/секреты, оружие/патроны,
+  снаряды, HUD, переход; исправлена ошибка «8/13 — урон».
+
+- 2026-11-25: создана T-20261125-doom-readability: ресёрч 1-bit
+  Doom/SSD1306, Playdate, doom-nano, dither3d и pixel-art; план
+  A–H, rubric, baseline и границы. Код не менялся.
+
+- 2026-11-25: создана T-20261125-doom-video: методика GIF/MP4 из
+  настоящего QEMU-кадра, один запуск на клип, буфер 32 кадра и явное
+  ограничение; покадровый запуск QEMU отклонён как O(N²).
+
+- 2026-11-25: создана T-20261125-doom-port по R-DOOM-1; GitHub issue #16
+  переведён в `status:backlog` и дополнен Goal/DoD/Spec/Notes/Model.
+  Scope — два полных уровня E1M1/E1M2, проверка на хосте и в QEMU.
+
 - 2026-11-12: выполнена T-40 — восемь самостоятельных программ, QEMU, исправление гонки наблюдателя и повторный аудит; полный verify 264/0/0.
 
 - 2026-11-12: выполнена T-39 — шесть builtins, terminal-flow и межпроцедурные IRQ-эффекты; полный verify 256/0/0, включая LLVM/ARM/QEMU. Стендовая часть T-14 остаётся отдельной.

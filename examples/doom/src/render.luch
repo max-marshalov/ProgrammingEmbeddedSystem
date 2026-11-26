@@ -1,0 +1,535 @@
+// 128x64 1-bit BSP renderer. Back-to-front painter, integer fixed point.
+// Flats are column fills; sky uses the packed 128x64 layer; sprites use posts.
+import asset;
+import fixed;
+import map;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
+import platform_qemu as platform;
+import sprite_ids;
+import actors;
+
+const NEAR: i32 = 12 << 16;
+const CENTER_X: i32 = 64;
+const CENTER_Y: i32 = 32;
+const SKY_FLAT: u16 = 0xFFFE;
+const NO_TEXTURE: u16 = 0xFFFF;
+const DITHER: u8[16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const DITHER2: u8[4] = [0, 2, 3, 1];
+const STYLE_NO_WALL_DITHER: u32 = 1;
+const STYLE_FLAT_TONES: u32 = 2;
+const STYLE_CONTRAST: u32 = 4;
+const STYLE_DEPTH_BANDS: u32 = 8;
+const STYLE_LEGACY: u32 = 16;
+const DEFAULT_STYLE: u32 = STYLE_FLAT_TONES | STYLE_CONTRAST | STYLE_DEPTH_BANDS;
+const DEFAULT_CONTRAST: i32 = 20;
+
+static STYLE: u32 = DEFAULT_STYLE;
+static CONTRAST: i32 = DEFAULT_CONTRAST;
+static BRIGHTNESS: i32 = 0;
+static FOCAL: i32 = fixed.FOCAL;
+
+static CAMX: i32 = 0;
+static CAMY: i32 = 0;
+static ANGLE: u32 = 0;
+static COS: i32 = 256;
+static SIN: i32 = 0;
+static VIEWZ: i32 = 41;
+static READY: bool = false;
+static ZBUF: u16[8192] = [0xFFFF; 8192];
+static SPRITE_PIXELS: u32 = 0;
+static WALLS_ONLY: bool = false;
+static FULLBRIGHT: bool = false;
+
+pub struct View { lat: i32; depth: i32; }
+
+fn dither(x: i32, y: i32) -> u8 { return DITHER[((y & 3) * 4 + (x & 3)) as u32]; }
+fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
+fn max32(a: i32, b: i32) -> i32 { if a > b { return a; } return b; }
+fn min32(a: i32, b: i32) -> i32 { if a < b { return a; } return b; }
+
+pub fn set_camera(camx: i32, camy: i32, angle: u32) {
+    CAMX = camx << 16;
+    CAMY = camy << 16;
+    ANGLE = angle & fixed.ANGLE_MASK;
+    COS = fixed.cos_q8(ANGLE);
+    SIN = fixed.sin_q8(ANGLE);
+    let ss: u32 = find_subsector(CAMX, CAMY);
+    let sec: u32 = sector_of_ss(ss);
+    VIEWZ = map.floor_height(sec) + 41;
+}
+
+pub fn init(camx: i32, camy: i32, angle: u32, map_index: u32) -> bool {
+    if !map.select(map_index) { return false; }
+    set_camera(camx, camy, angle);
+    READY = true;
+    return true;
+}
+
+fn point_side(n: map.Node, x: i32, y: i32) -> u32 {
+    let dx: i32 = (x >> 16) - (n.x as i32);
+    let dy: i32 = (y >> 16) - (n.y as i32);
+    let cross: i32 = dx * (n.dy as i32) - dy * (n.dx as i32);
+    if cross > 0 { return 0; }
+    return 1;
+}
+
+fn find_subsector(x: i32, y: i32) -> u32 {
+    let node: u32 = map.node_count() - 1;
+    let guard: u32 = 0;
+    while guard < 512 {
+        let n: map.Node = map.node(node);
+        let side: u32 = point_side(n, x, y);
+        let child: u16 = n.children[side];
+        if (child & 0x8000u16) != 0 { return (child & 0x7FFFu16) as u32; }
+        node = child as u32;
+        guard = guard + 1;
+    }
+    return 0;
+}
+
+fn sector_of_ss(ss: u32) -> u32 {
+    let s: map.SubSector = map.subsector(ss);
+    if s.count == 0 { return 0; }
+    let seg: map.Seg = map.seg(s.first as u32);
+    let line: map.Line = map.line(seg.line as u32);
+    let side: u16 = line.right;
+    if seg.side != 0 { side = line.left; }
+    if side == 0xFFFFu16 { return 0; }
+    return map.side(side as u32).sector as u32;
+}
+
+fn view_of(x: i32, y: i32) -> View {
+    let dx: i32 = (x << 16) - CAMX;
+    let dy: i32 = (y << 16) - CAMY;
+    let depth: i32 = ((dx >> 8) * COS) + ((dy >> 8) * SIN);
+    let lat: i32 = ((-dx >> 8) * SIN) + ((dy >> 8) * COS);
+    return View { lat: lat, depth: depth };
+}
+
+fn project_x(lat: i32, depth: i32) -> i32 {
+    if depth <= 0 { return 0; }
+    let z: i32 = depth >> 8;
+    if z == 0 { return 0; }
+    return CENTER_X + (((lat >> 8) * FOCAL) / z);
+}
+
+fn screen_y(z: i32, depth: i32) -> i32 {
+    let d: i32 = depth >> 16;
+    if d < 1 { d = 1; }
+    return CENTER_Y - (((z - VIEWZ) * FOCAL) / d);
+}
+
+fn sky_at(x: i32, y: i32) -> bool {
+    let u: u32 = ((ANGLE >> 5) + (x as u32)) & 127u32;
+    return asset.sky_bit(u, y as u32);
+}
+
+// 16.16 interpolation without overflowing i32 for large deltas.
+fn interp16(a: i32, b: i32, t: i32) -> i32 {
+    let d: i32 = b - a;
+    let hi: i32 = (d >> 16) * t;
+    let mid: i32 = (((d & 0xFFFF) >> 8) * t) >> 8;
+    let lo: i32 = ((d & 0xFF) * t) >> 16;
+    return a + hi + mid + lo;
+}
+
+fn ratio16(num: i32, den: i32) -> i32 {
+    let n: i32 = num;
+    let d: i32 = den;
+    while n > 32767 {
+        n = n >> 1;
+        d = d >> 1;
+    }
+    return (n << 16) / d;
+}
+
+fn adjust_light(light: u8) -> i32 {
+    let l: i32 = light as i32;
+    if (STYLE & STYLE_CONTRAST) == 0u32 { return l; }
+    let c: i32 = ((l - 128) * CONTRAST) >> 4;
+    let v: i32 = c + 128 + BRIGHTNESS;
+    if v < 0 { return 0; }
+    if v > 255 { return 255; }
+    return v;
+}
+
+fn flat_on(x: i32, y: i32, tone: i32, legacy: i32) -> bool {
+    if (STYLE & STYLE_FLAT_TONES) != 0u32 {
+        let th: i32 = DITHER2[(((y & 1) * 2) + (x & 1)) as u32] as i32;
+        return th < tone;
+    }
+    let th: i32 = dither(x, y) as i32;
+    return th < legacy;
+}
+
+fn isqrt(n: i32) -> i32 {
+    let x: i32 = n;
+    let r: i32 = 0;
+    let b: i32 = 1073741824;
+    while b > x { b = b >> 2; }
+    while b != 0 {
+        if x >= r + b {
+            x = x - (r + b);
+            r = (r >> 1) + b;
+        } else {
+            r = r >> 1;
+        }
+        b = b >> 2;
+    }
+    return r;
+}
+
+fn wall_light(light: u8, depth: i32, side: u32) -> i32 {
+    let l: i32 = adjust_light(light);
+    if (STYLE & STYLE_DEPTH_BANDS) == 0u32 {
+        return l - ((depth >> 16) >> 3);
+    }
+    // Near walls keep some sector light; distant walls fall to a dark tone.
+    let far: i32 = 220 - ((depth >> 16) * 2);
+    let mixed: i32 = (l + far) / 2;
+    if side != 0u32 { return mixed - 24; }
+    return mixed;
+}
+
+fn draw_band(tex: u16, top: i32, bottom: i32, u: i32, y_off: i32, x: i32, depth: i32, light: u8, side: u32) {
+    if tex == NO_TEXTURE || top <= bottom { return; }
+    let tw: i32 = asset.texture_width(tex as u32) as i32;
+    let th: i32 = asset.texture_height(tex as u32) as i32;
+    if tw <= 0 || th <= 0 { return; }
+    let ytop: i32 = screen_y(top, depth);
+    let ybot: i32 = screen_y(bottom, depth);
+    if ybot <= ytop { return; }
+    let y0: i32 = max32(0, ytop);
+    let y1: i32 = min32(63, ybot - 1);
+    if y0 > y1 { return; }
+    let span: i32 = ybot - ytop;
+    let shade: i32 = wall_light(light, depth, side);
+    if shade < 0 { shade = 0; }
+    if shade > 255 { shade = 255; }
+    let width: u32 = tw as u32;
+
+    let column_bytes: u32 = asset.texture_column_bytes(tex as u32) as u32;
+    let texture_base: u32 = asset.texture_offset(tex as u32);
+    let has_mask: bool = (asset.texture_flags(tex as u32) & 1u16) != 0u16;
+    let mask_base: u32 = (texture_base + width * column_bytes + 3u32) & 0xFFFFFFFCu32;
+    let column: u32 = (u as u32) % width;
+    let offset: i32 = y_off % th;
+    if offset < 0 { offset = offset + th; }
+    let d16: u16 = (depth >> 16) as u16;
+    // Exact incremental form of ((y - ytop) * th) / span: q/r carry the
+    // quotient and remainder so the integer floor stays pixel-identical.
+    let num: i32 = (y0 - ytop) * th;
+    let q: i32 = num / span;
+    let r: i32 = num % span;
+    let q_inc: i32 = th / span;
+    let r_inc: i32 = th % span;
+    let shade_shift: i32 = shade >> 4;
+    let no_wall_dither: bool = FULLBRIGHT || (STYLE & STYLE_NO_WALL_DITHER) != 0u32;
+    let y: i32 = y0;
+    while y <= y1 {
+        let v: i32 = q + offset;
+        if v >= th { v = v - th; }
+        if v < 0 { v = v + th; }
+        q = q + q_inc;
+        r = r + r_inc;
+        if r >= span { r = r - span; q = q + 1; }
+        let vr: u32 = v as u32;
+        if has_mask && !asset.texture_mask_bit_at(mask_base, column, column_bytes, vr) {
+            y = y + 1;
+            continue;
+        }
+        let zi: u32 = (y as u32) * 128u32 + x as u32;
+        if d16 < ZBUF[zi] { ZBUF[zi] = d16; }
+        let on: bool = asset.texture_column_bit_at(texture_base, column, column_bytes, vr);
+        let lit: bool = no_wall_dither || (dither(x, y) as i32) < shade_shift;
+        platform.plot(x, y, on && lit);
+        y = y + 1;
+    }
+}
+
+fn fill_column(x: i32, depth: i32, front: u32) {
+    if depth <= 0 { return; }
+    // Heights and light are live sector state: doors, lifts and light specials
+    // mutate them after the level loads. Only the flat picture is static.
+    let ceiling_pic: u16 = map.sector_ceiling_pic(front);
+    let ceil: i32 = map.ceiling_height(front);
+    let floor: i32 = map.floor_height(front);
+    let light: u8 = map.sector_light(front);
+    let adjusted: i32 = adjust_light(light);
+    let tone: i32 = (adjusted * 5) >> 8;
+    let legacy: i32 = adjusted >> 4;
+    let d: u16 = (depth >> 16) as u16;
+    let cy: i32 = screen_y(ceil, depth);
+    let fy: i32 = screen_y(floor, depth);
+    let y: i32 = 0;
+    while y < cy && y < 64 {
+        let rows: i32 = 8 - (y & 7);
+        if cy - y < rows { rows = cy - y; }
+        let valid: u8 = 0xFFu8;
+        if rows < 8 { valid = ((1u8 << (rows as u32)) - 1u8) as u8; }
+        let page_valid: u8 = (valid << ((y & 7) as u32)) as u8;
+        let on: u8 = 0u8;
+        let row: i32 = 0;
+        while row < rows {
+            let value: bool = false;
+            if ceiling_pic == SKY_FLAT { value = sky_at(x, y + row); }
+            else { value = flat_on(x, y + row, tone, legacy); }
+            if value { on = on | ((1u8 << (((y + row) & 7) as u32)) as u8); }
+            if ceiling_pic != SKY_FLAT {
+                let zi: u32 = ((y + row) as u32) * 128u32 + (x as u32);
+                if d < ZBUF[zi] { ZBUF[zi] = d; }
+            }
+            row = row + 1;
+        }
+        let clear: u8 = page_valid & (0xFFu8 - on);
+        platform.plot_page(x, y >> 3, on, clear);
+        y = y + rows;
+    }
+    y = fy + 1;
+    if y < 0 { y = 0; }
+    while y < 64 {
+        let rows: i32 = 8 - (y & 7);
+        if 64 - y < rows { rows = 64 - y; }
+        let valid: u8 = 0xFFu8;
+        if rows < 8 { valid = ((1u8 << (rows as u32)) - 1u8) as u8; }
+        let page_valid: u8 = (valid << ((y & 7) as u32)) as u8;
+        let on: u8 = 0u8;
+        let row: i32 = 0;
+        while row < rows {
+            if flat_on(x, y + row, tone, legacy) {
+                on = on | ((1u8 << (((y + row) & 7) as u32)) as u8);
+            }
+            let zi: u32 = ((y + row) as u32) * 128u32 + (x as u32);
+            if d < ZBUF[zi] { ZBUF[zi] = d; }
+            row = row + 1;
+        }
+        let clear: u8 = page_valid & (0xFFu8 - on);
+        platform.plot_page(x, y >> 3, on, clear);
+        y = y + rows;
+    }
+}
+
+fn draw_seg(index: u32) {
+    let seg: map.Seg = map.seg(index);
+    let line: map.Line = map.line(seg.line as u32);
+    let side_index: u16 = line.right;
+    if seg.side != 0 { side_index = line.left; }
+    if side_index == 0xFFFFu16 { return; }
+    let side: map.Side = map.side(side_index as u32);
+    let front: u32 = side.sector as u32;
+    let back: u32 = 0xFFFFFFFFu32;
+    if seg.side == 0 {
+        if line.left != 0xFFFFu16 { back = map.side(line.left as u32).sector as u32; }
+    } else {
+        if line.right != 0xFFFFu16 { back = map.side(line.right as u32).sector as u32; }
+    }
+    if front == back { return; }
+    let v1x: i32 = map.vertex_x(seg.v1 as u32);
+    let v1y: i32 = map.vertex_y(seg.v1 as u32);
+    let v2x: i32 = map.vertex_x(seg.v2 as u32);
+    let v2y: i32 = map.vertex_y(seg.v2 as u32);
+    let a: View = view_of(v1x, v1y);
+    let b: View = view_of(v2x, v2y);
+    let d1: i32 = a.depth;
+    let d2: i32 = b.depth;
+
+    if d1 <= NEAR && d2 <= NEAR { return; }
+    let x1: i32 = project_x(a.lat, d1);
+    let x2: i32 = project_x(b.lat, d2);
+    let u1: i32 = (seg.offset as i32) + (side.x_offset as i32);
+    let sdx: i32 = v2x - v1x;
+    let sdy: i32 = v2y - v1y;
+    let u2: i32 = u1 + isqrt(sdx * sdx + sdy * sdy);
+    if d1 <= NEAR {
+        let t: i32 = ratio16(NEAR - d1, d2 - d1);
+        let lat: i32 = interp16(a.lat, b.lat, t);
+        x1 = project_x(lat, NEAR);
+        u1 = u1 + (((u2 - u1) * t) >> 16);
+        d1 = NEAR;
+    } else if d2 <= NEAR {
+        let t: i32 = ratio16(NEAR - d2, d1 - d2);
+        let lat: i32 = interp16(b.lat, a.lat, t);
+        x2 = project_x(lat, NEAR);
+        u2 = u2 + (((u1 - u2) * t) >> 16);
+        d2 = NEAR;
+    }
+    let xa: i32 = x1;
+    let xb: i32 = x2;
+    if x1 < x2 { return; }
+    if xa > xb {
+        x1 = xb; x2 = xa;
+        let td: i32 = d1; d1 = d2; d2 = td;
+        let tu: i32 = u1; u1 = u2; u2 = tu;
+    }
+    let x0: i32 = max32(0, x1);
+    let x3: i32 = min32(127, x2);
+    if x0 > x3 || x2 == x1 { return; }
+    let span: i32 = x2 - x1;
+    let du: i32 = ((u2 - u1) << 16) / span;
+    let dd: i32 = (d2 - d1) / span;
+    let fceil: i32 = map.ceiling_height(front) as i32;
+    let ffloor: i32 = map.floor_height(front) as i32;
+    let flight: u8 = map.sector_light(front);
+    let x: i32 = x0;
+    while x <= x3 {
+        let depth: i32 = d1 + dd * (x - x1);
+        let u: i32 = u1 + ((du * (x - x1)) >> 16);
+        if !WALLS_ONLY { fill_column(x, depth, front); }
+        if back == 0xFFFFFFFFu32 {
+            let tex: u16 = side.top;
+            if side.middle != NO_TEXTURE { tex = side.middle; }
+            draw_band(tex, fceil, ffloor, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
+        } else {
+            let bceil: i32 = map.ceiling_height(back) as i32;
+            let bfloor: i32 = map.floor_height(back) as i32;
+            if bceil < fceil {
+                draw_band(side.top, fceil, bceil, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
+            }
+            if bfloor > ffloor {
+                draw_band(side.bottom, bfloor, ffloor, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
+            }
+            if side.middle != NO_TEXTURE {
+                let top: i32 = min32(fceil, bceil);
+                let bottom: i32 = max32(ffloor, bfloor);
+                draw_band(side.middle, top, bottom, u, side.y_offset as i32, x, depth, flight, seg.side as u32);
+            }
+        }
+        x = x + 1;
+    }
+}
+
+fn draw_subsector(ss: u32) {
+    let s: map.SubSector = map.subsector(ss);
+    let i: u32 = 0;
+    while i < (s.count as u32) {
+        draw_seg((s.first as u32) + i);
+        i = i + 1;
+    }
+}
+
+fn render_child(child: u16) {
+    if (child & 0x8000u16) != 0 { draw_subsector((child & 0x7FFFu16) as u32); }
+    else { render_node(child as u32); }
+}
+
+fn render_node(node: u32) {
+    let n: map.Node = map.node(node);
+    let side: u32 = point_side(n, CAMX, CAMY);
+    render_child(n.children[side ^ 1]);
+    render_child(n.children[side]);
+}
+
+fn render_things() {
+    let i: u32 = 0;
+    while i < map.thing_count() {
+        let t: map.Thing = map.thing(i);
+        if !actors.alive(i) { i = i + 1; continue; }
+        let idx: u32 = sprite_ids.for_thing(actors.kind(i));
+        if idx != 0xFFFFFFFFu32 && asset.sprite_width(idx) > 0 {
+            let v: View = view_of(actors.x(i) >> 16, actors.y(i) >> 16);
+            if v.depth > NEAR {
+                let ss: u32 = find_subsector(actors.x(i), actors.y(i));
+                let sec: u32 = sector_of_ss(ss);
+                let z: i32 = map.floor_height(sec) + (actors.z(i) >> 16);
+                let depth16: i32 = v.depth >> 16;
+                if depth16 > 0 {
+                    let scale: i32 = (FOCAL << 16) / depth16;
+                    let sw: i32 = asset.sprite_width(idx) as i32;
+                    let sh: i32 = asset.sprite_height(idx) as i32;
+                    if sw > 0 && sh > 0 {
+                        let w: i32 = (sw * scale) >> 16;
+                        let h: i32 = (sh * scale) >> 16;
+                        if w > 0 && h > 0 {
+                            let sx: i32 = project_x(v.lat, v.depth);
+                            let x0: i32 = sx - (((asset.sprite_left(idx) as i32) * scale) >> 16);
+                            let y0: i32 = screen_y(z + (asset.sprite_top(idx) as i32), v.depth);
+                            let px: i32 = max32(0, x0);
+                            let pxe: i32 = min32(127, x0 + w - 1);
+                            let py: i32 = max32(0, y0);
+                            let pye: i32 = min32(63, y0 + h - 1);
+                            if pxe >= px && pye >= py {
+                                let x: i32 = px;
+                                while x <= pxe {
+                                    if true {
+                                        let col: u32 = (((x - x0) * sw) / w) as u32;
+                                        let n: u32 = asset.sprite_post_count(idx, col) as u32;
+                                        let p: u32 = 0;
+                                        while p < n {
+                                            let plen: u32 = asset.sprite_post_len(idx, col, p) as u32;
+                                            if plen > 0 {
+                                                let pdata: u32 = asset.sprite_post_data(idx, col, p);
+                                                let ptop: u32 = asset.sprite_post_top(idx, col, p) as u32;
+                                                let r: u32 = 0;
+                                                while r < plen {
+                                                    let y: i32 = y0 + ((((ptop + r) as i32) * h) / sh);
+                                                    if y >= py && y <= pye {
+                                                        let zi: u32 = (y as u32) * 128u32 + x as u32;
+                                                        let d: u16 = (v.depth >> 16) as u16;
+                                                        if d < ZBUF[zi] && asset.sprite_post_bit_at(pdata, r) {
+                                                            platform.plot(x, y, true);
+                                                            SPRITE_PIXELS = SPRITE_PIXELS + 1;
+                                                            ZBUF[zi] = d;
+                                                        }
+                                                    }
+                                                    r = r + 1;
+                                                }
+                                            }
+                                            p = p + 1;
+                                        }
+                                    }
+                                    x = x + 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        i = i + 1;
+    }
+}
+
+pub fn frame() -> bool {
+    if !READY { return false; }
+    platform.clear_frame();
+    SPRITE_PIXELS = 0;
+    let i: u32 = 0;
+    while i < 8192 {
+        ZBUF[i] = 0xFFFFu16;
+        i = i + 1;
+    }
+    render_node(map.node_count() - 1);
+    if !WALLS_ONLY { render_things(); }
+    return true;
+}
+
+pub fn configure(style: u32, contrast: i32, brightness: i32, focal: i32) {
+    if (style & STYLE_LEGACY) != 0u32 {
+        STYLE = 0;
+        CONTRAST = 16;
+        BRIGHTNESS = 0;
+        FOCAL = fixed.FOCAL;
+        return;
+    }
+    if style == 0u32 {
+        STYLE = DEFAULT_STYLE;
+        CONTRAST = DEFAULT_CONTRAST;
+        BRIGHTNESS = 0;
+        FOCAL = fixed.FOCAL;
+        return;
+    }
+    STYLE = style;
+    if contrast > 0 { CONTRAST = contrast; }
+    BRIGHTNESS = brightness;
+    if focal > 0 { FOCAL = focal; }
+}
+
+pub fn set_view_z(z: i32) { VIEWZ = z; }
+pub fn set_walls_only(v: bool) { WALLS_ONLY = v; }
+pub fn set_fullbright(v: bool) { FULLBRIGHT = v; }
+pub fn sprite_pixels() -> u32 { return SPRITE_PIXELS; }
+pub fn camera_x() -> i32 { return CAMX; }
+pub fn camera_y() -> i32 { return CAMY; }
+pub fn view_z() -> i32 { return VIEWZ; }

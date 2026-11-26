@@ -1,0 +1,53 @@
+// Shared QEMU/host platform addresses. The host harness mmaps the asset and
+// CCM windows at the same physical addresses, so both targets run the same
+// engine code.
+pub const FRAME_BASE: u32 = 0x10008000;
+pub const STATE_BASE: u32 = 0x10008400;
+pub const ERROR_BASE: u32 = 0x10008404;
+pub const TICKS_BASE: u32 = 0x10008408;
+pub const TAPE_BASE: u32 = 0x10000000;
+pub const FRAME_BYTES: u32 = 1024;
+
+pub fn clear_frame() {
+    let i: u32 = 0;
+    while i < FRAME_BYTES { @write_volatile_u8(FRAME_BASE + i, 0); i = i + 1; }
+}
+
+pub fn pixel(x: i32, y: i32, value: bool) {
+    if !value { return; }
+    if x < 0 || y < 0 || x >= 128 || y >= 64 { return; }
+    let ux: u32 = x as u32;
+    let uy: u32 = y as u32;
+    let index: u32 = (uy >> 3) * 128 + ux;
+    let old: u8 = @read_volatile_u8(FRAME_BASE + index);
+    @write_volatile_u8(FRAME_BASE + index, old | ((1u8 << (uy & 7)) as u8));
+}
+
+pub fn plot(x: i32, y: i32, value: bool) {
+    if x < 0 || y < 0 || x >= 128 || y >= 64 { return; }
+    let ux: u32 = x as u32;
+    let uy: u32 = y as u32;
+    let index: u32 = (uy >> 3) * 128 + ux;
+    let bit: u8 = (1u8 << (uy & 7)) as u8;
+    let old: u8 = @read_volatile_u8(FRAME_BASE + index);
+    if value { @write_volatile_u8(FRAME_BASE + index, old | bit); }
+    else { @write_volatile_u8(FRAME_BASE + index, old & (0xFFu8 - bit)); }
+}
+
+// Apply a vertical byte mask in one RMW. Callers keep set/clear disjoint and
+// mask out rows outside the span; a false pixel still clears its old bit.
+pub fn plot_page(x: i32, page: i32, set_bits: u8, clear_bits: u8) {
+    if x < 0 || page < 0 || x >= 128 || page >= 8 { return; }
+    if (set_bits | clear_bits) == 0u8 { return; }
+    let index: u32 = (page as u32) * 128u32 + (x as u32);
+    let old: u8 = @read_volatile_u8(FRAME_BASE + index);
+    let next: u8 = (old & (0xFFu8 - clear_bits)) | set_bits;
+    @write_volatile_u8(FRAME_BASE + index, next);
+}
+
+pub fn set_state(value: u32) { @write_volatile_u32(STATE_BASE, value); }
+pub fn set_error(value: u32) { @write_volatile_u32(ERROR_BASE, value); }
+pub fn fail(code: u32) { set_error(code); @trap(); }
+pub fn ticks() -> u32 { return @read_volatile_u32(TICKS_BASE); }
+pub fn tape_u16(index: u32) -> u16 { return @read_volatile_u16(TAPE_BASE + index * 2); }
+pub fn tape_u32(index: u32) -> u32 { return @read_volatile_u32(TAPE_BASE + index * 4); }
