@@ -67,6 +67,7 @@ quit
         raise ValueError(f"unknown mode: {mode}")
     return (
         common
+        + "monitor reset halt\n"
         + "watch *(unsigned int *)0x10008400\n"
         + "commands\n"
         + " silent\n"
@@ -75,7 +76,6 @@ quit
         + " end\n"
         + " continue\n"
         + "end\n"
-        + "monitor reset run\n"
         + "continue\n"
     )
 
