@@ -21,6 +21,9 @@ grep -q "@write_volatile_u8(FRAME_BASE" "$ROOT/src/platform_flash.luch"
 grep -Fq "0x81,0xFF,0xA1,0xA6" "$ROOT/src/platform_flash.luch"
 grep -q "0x10000004" "$ROOT/src/entry_flash.luch"
 grep -q "0x1000846C" "$ROOT/src/entry_flash.luch"
+INIT_LINE=$(grep -n "if !platform.init()" "$ROOT/src/entry_flash.luch" | cut -d: -f1)
+MAP_LINE=$(grep -n "auto_map > 1u32" "$ROOT/src/entry_flash.luch" | cut -d: -f1)
+test "$INIT_LINE" -lt "$MAP_LINE"
 "$COMPILER" "$ROOT/src/main.luch" --profile flash --llvm-bin /usr/bin -o "$OUT/flash.bin"
 test -s "$OUT/flash.elf"
 "$LLVM_NM" "$OUT/flash.elf" | grep -q " T luch_main$"

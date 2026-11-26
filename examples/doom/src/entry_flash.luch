@@ -12,10 +12,10 @@ static MAP_INDEX: u32 = 0;
 pub fn run() {
     let auto: bool = @read_volatile_u8(0x10000004) == 0xA5u8;
     let auto_map: u32 = @read_volatile_u32(0x10000008);
+    if !platform.init() { platform.fail(2); return; }
     platform.set_stage(0u32);
     if auto && auto_map > 1u32 { platform.fail(9); return; }
     if auto { MAP_INDEX = auto_map; }
-    if !platform.init() { platform.fail(2); return; }
     platform.set_stage(10u32);
     if !asset.init() { platform.fail(3); return; }
     platform.set_stage(11u32);

@@ -174,14 +174,19 @@ Stage values:
 
 | Stage | Work |
 |---:|---|
-| 0 | before clock/platform init |
+| 0 | diagnostics reset and tape validation |
 | 1 | clock |
 | 2 | timing |
 | 3 | I2C 400 kHz |
 | 4 | GPIO/peripherals |
 | 5 | init complete |
 | 10/11/12 | asset validation/spawn/render init |
-| 20/21/22/23/24/25 | frame begin/input/player/actors/render/flush |
+| 20 | frame begin |
+| 21 | input |
+| 22 | player/actors |
+| 23 | render |
+| 24 | HUD |
+| 25 | flush |
 
 Fail codes:
 
