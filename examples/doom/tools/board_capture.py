@@ -26,6 +26,7 @@ DIAG_BASE = 0x10008400
 AUTO_BASE = 0x10008460
 DWT_CYCCNT = 0xE0001004
 CLOCK_HZ = 168_000_000
+DEFAULT_CAPTURE_TIMEOUT = 450.0  # 4000 ticks / 10 FPS + 50 s margin.
 
 
 def ccm_u32(data: bytes, address: int) -> int:
@@ -189,12 +190,22 @@ def parse_capture(out: Path, mode: str) -> dict[str, object]:
     return result
 
 
+def capture_exit_code(result: dict[str, object], mode: str) -> int:
+    """Return zero only for a completed manual run or finished autopilot."""
+    expected_state = 2 if mode == "autopilot" else 1
+    if result["state"] != expected_state or result["error"] != 0:
+        return 1
+    if mode == "autopilot" and result["route_done"] != 1:
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("manual", "autopilot"), required=True)
     parser.add_argument("--map", type=int, choices=(0, 1), default=0)
     parser.add_argument("--seconds", type=float, default=10.0)
-    parser.add_argument("--timeout", type=float, default=300.0)
+    parser.add_argument("--timeout", type=float, default=DEFAULT_CAPTURE_TIMEOUT)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3333)
     parser.add_argument("--openocd", default="openocd")
@@ -273,7 +284,13 @@ def main(argv: list[str] | None = None) -> int:
         f"flush_ms={result['flush_ms']:.2f} i2c_nack={result['i2c_nack']}"
     )
     print(f"capture: {out / 'capture.json'}")
-    return 0
+    status = capture_exit_code(result, args.mode)
+    if status:
+        print(
+            f"ERROR: {args.mode} capture did not satisfy the acceptance state",
+            file=sys.stderr,
+        )
+    return status
 
 
 if __name__ == "__main__":

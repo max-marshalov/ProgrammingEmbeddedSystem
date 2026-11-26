@@ -6,6 +6,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,44 @@ class BoardCaptureTest(unittest.TestCase):
             self.assertAlmostEqual(result["fps"], 30 * board_capture.CLOCK_HZ / result["elapsed_cycles"])
             self.assertEqual((out / "frame.bin").read_bytes()[:4], b"\x81\x42\x24\x18")
             self.assertTrue((out / "capture.json").is_file())
+
+
+    def test_capture_exit_code_enforces_acceptance_state(self) -> None:
+        cases = (
+            ("manual", {"state": 1, "error": 0}, 0),
+            ("manual", {"state": 0, "error": 0}, 1),
+            ("manual", {"state": 1, "error": 8}, 1),
+            ("autopilot", {"state": 2, "error": 0, "route_done": 1}, 0),
+            ("autopilot", {"state": 1, "error": 0, "route_done": 0}, 1),
+            ("autopilot", {"state": 2, "error": 10, "route_done": 0}, 1),
+            ("autopilot", {"state": 2, "error": 0, "route_done": 0}, 1),
+        )
+        for mode, result, expected in cases:
+            with self.subTest(mode=mode, result=result):
+                self.assertEqual(
+                    board_capture.capture_exit_code(result, mode), expected
+                )
+
+    def test_default_timeout_covers_minimum_acceptance_fps(self) -> None:
+        self.assertGreaterEqual(board_capture.DEFAULT_CAPTURE_TIMEOUT, 4000 / 10 + 50)
+
+    def test_timeout_capture_preserves_last_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            calls = []
+
+            def fake_run_gdb(gdb: str, script: Path, output: Path, timeout: float) -> None:
+                calls.append((script.name, timeout))
+                if script.name == "gdb-timeout.gdb":
+                    (output / "ccm.bin").write_bytes(bytes(board_capture.CCM_SIZE))
+                    (output / "dwt.bin").write_bytes(struct.pack("<I", 0))
+
+            with mock.patch.object(board_capture, "run_gdb", side_effect=fake_run_gdb):
+                board_capture.capture_after_timeout("gdb", out, "127.0.0.1", 3333)
+
+            self.assertEqual(calls, [("gdb-timeout.gdb", 10.0)])
+            self.assertTrue((out / "ccm.bin").is_file())
+            self.assertTrue((out / "dwt.bin").is_file())
 
     def test_autopilot_tape_and_gdb_watchpoint(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

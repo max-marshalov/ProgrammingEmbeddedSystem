@@ -124,20 +124,25 @@ move/turn, `5` to fire and `0` to use. The capture stops OpenOCD and writes:
 Autopilot run of E1M1 then E1M2:
 
 ```sh
-python3 tools/board_capture.py --mode autopilot --map 0 --timeout 300 \
+python3 tools/board_capture.py --mode autopilot --map 0 --timeout 450 \
   --out captures/auto-e1m1-e1m2
 ```
 
 Autopilot run starting at E1M2:
 
 ```sh
-python3 tools/board_capture.py --mode autopilot --map 1 --timeout 180 \
+python3 tools/board_capture.py --mode autopilot --map 1 --timeout 450 \
   --out captures/auto-e1m2
 ```
 
 For autopilot, expect `state=2`, `error=0`, `route_done=1`, and
 `completed=2` from map 0 or `completed=1` from map 1. A timeout still attempts
 to save the last visible state, then exits nonzero.
+
+The default timeout is 450 s: 400 s for 4000 ticks at the minimum accepted
+10 FPS plus 50 s margin. The tool exits zero only when manual capture reaches
+`state=1,error=0` or autopilot reaches `state=2,error=0,route_done=1`; firmware
+errors, incomplete routes and timeouts exit nonzero.
 
 ## 5. Diagnostics map
 
