@@ -34,3 +34,14 @@
 - Readback remained all `0xFF`; logs in `03-identity-recovery/`.
 - Found existing safe recovery config: 100 kHz, reset-event overrides,
   `work-area-size 0`; next attempt requires a new cold boot.
+
+## Stage 4 — successful safe-flash recovery
+
+- Operator cold-cycled and authorized one safe-config `00_identity` program.
+- Safe config: 100 kHz, reset-event overrides, `work-area-size 0`.
+- Program/verify/readback passed; hash `9362541283af4d335b8b6aac20055d918f845a3c474f69dc6d2051a0630f9b14`.
+- PC `0x080005a2`, MSP `0x20030000`; UART showed PLL168, DEV_ID `0x419`,
+  flash 2048 KiB, all memory tests OK and `DONE code=0`.
+- Current UID `003a00313039510a38303439` differs from the earlier stand UID;
+  treat this as potentially a different board.
+- Next: RAM `17_keypad`/`24_bus_mix`, then safe-config T-13 trials.

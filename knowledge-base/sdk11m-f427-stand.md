@@ -206,6 +206,21 @@ Practical rule: at most one flash program per cold boot, verify the
 image, and keep `00_identity` available for recovery. **Verified:
 stand**, 2026-10-30.
 
+On 2026-11-26 a fresh board session reproduced the algorithm-load failure
+before any flash write: two cold-boot attempts with the normal 500 kHz config
+reported `Invalid ACK (0) in DAP response` and
+`Failed to write memory at 0x20004048`; readback was all `0xFF`. A third cold
+boot succeeded with `openocd/sdk11m-f427-safe-flash.cfg` (100 kHz,
+reset-start/reset-init overrides, `work-area-size 0`). The config falls back
+to single memory accesses and verified the 3500-byte `00_identity` image.
+UART then reported PLL 168 MHz, `DEV_ID=0x419`, 2048 KiB flash, all memory
+tests OK and `DONE code=0`; PC was `0x080005a2`, MSP `0x20030000`.
+**Verified: stand, 2026-11-26 session.**
+
+That session's UID was `003a00313039510a38303439`, different from the earlier
+stand UID `003b00293039510a38303439`. Board-specific observations and backups
+must therefore be keyed by UID, not assumed to describe one physical board.
+
 The rule was then validated on `09_flash_info`: after a cold boot one
 `program ... verify reset exit` succeeded, and reading 6428 bytes back
 matched `image.bin` (sha256

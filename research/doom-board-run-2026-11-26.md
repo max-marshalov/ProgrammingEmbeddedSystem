@@ -76,17 +76,55 @@ Readback remained all `0xFF`, SHA-256
 `1d4e08a750e9098dd46c155be977f68c80708ca02f60aa07a76bf14ec1cf10e1`.
 Raw logs: `tmp/manual-run/20261126T173655/03-identity-recovery/`.
 
-## Interpretation and next gate
+## Safe-flash recovery result
 
-The failure occurs while OpenOCD loads its block-write flash algorithm into
-SRAM, not in Doom firmware or assets. A manual SRAM write succeeds, but the
-programming work-area write at `0x20004048` fails reproducibly.
+After a third operator cold boot, one recovery operation used
+`experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg`. The config runs
+the adapter at 100 kHz, clears reset-start/reset-init overrides and disables
+the SRAM work area. OpenOCD reported:
 
-The repository already contains the measured recovery configuration
-`experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg`: 100 kHz,
-reset-start/reset-init overrides and `work-area-size 0`. It was successfully
-used for T-42 after the same class of failure.
+```text
+Info : clock speed 100 kHz
+Warn : no working area available, can't do block memory writes
+Warn : couldn't use block writes, falling back to single memory accesses
+** Programming Finished **
+** Verified OK **
+```
 
-Next gate: operator cold power-cycle, then one `00_identity` recovery flash
-using the safe-flash config and readback hash verification. No same-session
-retry with the normal config.
+Readback of 3500 bytes matched both the image and SHA-256
+`9362541283af4d335b8b6aac20055d918f845a3c474f69dc6d2051a0630f9b14`.
+A subsequent PC/SP probe showed `pc=0x080005a2`, `sp=0x20030000`. UART,
+captured across an OpenOCD reset, printed:
+
+```text
+BOOT profile=flash427 clock=pll168 probe=00_identity
+BOOT hz=168000000 apb1=42000000 apb2=84000000 fallback=0
+PROBE identity
+IDCODE=20016419 DEV_ID=00000419 REV_ID=00002001
+FLASH_SIZE_KB=2048
+UID=003a00313039510a38303439
+CLOCK hz=168000000 apb1=42000000 apb2=84000000 fallback=0
+RCC CR=03037c83 PLLCFGR=04405419 CFGR=0000940a ACR=00000705
+MEM SRAM1 addr=20008000 ok=1
+MEM SRAM2 addr=2001c000 ok=1
+MEM SRAM3 addr=20020000 ok=1
+MEM SRAM3_HI addr=2002e000 ok=1
+MEM CCM addr=1000f000 ok=1
+DONE_PROBE
+DONE code=0
+```
+
+The blank OLED is expected for `00_identity`; this probe does not drive the
+display. Raw logs:
+`tmp/manual-run/20261126T173655/04-identity-safe-recovery/`.
+
+The observed UID `003a00313039510a38303439` differs from the earlier stand
+record `003b00293039510a38303439`. Treat this session as a potentially
+different physical board; do not assume an old backup or old board-specific
+measurement applies.
+
+## Next gate
+
+Proceed to the RAM-only peripheral probes. T-13 must use the safe-flash config
+on this setup, and its result applies only to this board/adapter/power/USB
+combination.

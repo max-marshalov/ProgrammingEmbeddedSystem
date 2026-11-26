@@ -91,6 +91,23 @@ Recovery procedure after any failed experiment:
 
 `09_flash_info` is optional; `00_identity` is the minimal recovery image.
 
+### Safe-flash recovery fallback
+
+On 2026-11-26 the normal 500 kHz config failed twice before the first flash
+write with `Invalid ACK (0)` and `Failed to write memory at 0x20004048`.
+After a new cold boot, the measured recovery config programmed and verified
+`00_identity`:
+
+```sh
+openocd -f ../../experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg \
+  -c "program ../../experiments/sdk11m-probe/build/flash427-pll168-00_identity/image.bin 0x08000000 verify reset exit"
+```
+
+That config uses 100 kHz, reset-start/reset-init overrides and
+`work-area-size 0`. Warnings about no working area and single memory accesses
+are expected; the operation is slower. Never retry a failed normal-config
+program in the same power session: cold-cycle first, then use this fallback.
+
 ## 4. Host capture tool
 
 `tools/board_capture.py` starts OpenOCD, restores a 12-byte CCM tape, resets
