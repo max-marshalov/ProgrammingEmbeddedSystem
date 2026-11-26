@@ -57,3 +57,11 @@
 - OLED: all draws rc=0, 94 ms@100 kHz, 24 ms@400 kHz, `DONE code=0`; operator
   confirmed readable `LUCH / F427 / I2C OK / 128X64`.
 - Next: resume T-13 one trial at a time with safe config.
+
+## Stage 6 — T-13 trial 1
+
+- New operator cold boot; safe-config A program/verify/readback passed.
+- Reset/UART confirmed `00_identity` `DONE code=0`.
+- Without power-cycle, safe-config B program/verify/readback passed.
+- Reset/UART confirmed `09_flash_info` I2C/OLED init/flush 0 and ready.
+- Trial result PASS; raw logs `tmp/manual-run/20261126T173655/07-t13-trial1/`.

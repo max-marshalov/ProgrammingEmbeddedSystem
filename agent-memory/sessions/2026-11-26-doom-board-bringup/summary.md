@@ -14,3 +14,5 @@
   board-failure result. Safe recovery restored the board again.
 - RAM `08_oled` passed (94 ms@100 kHz, 24 ms@400 kHz, all rc=0); operator
   confirmed readable OLED text.
+- T-13 trial 1 PASS with safe config: A and B both verified/read back and
+  booted without an intervening power cycle.

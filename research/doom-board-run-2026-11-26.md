@@ -149,8 +149,25 @@ at 100 kHz, 24 ms at 400 kHz and `DONE code=0`. The operator confirmed the
 final readable `LUCH / F427 / I2C OK / 128X64` text on the OLED. Raw logs:
 `tmp/manual-run/20261126T173655/06-recovery-oled/`.
 
+## T-13 trial 1 — PASS
+
+After a new operator cold boot, safe-config programmed and verified A
+(`00_identity`), read back 3500 bytes with the expected hash, reset/ran it and
+captured UART. Without another power cycle, safe-config programmed and
+verified B (`09_flash_info`), read back 6436 bytes with the expected hash,
+reset/ran it and captured UART.
+
+```text
+A: 9362541283af4d335b8b6aac20055d918f845a3c474f69dc6d2051a0630f9b14
+B: 24219b1740e875763593fdb15cb2152b68e96bfd64547d0a7ba00a100de79a06
+RESULT=PASS
+```
+
+`09_flash_info` reported `i2c_init=0`, `oled_init=0`, `oled_flush=0` and
+`FLASH_INFO ready hz=168000000 apb1=42000000`. Raw logs:
+`tmp/manual-run/20261126T173655/07-t13-trial1/`.
+
 ## Next gate
 
-The display path is now visibly verified. Resume T-13 with the safe-flash
-config, one trial at a time and a cold boot before each trial. Its result
-applies only to this board/adapter/power/USB combination.
+Run trial 2 after a new cold boot. A single pass does not reproduce or refute
+T-13 universally; it applies only to this board/safe-config setup.
