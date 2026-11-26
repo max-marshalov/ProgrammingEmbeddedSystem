@@ -8,3 +8,10 @@
   required before relaxing the repository rule.
 - Board observations must be operator-reported through `ask` because hardware
   actions are permissioned steps.
+
+## Safe flash recovery
+
+The normal 500 kHz config reproduces the known block-write work-area failure.
+The existing safe-flash config is the measured T-42 recovery path: it prevents
+reset events from raising adapter speed and disables the SRAM work area, so
+OpenOCD uses slower halfword writes. Use it only after a new cold boot.

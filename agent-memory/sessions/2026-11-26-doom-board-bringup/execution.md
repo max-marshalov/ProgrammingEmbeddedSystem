@@ -24,3 +24,13 @@
   `1d4e08a750e9098dd46c155be977f68c80708ca02f60aa07a76bf14ec1cf10e1`.
 - Raw logs: `tmp/manual-run/20261126T173655/01-identity/`.
 - Stopped; operator cold boot/USB change and RAM-only probe required next.
+
+## Stage 3 — RAM probe and second failed recovery
+
+- Operator cold-cycled again; USB port unchanged.
+- RAM-only OpenOCD write/read at `0x20004000` returned `0x12345678`;
+  DEV_ID `0x20016419`.
+- Second authorized `00_identity` attempt failed identically at `0x20004048`.
+- Readback remained all `0xFF`; logs in `03-identity-recovery/`.
+- Found existing safe recovery config: 100 kHz, reset-event overrides,
+  `work-area-size 0`; next attempt requires a new cold boot.

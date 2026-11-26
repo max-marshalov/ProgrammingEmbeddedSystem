@@ -56,17 +56,37 @@ Raw logs:
 - `tmp/manual-run/20261126T173655/01-identity/uart.log`
 - `tmp/manual-run/20261126T173655/01-identity/readback.bin`
 
+## RAM-only probe and second recovery attempt
+
+After another operator cold boot, a RAM-only OpenOCD probe wrote and read
+`0x12345678` at `0x20004000`; DEV_ID read `0x20016419`. The operator kept the
+same USB port. Raw log:
+`tmp/manual-run/20261126T173655/02-ram-probe/openocd.log`.
+
+One `00_identity` recovery attempt was then authorized in that power session.
+It failed identically:
+
+```text
+Error: Invalid ACK (0) in DAP response
+Error: Failed to write memory at 0x20004048
+Error: error writing to flash at address 0x08000000 at offset 0x00000000
+```
+
+Readback remained all `0xFF`, SHA-256
+`1d4e08a750e9098dd46c155be977f68c80708ca02f60aa07a76bf14ec1cf10e1`.
+Raw logs: `tmp/manual-run/20261126T173655/03-identity-recovery/`.
+
 ## Interpretation and next gate
 
-The failure occurred during a DAP write to the SRAM work area at
-`0x20004048`, before a successful flash write. It is not evidence of a Doom
-firmware, asset-layout or OLED problem. The first 3500 bytes of flash are now
-blank, so recovery is required.
+The failure occurs while OpenOCD loads its block-write flash algorithm into
+SRAM, not in Doom firmware or assets. A manual SRAM write succeeds, but the
+programming work-area write at `0x20004048` fails reproducibly.
 
-Do not retry flash in the same power session. Next:
+The repository already contains the measured recovery configuration
+`experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg`: 100 kHz,
+reset-start/reset-init overrides and `work-area-size 0`. It was successfully
+used for T-42 after the same class of failure.
 
-1. Operator cold power-cycle.
-2. Change debugger USB port/topology if possible.
-3. With operator approval, run a RAM-only write/read probe through OpenOCD.
-4. Only after that probe passes, request approval for one `00_identity`
-   recovery flash operation and verify its readback hash.
+Next gate: operator cold power-cycle, then one `00_identity` recovery flash
+using the safe-flash config and readback hash verification. No same-session
+retry with the normal config.

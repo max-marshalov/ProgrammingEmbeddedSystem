@@ -41,8 +41,10 @@ results. Use `todo`; document important evidence and create atomic commits.
 
 ## Current hardware state
 
-- First `00_identity` flash attempt after cold boot failed with
-  `Invalid ACK (0) in DAP response` while writing SRAM `0x20004048`.
-- Readback of 3500 bytes is all `0xFF`; recovery is required.
-- No same-session retry; next gate is cold boot, USB topology change and a
-  RAM-only DAP write/read probe.
+- Two cold-boot `00_identity` attempts with the normal 500 kHz config failed
+  with `Invalid ACK (0) in DAP response` at SRAM `0x20004048`; readback is all
+  `0xFF`, so recovery is required.
+- RAM-only write/read at `0x20004000` passes; DEV_ID is `0x20016419`.
+- Next gate: cold boot and one recovery with
+  `experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg` (100 kHz,
+  reset-event overrides, `work-area-size 0`).
