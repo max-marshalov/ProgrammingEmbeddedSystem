@@ -65,3 +65,10 @@
 - Without power-cycle, safe-config B program/verify/readback passed.
 - Reset/UART confirmed `09_flash_info` I2C/OLED init/flush 0 and ready.
 - Trial result PASS; raw logs `tmp/manual-run/20261126T173655/07-t13-trial1/`.
+
+## Stage 7 — T-13 trial 2
+
+- New operator cold boot; safe-config A program/verify/readback/UART passed.
+- Without power-cycle, safe-config B program/verify/readback/UART passed.
+- B reported I2C/OLED init and flush 0, `FLASH_INFO ready`.
+- Trial result PASS; raw logs `tmp/manual-run/20261126T173655/08-t13-trial2/`.

@@ -167,7 +167,16 @@ RESULT=PASS
 `FLASH_INFO ready hz=168000000 apb1=42000000`. Raw logs:
 `tmp/manual-run/20261126T173655/07-t13-trial1/`.
 
+## T-13 trial 2 — PASS
+
+After the next operator cold boot, safe-config A and B both programmed,
+verified and read back correctly. Both reset/UART captures completed; B again
+reported I2C/OLED init and flush 0 with `FLASH_INFO ready`.
+
+Raw logs: `tmp/manual-run/20261126T173655/08-t13-trial2/`.
+
 ## Next gate
 
-Run trial 2 after a new cold boot. A single pass does not reproduce or refute
-T-13 universally; it applies only to this board/safe-config setup.
+Run trial 3 after a new cold boot. If it passes, T-13 is not reproduced on this
+board/safe-config setup; keep the conservative one-operation rule until a
+second board or an explicit policy change supports relaxing it.

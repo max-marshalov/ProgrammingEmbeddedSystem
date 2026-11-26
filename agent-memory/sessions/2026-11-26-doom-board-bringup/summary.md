@@ -16,3 +16,4 @@
   confirmed readable OLED text.
 - T-13 trial 1 PASS with safe config: A and B both verified/read back and
   booted without an intervening power cycle.
+- T-13 trial 2 PASS with safe config; A/B hashes, readbacks and UART passed.
