@@ -178,16 +178,17 @@ flush ≈ 24–27 ms, итого ≈ 108 ms ≈ 9 FPS, то есть порог 
 
 ## Результат
 
-- Компилятор пересобран из HEAD: Maven 301 тест, 0 failures; новая
+- Компилятор пересобран из HEAD: полный Maven verify зелёный; новая
   app-image содержит AEABI helpers и `-Os`, старый `dist` сохранён как
-  `compiler/dist/linux-o0`.
+  `compiler/dist/linux-o0`. Добавлен link-тест `__aeabi_memcpy/memmove`.
 - Образ: firmware 74,912 B, data+bss 33,508 B, combined 698,158 B,
   SHA-256 `758dda4b74dc57aa0e0a1be9ee1c69125533c48112d2c8c23916c1fbbae8065b`.
 - Гейты: render 3435/2200/3388/1359, reference diff 0 бит, runtime
   QEMU/host identical, walkthrough 3336 тиков, flash build/size/flash-image
   зелёные.
-- Заливка: одна операция после cold boot, program/verify + readback
-  212.44 s, SHA-256 совпал.
+- Заливка: одна операция после cold boot; обёртка зафиксировала 212.44 s
+  для program/verify. Readback совпал побайтно и по SHA-256; его отдельное
+  время не записано. Прежний readback того же размера занимал 214.34 s.
 - Первый `-Os` захват упал на init (state=0, stage=4); причина — `-Os`
   вырезал цикл `wait_cycles`, reset OLED остался без задержек. Задержки
   переведены на `DWT_CYCCNT`; init идёт на 100 kHz, после инициализации
@@ -201,5 +202,22 @@ flush ≈ 24–27 ms, итого ≈ 108 ms ≈ 9 FPS, то есть порог 
 - Autopilot capture падал до запуска игры: watchpoint ставился после
   `monitor reset run`. Скрипт теперь делает `monitor reset halt` до
   watchpoint и `continue` со сброса; `test_board_capture.py` 6/6.
-- Warm reset: manual capture после `monitor reset run` дал state=1,
-  error=0; autopilot — state=2.
+- Warm reset: `captures/manual-os3/capture.json` снят после
+  `monitor reset run`: state=1, error=0, 309 кадров; autopilot — state=2.
+
+## Review remediation (2026-11-26)
+
+- `fill_column` переведён на live `map.ceiling_height`/`floor_height`/
+  `sector_light`; добавлен pinned door-view кадр в `test_doors.sh`.
+- Stage 5 выставляется после 400 kHz/probe/fallback; runbook и
+  `test_flash_build.sh` обновлены.
+- В runtime добавлены `__aeabi_memcpy{,4,8}` и `__aeabi_memmove{,4,8}`;
+  `FirmwareBuilderTest` линкует все шесть символов.
+- Хронология заливок разделена: `9edffeb3…` (первый `-Os`, неудачные init
+  captures) и `758dda4b…` (второй cold boot, 15.36 FPS manual / 10.47 FPS
+  autopilot).
+- 15.36 FPS — среднее за 20 s с редким вводом; минимум 10 FPS выполнен,
+  цель 15–24 для устойчивого прохождения не подтверждена.
+- Keypad multi-touch остаётся waived оператором.
+- После правок нужен новый образ, одна перезаливка и повторный manual +
+  autopilot + warm-reset capture; числа выше относятся к `758dda4b…`.

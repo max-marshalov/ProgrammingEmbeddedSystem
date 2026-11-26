@@ -321,7 +321,7 @@ map 0 at the minimum 10 FPS needs 333.6 s; at the measured 2.823 FPS a full
 walkthrough cannot finish inside the 450 s capture budget. Investigate render
 cost and the I2C fallback before treating autopilot as an acceptance test.
 
-## Optimized rebuild — `-Os` image, 400 kHz, acceptance PASS
+## Optimized rebuild — stale compiler, first `-Os` image, fixes
 
 The installed compiler distribution was stale: it was built on 2026-11-25
 18:14, before commit `362b9e6` (2026-11-26 18:43) switched the program IR to
@@ -331,24 +331,20 @@ used the old `-O0` path. `compiler/dist/linux` was moved aside and
 301 tests, 0 failures, 69 skipped and `BUILD SUCCESS`. The new app image
 contains six `__aeabi_*` symbols and `FirmwareBuilder` selects `-Os`.
 
-Rebuilt artifacts:
+First rebuilt image (before the DWT and bus fixes):
 
-- `examples/doom/build/doom-flash.bin` — 74,912 B (previously 102,080 B)
+- `examples/doom/build/doom-flash.bin` — 73,664 B (previously 102,080 B)
 - `examples/doom/build/doom-combined.bin` — 698,158 B
-- SHA-256 `758dda4b74dc57aa0e0a1be9ee1c69125533c48112d2c8c23916c1fbbae8065b`
-- data+bss 33,508 B
+- SHA-256 `9edffeb3e140533d3ff85bd0c3e672f022281560e6db89855c974b9cd1067536`
+- focused gates: render pixel counts 3435/2200/3388/1359, reference diff
+  0 bits, QEMU/host frames identical, walkthrough 2 levels in 3336 ticks,
+  flash build OK, size OK, flash-image 16/16 tests
 
-Focused gates after the final source edits: render pixel counts
-3435/2200/3388/1359, reference diff 0 bits, QEMU/host frames identical,
-walkthrough 2 levels in 3336 ticks, flash build OK, size OK, flash-image
-16/16 tests. The host perf check measured 0.671–0.800 ms/frame across runs;
-the variation is noise and was not used as an optimization signal.
+One cold power-cycle was used; one safe-work-area operation programmed and
+verified this image in 214.43 s, and the readback matched. The failing
+captures below belong to this image, not to the later `758dda4b` image.
 
-One cold power-cycle was used, then one safe-work-area operation programmed
-and verified the image; independent readback matched byte for byte and the
-hash. Program/verify plus readback took 212.44 s.
-
-### First capture after the flash — init failure, then 100 kHz
+### First capture on the first `-Os` image — init failure, then 100 kHz
 
 The first manual capture failed before drawing:
 
@@ -392,6 +388,24 @@ it changed the frames (E1M1 room 2056 vs 2200 pixels, E1M2 room 2244 vs 1359).
 A sprite-row incremental variant was also tried and reverted; sprite pixel
 counts are 19/60/80, and the host timing change was inside the noise band.
 
+## Second `-Os` flash — `758dda4b…`, acceptance PASS
+
+After the DWT, bus and renderer fixes:
+
+- `examples/doom/build/doom-flash.bin` — 74,912 B
+- `examples/doom/build/doom-combined.bin` — 698,158 B
+- SHA-256 `758dda4b74dc57aa0e0a1be9ee1c69125533c48112d2c8c23916c1fbbae8065b`
+- data+bss 33,508 B
+- focused gates: render 3435/2200/3388/1359, reference diff 0 bits,
+  QEMU/host identical, walkthrough 3336 ticks, flash build OK, size OK,
+  flash-image 16/16 tests; host perf 0.671–0.800 ms/frame was noise
+
+A second cold power-cycle was used; one safe-work-area operation programmed
+and verified this image. The wrapper reported 212.44 s for the flash command.
+The independent readback matched byte for byte and SHA-256; its duration was
+not recorded. The earlier 698,158-byte readback alone took 214.34 s, so
+212.44 s is not a program-plus-readback sum.
+
 ### Final manual capture — 15.36 FPS at 400 kHz
 
 ```text
@@ -401,9 +415,15 @@ input=206,506 cycles hud=10,084 cycles
 last frame render=10,966,806 total=16,118,970 cycles
 ```
 
-The operator confirmed that the OLED showed the Doom frame during this
-capture. 15.36 FPS meets the 10 FPS minimum and the lower bound of the
-15–24 FPS target; flush dropped from 97.55 ms to 25.32 ms.
+Capture: `examples/doom/captures/manual-os3/capture.json`. The 309 frames
+average 65.1 ms/frame. The counter block above is the last completed frame,
+95.95 ms, not the average; it is 47% above the mean and caught a heavier final
+view. The operator confirmed that the OLED showed the Doom frame during this
+capture.
+
+15.36 FPS is the average over 20 s with sparse input; the autopilot average is
+10.47 FPS. The 10 FPS minimum is met. The 15–24 FPS target is not demonstrated
+for sustained two-level gameplay. Flush dropped from 97.55 ms to 25.32 ms.
 
 ### Autopilot acceptance
 
@@ -424,9 +444,12 @@ The rebuilt image then completed autopilot map 0:
 ```text
 state=2 error=0 frames=3336 elapsed=318.61 s fps=10.47
 route_done=1 completed=2 route_index=436 health=108 ammo=70 keys=4
-flush=25.32 ms i2c_speed_hz=400000 i2c_nack=0
+flush=25.32 ms i2c_speed_hz=400000
+i2c_nack=0 i2c_timeout=0 i2c_bus_error=0
 cycle_wraps=12
 ```
+
+Capture: `examples/doom/captures/autopilot-os3/capture.json`.
 
 318.61 s is inside the 450 s budget, so the two-level autopilot acceptance
 passes. The 10.47 FPS average includes startup and both level transitions;

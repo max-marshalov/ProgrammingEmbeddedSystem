@@ -26,3 +26,21 @@
   but required full triple masks were not all captured; multi-touch incomplete.
 - Operator waived further keypad multi-touch testing; RAM `24_bus_mix` passed
   20 loops/errors0/cycles338146646, CRC OK, DONE code0.
+
+## Late session update (after `b2f6f4a`)
+
+- Rebuilt the `-Os` compiler distribution; the first rebuilt image
+  `9edffeb3…` flashed in 214.43 s, but its first manual capture failed at
+  init because `-Os` removed the `wait_cycles` counter loop. The second
+  capture stayed at 100 kHz (6.808 FPS).
+- Fixed the delays with `DWT_CYCCNT`, moved init to 100 kHz then 400 kHz with
+  an `ssd1306_probe`, and cut the wall-band division; the second image
+  `758dda4b…` flashed in 212.44 s and measured 15.36 FPS manual / 10.47 FPS
+  autopilot, both levels, 400 kHz, zero I2C errors.
+- Code review then found a real regression: `fill_column` read static sector
+  fields, so flats lagged moving doors/lifts. Fixed to live map getters and
+  pinned the opened-door frame in `test_doors.sh`.
+- Also fixed: stage 5 now follows the 400 kHz arm; compiler runtime provides
+  `__aeabi_memcpy/memmove`; evidence chronology and FPS claims corrected.
+- Next: rebuild, one cold-boot flash, manual/autopilot/warm-reset captures.
+  Keypad multi-touch remains waived.

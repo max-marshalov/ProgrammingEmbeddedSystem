@@ -18,12 +18,13 @@ Branch: `test/doom-board-bringup`.
   `src/probes/` and are selected by `--feature probe --feature probe_<name>`.
   `examples/doom/src` — единое дерево модулей; пробники выбираются
   feature-флагами.
-- Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. On 2026-11-26 the rebuilt `-Os` image (firmware 74,912 B, combined 698,158 B, SHA-256 `758dda4b…`) passed board acceptance: manual capture `state=1 error=0`, 309 frames in 20.12 s = 15.36 FPS, flush 25.32 ms, `i2c_speed_hz=400000`, zero NACK/timeout/bus errors; the operator confirmed the Doom frame on the OLED. Autopilot map 0 finished with `state=2 error=0 route_done=1 completed=2` in 318.61 s (budget 450 s), 3336 frames, 12 DWT wraps.
+- Flash layer builds; combined firmware+assets image is programmed and read back on the connected Type 427 board. On 2026-11-26 the rebuilt `-Os` image (firmware 74,912 B, combined 698,158 B, SHA-256 `758dda4b…`) passed board acceptance: manual capture `captures/manual-os3` gave `state=1 error=0`, 309 frames in 20.12 s = 15.36 FPS with sparse input, flush 25.32 ms, `i2c_speed_hz=400000`, zero NACK/timeout/bus errors; the operator confirmed the Doom frame on the OLED. Autopilot `captures/autopilot-os3` finished map 0 with `state=2 error=0 route_done=1 completed=2` in 318.61 s (budget 450 s), 3336 frames, 10.47 FPS average, 12 DWT wraps. The 10 FPS minimum is met; the 15–24 FPS target is not demonstrated for sustained two-level play.
 
 ## Open blockers
 
 1. Review remediation is in progress. R1–R4 are done; R5.1–R5.3 and the sprite-map part of R5.4 are done. Remaining should-fix: asset mask alignment, WAD error handling, `route.py` action validation, renderer sprite/scroll performance, R6 test/docs gaps, and R7 P1.8 acceptance probes. Projectile visuals/timings remain simplified. Review verdict is still request changes.
-2. Hardware acceptance is clear for this image: 15.36 FPS manual / 10.47 FPS autopilot average, I2C at 400 kHz with zero errors, OLED image confirmed, autopilot finished both levels. Keypad multi-touch remains waived by the operator; review remediation is the only open blocker.
+2. Hardware acceptance is clear for `758dda4b…`: 15.36 FPS manual / 10.47 FPS autopilot average, I2C at 400 kHz with zero errors, OLED image confirmed, autopilot finished both levels. Keypad multi-touch remains waived by the operator.
+3. Review fixes after that acceptance changed rendering (live sector flats), init staging and the compiler copy helpers. The tree has not been reflashed since: the next image needs one cold-boot flash, manual/autopilot/warm-reset captures, and updated evidence before claiming acceptance for it.
 
 ## Tests
 
@@ -36,7 +37,8 @@ Branch: `test/doom-board-bringup`.
 
 Focused board-readiness checks on 2026-11-26: `test_flash_build.sh`,
 `test_size.sh`, `test_flash_image.py` (16 tests) and `test_board_capture.py`
-(6 tests) pass. The final combined image is 698,158 B; program/verify plus
+(6 tests) pass. `test_doors.sh` now also pins the opened-door frame, and the
+compiler link-test covers `__aeabi_memcpy/memmove`. The final combined image is 698,158 B; program/verify plus
 readback took 212.44 s and the readback SHA-256 matched. Manual capture
 measured 309 frames in 20.12 s (15.36 FPS) at 400 kHz; autopilot finished
 both levels in 318.61 s.

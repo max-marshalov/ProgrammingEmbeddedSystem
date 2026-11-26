@@ -48,3 +48,7 @@ results. Use `todo`; document important evidence and create atomic commits.
 - Next gate: cold boot and one recovery with
   `experiments/sdk11m-probe/openocd/sdk11m-f427-safe-flash.cfg` (100 kHz,
   reset-event overrides, `work-area-size 0`).
+## Snapshot cutoff
+
+This context describes the session up to `b2f6f4a`; later work (the `-Os`
+board run, review fixes, pending reflash) is recorded in `summary.md`.
