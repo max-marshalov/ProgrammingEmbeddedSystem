@@ -17,3 +17,5 @@
 - T-13 trial 1 PASS with safe config: A and B both verified/read back and
   booted without an intervening power cycle.
 - T-13 trial 2 PASS with safe config; A/B hashes, readbacks and UART passed.
+- T-13 flash repeatability passed 3/3 with safe config; trial 3 also exposed a
+  reset/I2C anomaly (`i2c_init=2`, `FAIL code=1`) that needs a clean OLED gate.

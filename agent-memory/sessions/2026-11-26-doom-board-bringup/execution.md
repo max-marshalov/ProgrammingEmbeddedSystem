@@ -72,3 +72,12 @@
 - Without power-cycle, safe-config B program/verify/readback/UART passed.
 - B reported I2C/OLED init and flush 0, `FLASH_INFO ready`.
 - Trial result PASS; raw logs `tmp/manual-run/20261126T173655/08-t13-trial2/`.
+
+## Stage 8 — T-13 trial 3 and overall result
+
+- New operator cold boot; safe-config A/B program/verify/readback passed.
+- T-13 second-operation failure not reproduced in 3/3 trials.
+- B UART second boot reported `i2c_init=2`, `FLASH_INFO FAIL code=1`; runtime
+  anomaly recorded separately from the flash PASS.
+- Raw logs `tmp/manual-run/20261126T173655/09-t13-trial3/`.
+- Next gate: cold boot only and require readable OLED before further tests.

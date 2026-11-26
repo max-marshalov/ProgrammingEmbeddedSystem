@@ -175,8 +175,28 @@ reported I2C/OLED init and flush 0 with `FLASH_INFO ready`.
 
 Raw logs: `tmp/manual-run/20261126T173655/08-t13-trial2/`.
 
-## Next gate
+## T-13 trial 3 — flash PASS, reset/I2C anomaly observed
 
-Run trial 3 after a new cold boot. If it passes, T-13 is not reproduced on this
-board/safe-config setup; keep the conservative one-operation rule until a
-second board or an explicit policy change supports relaxing it.
+After the third operator cold boot, safe-config A and B both programmed,
+verified and read back correctly without an intervening power cycle. Thus the
+historical second-flash-operation failure was not reproduced in three trials.
+
+The B UART capture contained two boots. The first reported I2C init 0; the
+second, after the explicit capture reset, reported:
+
+```text
+FLASH_INFO i2c_init=2
+FLASH_INFO FAIL code=1
+```
+
+This is a runtime/reset/I2C anomaly, not a flash-programming or readback
+failure. It must not be hidden by the T-13 PASS result. Raw logs:
+`tmp/manual-run/20261126T173655/09-t13-trial3/`.
+
+## T-13 interpretation and next gate
+
+T-13 was not reproduced in 3/3 trials on this board with safe config. Keep the
+conservative one-flash-operation-per-cold-boot rule until another board or an
+explicit policy change supports relaxing it. Before any further test, perform
+a cold boot without flash and require a readable OLED again; investigate the
+reset/I2C anomaly if it repeats.
