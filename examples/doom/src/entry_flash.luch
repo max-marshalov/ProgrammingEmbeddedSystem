@@ -9,15 +9,27 @@ import render;
 static MAP_INDEX: u32 = 0;
 
 pub fn run() {
+    platform.set_stage(0u32);
     if !platform.init() { platform.fail(2); return; }
+    platform.set_stage(10u32);
     if !asset.init() { platform.fail(3); return; }
+    platform.set_stage(11u32);
     if !player.spawn(MAP_INDEX) { platform.fail(4); return; }
     actors.init();
+    platform.set_stage(12u32);
     if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0) {
         platform.fail(5); return;
     }
+    platform.set_stage(20u32);
+    let frames: u32 = 0;
     while true {
+        let total_start: u32 = platform.cycles();
+        platform.set_stage(21u32);
+        let input_start: u32 = platform.cycles();
         let in: u32 = platform.input();
+        platform.set_input_cycles(platform.cycles() - input_start);
+        if platform.input_failed() { platform.fail(8); return; }
+        platform.set_stage(22u32);
         let turn: i32 = 0;
         if (in & 4u32) != 0 { turn = turn - 32; }
         if (in & 8u32) != 0 { turn = turn + 32; }
@@ -50,8 +62,22 @@ pub fn run() {
         }
         render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
         render.set_view_z(player.z() + 41);
+        platform.set_stage(23u32);
+        let render_start: u32 = platform.cycles();
         if !render.frame() { platform.fail(7); return; }
+        platform.set_render_cycles(platform.cycles() - render_start);
+        platform.set_stage(24u32);
+        let hud_start: u32 = platform.cycles();
         hud.draw();
+        platform.set_hud_cycles(platform.cycles() - hud_start);
+        platform.set_stage(25u32);
+        let flush_start: u32 = platform.cycles();
         if !platform.flush() { platform.fail(6); return; }
+        platform.set_flush_cycles(platform.cycles() - flush_start);
+        frames = frames + 1u32;
+        platform.set_frame_count(frames);
+        platform.set_total_cycles(platform.cycles() - total_start);
+        platform.ticks();
+        platform.set_stage(20u32);
     }
 }
