@@ -71,6 +71,10 @@ effect rules.
 
 ## Changelog
 
+- 2026-11-27: создана T-20261127-doom-flat-span: байтовый span-рендер
+  `fill_column`, один framebuffer RMW на страницу вместо восьми пиксельных;
+  exact-output, TCG, full-route и resource gates. Реализация не начата.
+
 - 2026-11-27: создана T-20261127-doom-qemu-perf: воспроизводимый TCG-профиль
   Doom, фиксированные render/gameplay workload и оптимизация только измеренных
   hot paths. QEMU-counts не считаются циклами F427; board-приёмка отложена.
