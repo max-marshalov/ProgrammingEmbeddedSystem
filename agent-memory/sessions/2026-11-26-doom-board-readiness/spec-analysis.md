@@ -1,27 +1,29 @@
-# Spec Analysis
+# Specification analysis
 
-## Explicit Requirements
-- Перечислить варианты подготовительных работ перед аппаратным тестом.
-- Плата пока недоступна; использовать время полезно.
-- Ответ должен учитывать текущую ветку и реальное состояние порта.
-- Добавить в финальный план перепроверку T-13: наблюдение могло быть получено на дефектной плате.
+## Contract updates
 
-## Inferred Requirements
-- Приоритеты должны опираться на риски boot/I2C/asset loading/timing, а не общие советы.
-- Нужен минимальный первый запуск и путь эскалации диагностики.
-- Нужно отметить ограничение повторной прошивки T-13.
+`specs/2026-11-25-doom-port.md` now defines the board bring-up contract:
 
-## Chosen Defaults
-- Опора на локальные документы и уже измеренные стендом факты; внешний поиск не требовался.
-- Код и тесты не менялись и не запускались: задача исследовательская.
-- Пять вариантов: RAM ladder, combined image, minimal bring-up flash, RAM iteration, host/QEMU hardening.
-- Рекомендация: combined Doom+diagnostic image с одной flash-операцией; RAM ladder перед ней.
+- Combined firmware+assets image, firmware padded to `0x08040000`, SHA-256
+  sidecar and readback verification.
+- I2C ACK restored before repeated START; AF/NACK, timeout and bus errors are
+  distinct; flush/keypad failures reach entry fail codes.
+- PCA9538 pin 0 high/low/high OLED reset; measured SSD1306 init; 400 kHz with
+  100 kHz peripheral-init fallback; external 10 kΩ pull-ups required.
+- CCM framebuffer `0x10008000`, diagnostics `0x10008400..0x10008440`,
+  per-frame cycle counters and DWT wrap count.
+- CCM tape `0x10000004=0xA5`, map `0x10000008`, autopilot result words
+  `0x10008460..0x1000847C`, state 0/1/2 semantics.
+- T-13 remains a hypothesis to test, not a proven board-wide law.
 
-## Acceptance Criteria
-- Названы конкретные артефакты и проверки с путями/командами.
-- 4–6 существенно разных вариантов, один рекомендован.
-- Явно разделены «можно сейчас», «на плате», «неподходящий путь».
+## Runtime/tool agreement
 
-## Out of Scope
-- Реализация пробников, исправление review-находок, прошивка платы.
-- Изменение R-DOOM-1 и кода.
+`examples/doom/src/asset.luch` permits asset container `TOTAL <= 0x80000`.
+`examples/doom/tools/build_flash_image.py` enforces the same limit separately
+from the larger physical flash capacity so the tool cannot create an image the
+runtime rejects.
+
+## Deferred contract
+
+Fixed 35 Hz simulation remains unimplemented. Board measurements must precede
+that change. cLab has no Doom profile and is unsuitable.
