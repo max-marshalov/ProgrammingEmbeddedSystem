@@ -23,6 +23,7 @@ sh ./mvnw -B -ntp verify -Dkotlin.compiler.daemon=false
 staging=$(mktemp -d "${TMPDIR:-/tmp}/luch-app-input.XXXXXXXX")
 trap 'rm -rf -- "$staging"' EXIT HUP INT TERM
 cp target/compiler-0.1.0-SNAPSHOT.jar "$staging/"
+cp tools/luch_debug.py "$staging/"
 cp -R runtime "$staging/runtime"
 "$jpackage" --type app-image --name luch --app-version 0.1.0 --dest "$output" \
     --input "$staging" --main-jar compiler-0.1.0-SNAPSHOT.jar --main-class luch.Main

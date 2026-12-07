@@ -3,8 +3,10 @@ package luch
 import luch.backend.LlvmEmitter
 import luch.checker.CheckResult
 import luch.checker.Checker
+import luch.frontend.DebugSources
 import luch.frontend.Frontend
 import luch.frontend.ParseResult
+import luch.frontend.SourceMap
 import luch.semantics.SourceSpan
 import java.nio.file.Path
 
@@ -20,21 +22,28 @@ object Compiler {
     fun compile(file: String, bytes: ByteArray): CompileResult = compile(file, bytes, CfgConfig.HOST)
 
     fun compile(file: String, bytes: ByteArray, config: CfgConfig): CompileResult =
-        compileInternal(file, bytes, false, config)
+        compile(file, bytes, config, debug = false)
+
+    fun compile(file: String, bytes: ByteArray, config: CfgConfig, debug: Boolean): CompileResult =
+        compileInternal(file, bytes, false, config, debug)
 
     /** Проверяет контракт входа однопроходной программы перед компоновкой прошивки. */
     fun compileProgram(file: String, bytes: ByteArray): CompileResult = compileProgram(file, bytes, CfgConfig.HOST)
 
     fun compileProgram(file: String, bytes: ByteArray, config: CfgConfig): CompileResult =
-        compileInternal(file, bytes, true, config)
+        compileProgram(file, bytes, config, debug = false)
 
-    private fun compileInternal(file: String, bytes: ByteArray, programMode: Boolean, config: CfgConfig): CompileResult {
+    fun compileProgram(file: String, bytes: ByteArray, config: CfgConfig, debug: Boolean): CompileResult =
+        compileInternal(file, bytes, true, config, debug)
+
+    private fun compileInternal(file: String, bytes: ByteArray, programMode: Boolean, config: CfgConfig, debug: Boolean): CompileResult {
         if (programMode && Path.of(file).fileName.toString() != "main.luch") {
             return CompileResult.Failure(listOf(CompileDiagnostic(
                 "INVALID_MAIN_MODULE", SourceSpan(file, 0, 0), "The program module must be named 'main.luch'"
             )))
         }
-        val program = when (val parsed = Frontend.parse(file, bytes)) {
+        val sourceMaps = if (debug) mutableMapOf<String, SourceMap>() else null
+        val program = when (val parsed = Frontend.parse(file, bytes, sourceMaps)) {
             is ParseResult.Failure -> return CompileResult.Failure(parsed.diagnostics.map {
                 CompileDiagnostic(it.code.name, it.span, it.message)
             })
@@ -55,13 +64,20 @@ object Compiler {
                     "INVALID_MAIN", main.nameSpan, "'main' must have no parameters and return void"
                 )))
         }
-        val modules = ModuleResolver.resolve(file, filtered, config)
+        val modules = ModuleResolver.resolve(file, filtered, config, sourceMaps)
         if (modules.diagnostics.isNotEmpty()) return CompileResult.Failure(modules.diagnostics)
         return when (val checked = Checker.check(modules.program, modules.irqAliases)) {
             is CheckResult.Failure -> CompileResult.Failure(checked.diagnostics.map {
                 CompileDiagnostic(it.code.name, it.span, modules.describe(it.message))
             })
-            is CheckResult.Success -> CompileResult.Success(LlvmEmitter.emit(checked.checked))
+            is CheckResult.Success -> {
+                val sources = sourceMaps?.let {
+                    // Standalone host IR is consumed by a native toolchain. Both firmware targets are ARM32.
+                    val pointerBits = if (config.target == "host") System.getProperty("sun.arch.data.model").toInt() else 32
+                    DebugSources(file, it, modules.displayNames, pointerBits)
+                }
+                CompileResult.Success(LlvmEmitter.emit(checked.checked, sources))
+            }
         }
     }
 }

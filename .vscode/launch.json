@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Luch в QEMU",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/compiler/target/debugger.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerServerAddress": "127.0.0.1:3334",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "windows": {
+                "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+                "sourceFileMap": { "/mnt/c/": "C:/" },
+                "avoidWindowsConsoleRedirection": true
+            }
+        }
+    ]
+}

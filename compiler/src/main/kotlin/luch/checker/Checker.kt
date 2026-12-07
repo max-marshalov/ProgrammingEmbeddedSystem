@@ -22,6 +22,7 @@ data class CheckedProgram(
     val resolvedTypes: Map<ScalarType, ScalarType> = emptyMap(),
     val structs: Map<String, ScalarType.Struct> = emptyMap(),
     val reachableSwitchArms: Map<Statement.Switch, List<Int>> = emptyMap(),
+    val enumVariants: Map<String, Map<String, Int>> = emptyMap(),
 )
 
 enum class CheckCode {
@@ -161,7 +162,7 @@ private class Analysis(private val program: Program, private val irqAliases: Map
         }
         for (function in program.functions) checkFunction(function)
         if (diagnostics.isNotEmpty()) return CheckResult.Failure(diagnostics.toList())
-        val checked = CheckedProgram(program, types, constants, interrupts, resolvedTypes, structTypes, reachableSwitchArms)
+        val checked = CheckedProgram(program, types, constants, interrupts, resolvedTypes, structTypes, reachableSwitchArms, enums)
         val effects = InterruptEffects.check(checked)
         if (effects.isNotEmpty()) return CheckResult.Failure(effects)
         val borrowing = BorrowChecker.check(checked)

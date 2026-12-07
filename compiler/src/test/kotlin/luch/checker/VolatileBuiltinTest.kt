@@ -141,19 +141,19 @@ class VolatileBuiltinTest {
         val misaligned = """
             fn fail() { let zero: i32 = 0; let x: i32 = 1 / zero; }
             fn main() {
-                let flag: i32 = 0;
-                if flag == 1 { fail(); }
-                let p: u32 = 0x20008001;
+                @write_volatile_u32(0x20008010, 0x20008001);
+                let p: u32 = @read_volatile_u32(0x20008010);
                 let v: u16 = @read_volatile_u16(p);
+                fail();
             }
         """.trimIndent()
         val misalignedWrite = """
             fn fail() { let zero: i32 = 0; let x: i32 = 1 / zero; }
             fn main() {
-                let flag: i32 = 0;
-                if flag == 1 { fail(); }
-                let p: u32 = 0x20008001;
+                @write_volatile_u32(0x20008010, 0x20008001);
+                let p: u32 = @read_volatile_u32(0x20008010);
                 @write_volatile_i32(p, 1);
+                fail();
             }
         """.trimIndent()
         for ((index, test) in listOf(source to listOf("--state", "2"),

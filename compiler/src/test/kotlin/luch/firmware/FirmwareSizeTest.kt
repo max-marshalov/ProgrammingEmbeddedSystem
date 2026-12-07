@@ -24,8 +24,14 @@ class FirmwareSizeTest {
         assumeTrue(Files.isRegularFile(readobj), "llvm-readobj is unavailable")
 
         val reachable = """
-            fn used(x: i32) -> i32 { return x * 3 + 1; }
-            fn main() { let result: i32 = used(7); }
+            fn used(x: u32) -> u32 {
+                if x < 2 { return x; }
+                return used(x - 1) + used(x - 2);
+            }
+            fn main() {
+                let input: u32 = @read_volatile_u32(0x20001000) & 7;
+                @write_volatile_u32(0x20001004, used(input));
+            }
         """.trimIndent()
         val withUnused = reachable + "\nfn unused(x: i32) -> i32 { return x * x + 17; }\n"
         for (profile in FirmwareProfile.entries) {
