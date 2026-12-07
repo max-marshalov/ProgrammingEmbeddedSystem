@@ -53,6 +53,16 @@
 
 ## Changelog
 
+- 2026-12-08: реализовано тест-покрытие P2 — безголовый LSP-тест
+  (`test/lsp_server.test.js`, fork `--node-ipc`: handshake, валидный документ,
+  импорт несохранённого документа, битый импорт с реальным путём, SYNTAX_ERROR,
+  severity Error), структурный тест грамматики (`test/grammar.test.js`);
+  сервер переведён с несуществующего в `vscode-languageserver@^9` API
+  `createServer()` на `createConnection(ProposedFeatures.all)` и событие
+  `onDidChangeContent` — LSP-часть расширения до этого падала при старте;
+  ответ `workspace/configuration` разбирается как массив; `str` добавлен в
+  completion/hover; `npm test` — единая точка запуска, CI-манифест вызывает её.
+  Итог: 9 unit парсер + 6 грамматика + 8 LSP + 2 интеграция, `.vsix` собирается.
 - 2026-12-08: реализовано в `vscode-luch/` — временный файл проверки в каталоге
   исходника с fallback на `os.tmpdir()`, `severity: Error` (1), единый поиск
   JAR с sibling `../compiler`, диалог прошивки без `.elf`, подсветка строковых

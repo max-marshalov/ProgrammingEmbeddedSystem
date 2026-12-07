@@ -71,6 +71,14 @@ effect rules.
 
 ## Changelog
 
+- 2026-12-08: создана и выполнена T-20261208-vscode-luch-test-coverage (spec
+  R-VSCODE-1): безголовый LSP-тест (fork `--node-ipc`: импорты несохранённого
+  документа, severity Error, реальные пути) и структурный тест грамматики;
+  сервер переведён на API `vscode-languageserver@^9` (`createServer()` в v9
+  отсутствовал — LSP падал при старте). `npm test`: 9 unit + 6 грамматика +
+  8 LSP + 2 интеграция. Найдено: workflow CI лежит во `vscode-luch/.github/`
+  и GitHub его не запускает — перенос в корень ждёт решения владельца.
+
 - 2026-12-08: создана и выполнена T-20261208-vscode-luch-fixes (spec
   R-VSCODE-1): починен базовый цикл проверки `vscode-luch/` — временный файл
   в каталоге исходника (относительные импорты резолвятся), `severity: Error`
