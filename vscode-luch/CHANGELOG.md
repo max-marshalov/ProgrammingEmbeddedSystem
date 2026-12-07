@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.1] — 2026-12-08
+
+### Fixed
+- LSP-сервер запускается: порт на API `vscode-languageserver@^9`
+  (`createConnection(ProposedFeatures.all)`, `onDidChangeContent`).
+- Проверка несохранённого документа: временный файл создаётся в каталоге
+  исходника, относительные `import` резолвятся; fallback на `os.tmpdir()`.
+- Диагностики несут валидный severity Error (LSP 1) вместо 0.
+- Диалог сборки прошивки предлагает только `.bin` (компилятор сам пишет
+  sibling-`.elf`).
+- Поиск JAR компилятора проверяет sibling `../compiler/target` на клиенте
+  и на сервере.
+- Ответ `workspace/configuration` разбирается как массив протокола.
+- Подсветка строковых литералов (экранирование по спецификации языка,
+  незакрытый литерал — ошибка) и типа `str`; `str` в completion/hover.
+
+### Added
+- `test/lsp_server.test.js`: безголовый LSP-тест (fork `--node-ipc`) —
+  handshake, валидный документ, импорт несохранённого документа, битый
+  импорт с реальным путём, SYNTAX_ERROR.
+- `test/grammar.test.js`: проверка грамматики без зависимостей.
+- `npm test` запускает всё; скрипты `test:unit`, `test:lsp`, `test:integration`.
+
 ## [0.1.0] — 2025-11-25
 
 ### Added
