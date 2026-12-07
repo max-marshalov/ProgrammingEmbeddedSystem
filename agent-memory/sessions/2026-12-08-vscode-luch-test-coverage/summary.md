@@ -18,3 +18,14 @@
   решения владельца. package.json указывает `repository.url` на отдельный
   репозиторий `luch-lang/vscode-luch` — возможно, так и планировалось.
 - Связи: [[2026-12-08-vscode-luch-fixes]], [R-VSCODE-1](../../specs/2026-12-08-vscode-luch-behavior.md).
+
+## Ручная проверка (пользователь, Extension Development Host)
+
+- Подтверждено: коллизия `vscode-luch.checkFile` («command already exists»,
+  падение инициализации) исправлена удалением executeCommandProvider из
+  capabilities сервера (0.1.2, коммит `3f99b75`).
+- Java в песочнице Flatpak: `org.freedesktop.Sdk.Extension.openjdk17` +
+  `flatpak override --user com.visualstudio.code --env=FLATPAK_ENABLE_SDK_EXT=openjdk17`,
+  полный перезапуск VS Code.
+- Итог: диагностика в Problems работает (SYNTAX_ERROR с позицией, severity
+  Error), подсветка на месте, уведомлений об ошибках нет.
