@@ -21,3 +21,10 @@ Checked 2026-10-29; these are source-backed findings, not hardware measurements.
 - Same-block initializer binding is unresolved by source language snapshot; debug emitter must follow an approved semantic contract. C99 scalar profile must test valid identifiers `auto`/`long` rather than silently rename them.
 - MI async stop generally tokenless; proposed generation/context bookkeeping is tooling design, not a token guaranteed byGDB. Register pending action before send and invalidate frames after resume.
 - LocalC/Clang22 objects and Pythoncoordinate model are controls only; noD-ID PASS forLuch. Details and allsource links: [supporting package](../../research/gdb-integration/README.md).
+
+## Контроль QEMU, 2026-12-07
+
+- На `main@59afcbd` штатный ELF пятистрочной программы содержал строки `startup.c`. После ручной разметки IR одной функции и сборки тем же `FirmwareBuilder` GDB остановился на `main.luch:3` со значением `count = 7`. Один `next` дал строку 4 и значение 8. Проверено на LLVM 23.1.6, QEMU 6.2.0, gdb-multiarch 12.1. [Воспроизводимый опыт](../../experiments/luch-gdb-lines/README.md)
+- `llvm-dwarfdump --verify` принимает отдельный объект Luch с метаданными. Оба конечных ELF в этом опыте дают 16 ошибок вложенности диапазонов DIE и 14 пересечений. Причину предстоит локализовать по стадиям линковки. [Измерение и границы результата](../../experiments/luch-gdb-lines/README.md)
+
+В реализации от 7 декабря 2026 года причина локализована в релокациях DWARF после сборки мусора секций в LLD. Явные tombstones для удалённого кода устранили ошибки проверки. Для Tetris GDB и адаптер VS Code на реальном QEMU подтвердили останов на строке 29, шаг к строке 30 и чтение `static`. Отладочная CFI `Reset_Handler` помечает LR как неопределённый и завершает стек на входе в прошивку. [Результаты](../../compiler/test-runs/2026-12-07-luch-debugger.md)
