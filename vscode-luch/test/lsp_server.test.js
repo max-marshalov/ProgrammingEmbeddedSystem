@@ -132,6 +132,7 @@ async function main() {
       workspaceFolders: null
     });
     record('initialize', init.capabilities && init.capabilities.textDocumentSync ? null : new Error('no textDocumentSync capability'));
+    record('no executeCommandProvider (client registers the command itself)', init.capabilities && !init.capabilities.executeCommandProvider ? null : new Error('executeCommandProvider collides with the client-side command'));
     client.notify('initialized', {});
 
     client.openLuch(validUri, fs.readFileSync(path.join(scriptDir, 'valid_main.luch'), 'utf8'));

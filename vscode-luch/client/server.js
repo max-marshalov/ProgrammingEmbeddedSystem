@@ -22,7 +22,6 @@ function uniqueTmpName(dir, suffix) { return path.join(dir, `.luch-check-${proce
 
 connection.onInitialize(() => ({ capabilities: {
   textDocumentSync: { openClose: true, change: 1 },
-  executeCommandProvider: { commands: ['vscode-luch.checkFile'] },
   completionProvider: { triggerCharacters: ['@', '.', ':', '<'], resolveProvider: false },
   hoverProvider: true, documentSymbolProvider: true, foldingRangeProvider: true
 } }));

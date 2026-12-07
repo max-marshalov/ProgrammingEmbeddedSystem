@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2] — 2026-12-08
+
+### Fixed
+- Активация расширения: убран `executeCommandProvider` из capabilities LSP —
+  клиент `vscode-languageclient` сам регистрирует эти команды, ручная
+  регистрация `vscode-luch.checkFile` на клиенте приводила к коллизии
+  «command already exists» и падению инициализации сервера.
+
 ## [0.1.1] — 2026-12-08
 
 ### Fixed

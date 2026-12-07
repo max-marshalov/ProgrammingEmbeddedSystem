@@ -2,7 +2,7 @@
   "name": "vscode-luch",
   "displayName": "Luch Language Support",
   "description": "Языковая поддержка, подсветка синтаксиса и интеграция с компилятором luch для встраиваемых систем (STM32F427, без HAL/libc).",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "luch-lang",
   "license": "MIT",
   "repository": {
