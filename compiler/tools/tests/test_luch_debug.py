@@ -65,6 +65,13 @@ class DebuggerTest(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("Executable not found", result.stderr)
 
+    def test_rtos_commands_on_an_image_without_the_kernel_module(self):
+        commands = self.work / "absent-rtos.gdb"
+        commands.write_text("rtos tasks\n", encoding="utf-8")
+        result = self.invoke("--rtos", "--batch", commands)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("no unique LUCH_RTOS descriptor", result.stderr)
+
     def test_mi2_reads_same_source_variable(self):
         requests = "1-break-insert calc.luch:8\n2-exec-continue\n3-data-evaluate-expression count\n4-gdb-exit\n"
         result = subprocess.run(self.cmd + ["--mi"], input=requests, text=True,

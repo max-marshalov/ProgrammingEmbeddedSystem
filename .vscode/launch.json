@@ -18,6 +18,31 @@
                 "sourceFileMap": { "/mnt/c/": "C:/" },
                 "avoidWindowsConsoleRedirection": true
             }
+        },
+        {
+            "name": "ОСРВ Луча в QEMU",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/compiler/target/rtos-diagnostics/demo.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Load Luch RTOS diagnostics",
+                    "text": "source ${workspaceFolder}/compiler/tools/luch_rtos_gdb.py",
+                    "ignoreFailures": false
+                }
+            ],
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerServerAddress": "127.0.0.1:3334",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "windows": {
+                "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+                "sourceFileMap": { "/mnt/c/": "C:/" },
+                "avoidWindowsConsoleRedirection": true
+            }
         }
     ]
 }

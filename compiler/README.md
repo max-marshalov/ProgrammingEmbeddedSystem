@@ -163,6 +163,47 @@ ELF из `target/`, а QEMU исполняет снимок, взятый при
 рабочей области разрешает ставить точки в файлах `.luch`.
 [Конфигурация проекта](../.vscode/launch.json) · [Параметры адаптера Microsoft](https://code.visualstudio.com/docs/cpp/launch-json-reference)
 
+#### Диагностика ОСРВ на Луче
+
+При остановке в GDB можно посмотреть задачи и владельцев мьютексов. Если порт включил запись, отладчик также покажет, кто занимал CPU между двумя переключениями и когда задача пропустила срок. Демонстрацию можно запустить из `compiler/` в Linux или WSL.
+
+```bash
+mkdir -p target/rtos-diagnostics
+cp src/test/resources/rtos-diagnostics/main.luch runtime/rtos_debug.luch target/rtos-diagnostics/
+java -jar target/compiler-0.1.0-SNAPSHOT.jar target/rtos-diagnostics/main.luch \
+    --profile qemu -g --runtime runtime --llvm-bin /usr/lib/llvm-23/bin -o target/rtos-diagnostics/demo.bin
+python3 tools/luch_debug.py target/rtos-diagnostics/demo.elf --llvm-bin /usr/lib/llvm-23/bin --rtos
+```
+
+```gdb
+break fixture_done
+continue
+rtos tasks
+rtos resources
+rtos diagnose
+rtos stats ready=4
+rtos trace dump target/rtos-diagnostics/trace.json
+```
+
+В демонстрации задача 3 ждёт мьютекс 21, которым владеет задача 1. В интервале от тика 7 до тика 9 исполняется задача 2. Затем задача 1 блокируется на мьютексе 22, которым владеет задача 3. Команда `rtos diagnose` показывает участников инверсии, пропуск срока активации 71 и цикл ожидания. `rtos timeline` показывает интервалы задач и ISR. `rtos context 1` читает пример сохранённого кадра. После завершения сеанса ту же выгрузку можно исследовать автономно.
+
+```bash
+python3 tools/luch_rtos_analysis.py target/rtos-diagnostics/trace.json
+python3 tools/luch_rtos_analysis.py target/rtos-diagnostics/trace.json --at-seq 7
+```
+
+Для VS Code запустите из `compiler/` сервер для собранного образа.
+
+```bash
+python3 tools/luch_debug.py target/rtos-diagnostics/demo.elf --llvm-bin /usr/lib/llvm-23/bin --serve 3334
+```
+
+Откройте **тот файл, из которого собрали пример**, `compiler/target/rtos-diagnostics/main.luch`. Поставьте точку слева от строки вызова `fixture_done();` в `main`, выберите **ОСРВ Луча в QEMU** и нажмите F5. На остановке введите `-exec rtos diagnose` в **Debug Console**. Там же работают `-exec rtos tasks` и `-exec rtos resources`. Для своего проекта укажите путь к его ELF в конфигурации и в команде запуска сервера.
+
+Для подключения своего ядра положите `rtos_debug.luch` рядом с корневым исходником, добавьте `import rtos_debug as diag;` и вызовите `diag.init` до запуска планировщика. Публикуйте состоявшиеся переключения, изменения приоритета, ожидания и переходы владения ресурсами. Для записи из GDB выполните `rtos trace start` и продолжите программу до следующей точки. Порт также может начать запись сам через `diag.start(tick)`. Перед терминальной остановкой он может вызвать `diag.freeze()`, после чего `rtos crash FILE` сохранит доступные регистры, фрагменты стеков и историю. Времена в примере заданы в тиках тестового сценария.
+
+Форматы событий, порядок вызовов из ядра, поддерживаемый кадр Cortex-M и условия достоверности описаны в [контракте порта](../specs/2026-12-07-luch-rtos-diagnostics.md). [Программа со всеми вызовами](src/test/resources/rtos-diagnostics/main.luch)
+
 ### Параметры и диагностика
 
 | Аргумент | Значение |
@@ -350,7 +391,7 @@ fn demo_only() {}
 импортированных модулей —
 [R-CFG-2](../specs/2026-11-25-cfg-imported-modules.md).
 
-Строки, прочие встроенные средства, полная стандартная библиотека и отладочная информация для кода Луча пока не реализованы. Профиль `clab` ещё не реализован: ему необходимы трасса и протокол завершения сервиса. Ограничения глубины входа пока нет: достаточно вложенная программа может переполнить стек. Успешная сборка ARM-образа не подтверждает его работу на физическом устройстве; обращение к неверным или зарезервированным адресам не всегда обнаруживается аппаратурой.
+Строки, прочие встроенные средства и полная стандартная библиотека пока не реализованы. Профиль `clab` ещё не реализован: ему необходимы трасса и протокол завершения сервиса. Ограничения глубины входа пока нет: достаточно вложенная программа может переполнить стек. Успешная сборка ARM-образа не подтверждает его работу на физическом устройстве; обращение к неверным или зарезервированным адресам не всегда обнаруживается аппаратурой.
 
 Источники: `docs/language_spec.md`, `docs/requirements.md`, `docs/toolchain.md`; план — `specs/2026-11-10-language-base.md`.
 

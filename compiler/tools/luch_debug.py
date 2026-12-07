@@ -142,6 +142,8 @@ def run_debugger(args, snapshot, port):
         command.append("--interpreter=mi2")
     if args.batch:
         command.append("--batch")
+    if args.rtos:
+        command.extend(["-x", str(Path(__file__).with_name("luch_rtos_gdb.py").resolve())])
     connect = f"target remote {HOST}:{port}"
     if args.batch:
         # A failed -ex can be masked by a later successful -x in batch mode.
@@ -176,6 +178,7 @@ def main(argv=None):
                         help="directory containing llvm-objcopy (default: LUCH_LLVM_BIN or PATH)")
     parser.add_argument("--qemu", default=os.getenv("LUCH_QEMU", "qemu-system-arm"))
     parser.add_argument("--gdb", default=os.getenv("LUCH_GDB", "gdb-multiarch"))
+    parser.add_argument("--rtos", action="store_true", help="load Luch RTOS diagnostic commands in a Python-enabled GDB")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--batch", type=Path, metavar="SCRIPT", help="run a GDB command file and exit")
     mode.add_argument("--mi", action="store_true", help="use GDB/MI2 on stdin/stdout")
@@ -199,6 +202,9 @@ def main(argv=None):
         with emulator(qemu, work, args.serve or 0) as (process, port):
             if args.serve is not None:
                 print(f"GDB server: {HOST}:{port}\nELF: {snapshot}", flush=True)
+                if args.rtos:
+                    extension = Path(__file__).with_name("luch_rtos_gdb.py").resolve().as_posix()
+                    print(f"In the external GDB: source {extension}", flush=True)
                 return process.wait()
             return run_debugger(args, snapshot, port)
 
