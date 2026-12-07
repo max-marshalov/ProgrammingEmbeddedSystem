@@ -1,6 +1,6 @@
 'use strict';
 
-const { createServer, TextDocuments } = require('vscode-languageserver/node');
+const { createConnection, ProposedFeatures, TextDocuments } = require('vscode-languageserver/node');
 const { TextDocument } = require('vscode-languageserver-textdocument');
 const { spawn } = require('child_process');
 const { fileURLToPath } = require('url');
@@ -10,8 +10,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { parseDiagnostics } = require('./diagnostics');
 
-const server = createServer();
-const connection = server.connection;
+const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
 let config = { compilerJar: '', llvmBin: '', runtimeDir: '', profile: 'flash', diagnosticEnabled: true };
 let configReady = Promise.resolve();
@@ -34,7 +33,10 @@ function applyConfiguration(luch) {
 
 connection.onInitialized(() => {
   configReady = connection.sendRequest('workspace/configuration', { items: [{ scopeUri: null, section: 'luch' }] })
-    .then((settings) => applyConfiguration((settings && settings.luch) || {}), () => {});
+    .then((settings) => {
+      const luch = Array.isArray(settings) ? settings[0] : (settings && settings.luch);
+      applyConfiguration(luch || {});
+    }, () => {});
 });
 connection.onDidChangeConfiguration((change) => applyConfiguration((change.settings && change.settings.luch) || {}));
 
@@ -96,9 +98,9 @@ async function validateDocument(document) {
 
 const builtins = ['@read_volatile_u8', '@write_volatile_u8', '@dmb', '@len', '@critical'];
 const keywords = ['fn', 'let', 'static', 'const', 'import', 'pub', 'enum', 'struct', 'if', 'else', 'while', 'for', 'return', 'break', 'continue', 'as', 'switch'];
-const types = ['i8', 'i16', 'i32', 'u8', 'u16', 'u32', 'bool', 'float', 'void', 'ref', 'mref', 'atomic_u32'];
+const types = ['i8', 'i16', 'i32', 'u8', 'u16', 'u32', 'bool', 'float', 'void', 'str', 'ref', 'mref', 'atomic_u32'];
 const hoverText = {
-  i8: 'Signed 8-bit integer.', i16: 'Signed 16-bit integer.', i32: 'Signed 32-bit integer.', u8: 'Unsigned 8-bit integer.', u16: 'Unsigned 16-bit integer.', u32: 'Unsigned 32-bit integer.', bool: 'Boolean value.', float: 'Single-precision floating point value.', void: 'No value.', ref: 'Immutable reference.', mref: 'Mutable reference.', atomic_u32: 'Atomic unsigned 32-bit value.',
+  i8: 'Signed 8-bit integer.', i16: 'Signed 16-bit integer.', i32: 'Signed 32-bit integer.', u8: 'Unsigned 8-bit integer.', u16: 'Unsigned 16-bit integer.', u32: 'Unsigned 32-bit integer.', bool: 'Boolean value.', float: 'Single-precision floating point value.', void: 'No value.', str: 'Immutable string (pointer + length descriptor).', ref: 'Immutable reference.', mref: 'Mutable reference.', atomic_u32: 'Atomic unsigned 32-bit value.',
   '@read_volatile_u8': 'Reads an 8-bit volatile memory location.', '@write_volatile_u8': 'Writes an 8-bit volatile memory location.', '@dmb': 'Emits a data memory barrier.', '@len': 'Returns the length of a string, array, or slice.', '@critical': 'Runs a block with interrupts disabled.', fn: 'Declares a function.', switch: 'Selects a branch by matching a value.'
 };
 
@@ -142,7 +144,7 @@ connection.onFoldingRanges((params) => {
 });
 
 documents.onDidOpen((event) => { if (event.document.languageId === 'luch') validateDocument(event.document); });
-documents.onDidChange((event) => { if (event.document.languageId === 'luch') { clearTimeout(event.document._validateTimer); event.document._validateTimer = setTimeout(() => validateDocument(event.document), 800); } });
+documents.onDidChangeContent((event) => { if (event.document.languageId !== 'luch' || event.document.version === 1) return; clearTimeout(event.document._validateTimer); event.document._validateTimer = setTimeout(() => validateDocument(event.document), 800); });
 documents.onDidSave((event) => { if (event.document.languageId === 'luch') { clearTimeout(event.document._validateTimer); validateDocument(event.document); } });
 documents.onDidClose((event) => { clearTimeout(event.document._validateTimer); const proc = activeByUri.get(event.document.uri); if (proc) proc.kill(); connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] }); });
 connection.onExecuteCommand(async (params) => { if (params.command !== 'vscode-luch.checkFile') return; const uri = params.arguments?.[0]?.textDocument?.uri; const document = uri ? documents.get(uri) : undefined; if (document && document.languageId === 'luch') await validateDocument(document); });
