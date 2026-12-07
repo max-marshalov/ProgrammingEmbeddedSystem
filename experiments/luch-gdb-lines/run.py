@@ -120,7 +120,10 @@ def main():
         print("Stock line table: startup.c present, main.luch absent.")
 
         ir.write_text(annotate(ir.read_text(encoding="utf-8")), encoding="utf-8")
-        run("java", "-cp", args.jar.resolve(), HERE / "BuildControl.java", ir, runtime, llvm, work)
+        helper = work / "build-control.jar"
+        jar = args.jar.resolve()
+        run("kotlinc", HERE / "BuildControl.kt", "-classpath", jar, "-d", helper)
+        run("java", "-cp", f"{helper}:{jar}", "BuildControlKt", ir, runtime, llvm, work)
         # Check the Luch control unit in isolation and compare the linked-image diagnostics.
         obj = work / "control.o"
         run(llvm / "clang", "--target=armv7em-none-eabihf", "-mcpu=cortex-m4", "-mthumb",

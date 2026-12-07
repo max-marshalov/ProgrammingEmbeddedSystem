@@ -4,7 +4,7 @@
 
 ## Как повторить
 
-Нужны JDK 17+, текущий JAR компилятора, LLVM 23.1 с ARM target и `llvm-dwarfdump`, Linux, QEMU с `netduinoplus2` и ARM GDB с Python. Из корня проекта:
+Нужны JDK 17+, Kotlin CLI (`kotlinc` версии из `compiler/pom.xml` в PATH), текущий JAR компилятора, LLVM 23.1 с ARM target и `llvm-dwarfdump`, Linux, QEMU с `netduinoplus2` и ARM GDB с Python. Из корня проекта:
 
 ```bash
 (cd compiler && bash mvnw -DskipTests package)
@@ -13,7 +13,7 @@ python3 experiments/luch-gdb-lines/run.py \
   --llvm-bin /usr/lib/llvm-23/bin
 ```
 
-Можно указать другие установленные `--gdb` и `--qemu`. Скрипт работает во временном каталоге и подключает GDB через локальный Unix-сокет. Оба образа проходят один и тот же `FirmwareBuilder` с профилем `qemu`. Первая сборка вызывается штатным CLI. Во второй [скрипт](run.py) берёт IR, сгенерированный из [main.luch](main.luch), добавляет координаты и описание слота `count`. Атрибуты `optnone` и `noinline` сохраняют присваивания в этой функции. [BuildControl.java](BuildControl.java) передаёт полученный IR в существующий сборщик.
+Можно указать другие установленные `--gdb` и `--qemu`. Скрипт работает во временном каталоге и подключает GDB через локальный Unix-сокет. Оба образа проходят один и тот же `FirmwareBuilder` с профилем `qemu`. Первая сборка вызывается штатным CLI. Во второй [скрипт](run.py) берёт IR, сгенерированный из [main.luch](main.luch), добавляет координаты и описание слота `count`. Атрибуты `optnone` и `noinline` сохраняют присваивания в этой функции. [BuildControl.kt](BuildControl.kt) передаёт полученный IR в существующий сборщик.
 
 ## Результат 2026-12-07
 
