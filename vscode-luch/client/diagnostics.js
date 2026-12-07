@@ -16,7 +16,7 @@ function parseDiagnostics(stderr, currentFile, tmpPath) {
     const normalizedFile = normPath(file);
     if (normalizedFile !== target && normalizedFile !== tmp) continue;
     const start = { line: Math.max(0, Number.parseInt(lineStr, 10) - 1), character: Math.max(0, Number.parseInt(colStr, 10) - 1) };
-    diagnostics.push({ range: { start, end: { line: start.line, character: start.character + 1 } }, severity: 0, code, source: 'luch', message: `${code}: ${message}` });
+    diagnostics.push({ range: { start, end: { line: start.line, character: start.character + 1 } }, severity: 1, code, source: 'luch', message: `${code}: ${message}` });
   }
   return diagnostics;
 }

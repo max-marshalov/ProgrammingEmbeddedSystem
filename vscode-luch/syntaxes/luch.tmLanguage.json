@@ -7,6 +7,9 @@
       "include": "#comments"
     },
     {
+      "include": "#strings"
+    },
+    {
       "include": "#keywords"
     },
     {
@@ -61,7 +64,30 @@
       "patterns": [
         {
           "name": "storage.type.luch",
-          "match": "\\b(i8|i16|i32|u8|u16|u32|bool|float)\\b"
+          "match": "\\b(i8|i16|i32|u8|u16|u32|bool|float|str)\\b"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "invalid.illegal.unterminated-string.luch",
+          "match": "\"(?:\\\\.|[^\"\\\\])*$"
+        },
+        {
+          "name": "string.quoted.double.luch",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.luch",
+              "match": "\\\\[\\\\\"nrt]"
+            },
+            {
+              "name": "invalid.illegal.escape.luch",
+              "match": "\\\\."
+            }
+          ]
         }
       ]
     },

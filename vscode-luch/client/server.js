@@ -19,7 +19,7 @@ let warnedNoJar = false;
 const activeByUri = new Map();
 
 function uriToFsPath(uri) { try { return fileURLToPath(uri); } catch (_) { return uri.replace(/^file:\/\//, ''); } }
-function uniqueTmpName(suffix) { return path.join(os.tmpdir(), `luch-check-${process.pid}-${crypto.randomBytes(4).toString('hex')}${suffix}`); }
+function uniqueTmpName(dir, suffix) { return path.join(dir, `.luch-check-${process.pid}-${crypto.randomBytes(4).toString('hex')}${suffix}`); }
 
 connection.onInitialize(() => ({ capabilities: {
   textDocumentSync: { openClose: true, change: 1 },
@@ -44,6 +44,7 @@ function findCompilerJar(workspaceFolders) {
   for (const folder of workspaceFolders || []) {
     const base = uriToFsPath(folder.uri);
     candidates.push(path.join(base, 'compiler', 'target', 'compiler-0.1.0-SNAPSHOT.jar'), path.join(base, 'compiler', 'target', 'original-compiler-0.1.0-SNAPSHOT.jar'));
+    candidates.push(path.join(base, '..', 'compiler', 'target', 'compiler-0.1.0-SNAPSHOT.jar'), path.join(base, '..', 'compiler', 'target', 'original-compiler-0.1.0-SNAPSHOT.jar'));
   }
   candidates.push(path.join(process.cwd(), 'compiler', 'target', 'compiler-0.1.0-SNAPSHOT.jar'), path.join(__dirname, '..', '..', 'compiler', 'target', 'compiler-0.1.0-SNAPSHOT.jar'));
   return candidates.find((candidate) => fs.existsSync(candidate)) || null;
@@ -56,9 +57,15 @@ function runLuchCheck(sourcePath, sourceBytes, workspaceFolders, uri) {
       if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('JAR компилятора Luch не найден. Укажите luch.compilerJar в настройках.'); }
       resolve([]); return;
     }
-    const tmpFile = uniqueTmpName('.luch');
-    const tmpOutput = uniqueTmpName('.ll');
-    fs.writeFileSync(tmpFile, sourceBytes);
+    let tmpFile = uniqueTmpName(path.dirname(sourcePath), '.luch');
+    let tmpOutput = uniqueTmpName(path.dirname(sourcePath), '.ll');
+    try {
+      fs.writeFileSync(tmpFile, sourceBytes);
+    } catch (_) {
+      tmpFile = uniqueTmpName(os.tmpdir(), '.luch');
+      tmpOutput = uniqueTmpName(os.tmpdir(), '.ll');
+      fs.writeFileSync(tmpFile, sourceBytes);
+    }
     const proc = spawn('java', ['-jar', jar, tmpFile, '-o', tmpOutput], { windowsHide: true });
     activeByUri.set(uri, proc);
     const timeout = setTimeout(() => proc.kill(), 30000);

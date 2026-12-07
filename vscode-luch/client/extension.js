@@ -154,7 +154,7 @@ async function runBuildCommand(mode) {
     saveLabel: mode === 'ir' ? 'Сохранить LLVM IR как' : 'Сохранить прошивку как',
     filters: mode === 'ir'
       ? { 'LLVM IR': ['ll'] }
-      : { 'Firmware binary': ['bin'], 'ELF': ['elf'] }
+      : { 'Firmware binary': ['bin'] }
   });
 
   if (!outputFile) return;
@@ -207,7 +207,9 @@ async function runBuildCommand(mode) {
 function findCompilerJar(workspaceRoot) {
   const candidates = [
     path.join(workspaceRoot, 'compiler', 'target', 'compiler-0.1.0-SNAPSHOT.jar'),
-    path.join(workspaceRoot, 'compiler', 'target', 'original-compiler-0.1.0-SNAPSHOT.jar')
+    path.join(workspaceRoot, 'compiler', 'target', 'original-compiler-0.1.0-SNAPSHOT.jar'),
+    path.join(workspaceRoot, '..', 'compiler', 'target', 'compiler-0.1.0-SNAPSHOT.jar'),
+    path.join(workspaceRoot, '..', 'compiler', 'target', 'original-compiler-0.1.0-SNAPSHOT.jar')
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
