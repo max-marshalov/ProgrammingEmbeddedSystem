@@ -114,8 +114,9 @@
   },
   "scripts": {
     "package": "vsce package",
-    "test": "node ./test/parse_diagnostics.test.js && node ./test/run_tests.js",
-    "test:unit": "node ./test/parse_diagnostics.test.js",
+    "test": "node ./test/parse_diagnostics.test.js && node ./test/grammar.test.js && node ./test/lsp_server.test.js && node ./test/run_tests.js",
+    "test:unit": "node ./test/parse_diagnostics.test.js && node ./test/grammar.test.js",
+    "test:lsp": "node ./test/lsp_server.test.js",
     "test:integration": "node ./test/run_tests.js"
   },
   "devDependencies": {

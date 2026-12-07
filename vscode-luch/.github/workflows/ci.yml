@@ -21,11 +21,9 @@ jobs:
           java-version: '17'
       - run: npm install
         working-directory: vscode-luch
-      - run: node -c client/extension.js; node -c client/server.js; node -c client/diagnostics.js; node -c test/run_tests.js; node -c test/parse_diagnostics.test.js
+      - run: node -c client/extension.js; node -c client/server.js; node -c client/diagnostics.js; node -c test/run_tests.js; node -c test/parse_diagnostics.test.js; node -c test/grammar.test.js; node -c test/lsp_server.test.js
         working-directory: vscode-luch
-      - run: node ./test/parse_diagnostics.test.js
-        working-directory: vscode-luch
-      - run: node ./test/run_tests.js
+      - run: npm test
         working-directory: vscode-luch
       - run: npx --no-install @vscode/vsce package
         working-directory: vscode-luch
