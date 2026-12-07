@@ -1,0 +1,43 @@
+{
+  "pipeline_tier": "light",
+  "response_format": "short",
+  "citation_style": "inline",
+  "sub_questions": [
+    "Какая отладочная информация уже достигает ELF?",
+    "Как привязать строки, области и значения к проверенному дереву программы?",
+    "В каком порядке проверять QEMU, плату и IDE?"
+  ],
+  "entities": [
+    {
+      "name": "Luch",
+      "type": "compiler"
+    },
+    {
+      "name": "GDB",
+      "type": "debugger"
+    }
+  ],
+  "required_formats": [
+    "План внедрения с критериями приёмки"
+  ],
+  "required_section_headings": [
+    "## Что уже работает",
+    "## Место отладочных данных в компиляторе",
+    "## Проверка на эмуляторе и плате",
+    "## Порядок внедрения"
+  ],
+  "scope_conditions": [
+    "main@59afcbd",
+    "Сопоставить с результатами полного исследования GDB"
+  ],
+  "levers": {
+    "register": "analyze",
+    "register_confidence": "high",
+    "domain_notes": "Use project source and official LLVM, GDB, QEMU, Arm and OpenOCD manuals. Distinguish current observation, historical measurement and proposed acceptance.",
+    "inference_depth": "standard",
+    "rationale": {
+      "register": "An implementation plan for an existing compiler",
+      "inference_depth": "Prior full study covers general tooling"
+    }
+  }
+}
