@@ -8,6 +8,7 @@ const current = 'C:\\Work\\Project\\main.luch';
 const tmp = 'C:\\Temp\\luch-check.luch';
 const error = (file, line = 2, column = 3, code = 'SYNTAX_ERROR', message = 'bad input') => `[ERROR] ${file}:${line}:${column}: ${code}: ${message}`;
 test('normPath', () => assert.equal(normPath('C:\\Work\\\\Project\\'), 'c:/work/project'));
+test('normPath keeps case on posix paths', () => assert.equal(normPath('/home/User/Project/Foo.luch'), '/home/User/Project/Foo.luch'));
 test('current file', () => assert.equal(parseDiagnostics(error(current), current, tmp).length, 1));
 test('temporary file', () => assert.equal(parseDiagnostics(error(tmp), current, tmp).length, 1));
 test('foreign file', () => assert.equal(parseDiagnostics(error('C:\\Other\\file.luch'), current, tmp).length, 0));

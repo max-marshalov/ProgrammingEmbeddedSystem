@@ -7,6 +7,7 @@ const { fork } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const scriptDir = __dirname;
 const repoRoot = path.join(scriptDir, '..', '..');
@@ -121,8 +122,8 @@ async function main() {
   const client = new LspClient();
   const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-lsp-test-'));
   fs.writeFileSync(path.join(projectDir, 'shared.luch'), 'pub fn answer() -> u32 { return 42; }\n');
-  const mainUri = `file://${projectDir}/main.luch`;
-  const validUri = `file://${projectDir}/valid.luch`;
+  const mainUri = pathToFileURL(path.join(projectDir, 'main.luch')).href;
+  const validUri = pathToFileURL(path.join(projectDir, 'valid.luch')).href;
 
   try {
     const init = await client.request('initialize', {

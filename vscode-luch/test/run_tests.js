@@ -2,7 +2,7 @@
 // Verifies integration with luch compiler via JAR
 
 const { spawnSync } = require('child_process');
-const { readFileSync, writeFileSync, existsSync, unlinkSync } = require('fs');
+const { readFileSync, writeFileSync, existsSync, unlinkSync, mkdtempSync, rmSync, copyFileSync } = require('fs');
 const { join } = require('path');
 const { tmpdir } = require('os');
 
@@ -14,6 +14,13 @@ if (!existsSync(jarCandidate)) {
   process.exit(0);
 }
 
+// Fixtures are copied to a temp dir so read-only checkouts and parallel
+// runs never touch the repository tree.
+const fixtureDir = mkdtempSync(join(tmpdir(), 'luch-fixtures-'));
+for (const fixture of ['valid_main.luch', 'invalid_main.luch']) {
+  copyFileSync(join(scriptDir, fixture), join(fixtureDir, fixture));
+}
+
 const jarPath = jarCandidate;
 let passed = 0;
 let failed = 0;
@@ -21,7 +28,7 @@ let failed = 0;
 function runCompileTest({ name, sourceFile, outputFile, expectFailure = false, expectedErrorCodes = [] }) {
   console.log(`\n=== Test: ${name} ===`);
 
-  const sourcePath = join(scriptDir, sourceFile);
+  const sourcePath = join(fixtureDir, sourceFile);
 
   // Normalize to UTF-8 without BOM
   const text = readFileSync(sourcePath, 'utf8').replace(/^\uFEFF/, '');
@@ -33,6 +40,12 @@ function runCompileTest({ name, sourceFile, outputFile, expectFailure = false, e
   const proc = spawnSync('java', ['-jar', jarPath, sourcePath, '-o', outputFile], {
     encoding: 'utf8'
   });
+
+  if (proc.error) {
+    console.log(`  [FAIL] Failed to start java: ${proc.error.message}`);
+    failed++;
+    return;
+  }
 
   const exitCode = proc.status !== null ? proc.status : -1;
   const stderr = proc.stderr || '';
@@ -95,4 +108,5 @@ runCompileTest({
 
 console.log('\n==============================');
 console.log(`Passed: ${passed}, Failed: ${failed}`);
+try { rmSync(fixtureDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
 if (failed > 0) process.exit(1);

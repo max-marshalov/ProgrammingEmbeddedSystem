@@ -17,7 +17,7 @@ test('patterns include #strings', () => {
 });
 
 test('types include str', () => {
-  assert.ok(grammar.repository.types.patterns[0].match.includes('str'));
+  assert.ok(new RegExp(grammar.repository.types.patterns[0].match).test('str'));
 });
 
 const strings = grammar.repository.strings.patterns;
@@ -45,6 +45,22 @@ test('valid escapes per language spec', () => {
 test('unknown escape flagged as invalid', () => {
   assert.ok(badEscapeRe.test('\\q'));
   assert.ok(!escapeRe.test('\\q'));
+});
+
+test('literal rules: multi-digit base literals and float before dec', () => {
+  const literals = grammar.repository.literals.patterns;
+  assert.equal(literals[0].name, 'constant.numeric.float.luch');
+  const byName = Object.fromEntries(literals.map((p) => [p.name, new RegExp(p.match)]));
+  assert.ok(byName['constant.numeric.integer.hex.luch'].test('0xFF'));
+  assert.ok(byName['constant.numeric.integer.bin.luch'].test('0b101'));
+  assert.ok(byName['constant.numeric.integer.oct.luch'].test('0o777'));
+  assert.ok(byName['constant.numeric.float.luch'].test('3.14'));
+});
+
+test('scope names stable', () => {
+  assert.equal(grammar.repository.types.patterns[0].name, 'storage.type.luch');
+  assert.equal(grammar.repository.strings.patterns[1].name, 'string.quoted.double.luch');
+  assert.equal(grammar.repository.keywords.patterns[0].name, 'keyword.control.luch');
 });
 
 console.log(`Passed: ${passed}`);
