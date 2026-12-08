@@ -28,6 +28,8 @@ def verify(board, vectors):
         assert table[index] == symbols[handler] | 1
         assert table[index] != table[2], f"default handler in vector {index}"
     assert table[7:11] == (0,) * 4 and table[13] == 0
+    assert table[3:7] == (symbols["rtos_capture_fault"] | 1,) * 4
+    assert table[3] != table[2]
     # Ethernet and DCMI exist on the F407/F427 and are reserved on the F405.
     assert all(bool(table[i]) == (board != "qemu") for i in [77, 78, 94])
     if board == "sdk1":

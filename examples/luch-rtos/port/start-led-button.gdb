@@ -8,7 +8,7 @@ from pathlib import Path
 import gdb
 
 root = Path("examples/luch-rtos/build/f4discovery")
-names = ("led-button", "mutex", "queue", "critical", "tick-check")
+names = ("led-button", "mutex", "queue", "critical", "tick-check", "fault-check")
 name = os.getenv("RTOS_DISCOVERY_DEMO", "led-button")
 assert name in names, names
 directory = root / name
@@ -53,6 +53,8 @@ except Exception:
     gdb.execute("disconnect")
     raise
 cpu.write_memory(0xe000e010, bytes(4))
+if name == "fault-check":
+    old_cfsr, old_hfsr = word(0xe000ed28), word(0xe000ed2c)
 cpu.write_memory(0x20000000, image)
 assert bytes(cpu.read_memory(0x20000000, len(image))) == image
 gdb.execute("set $control = 0")
@@ -68,7 +70,27 @@ if name != "led-button":
         def metric(field):
             symbol = "'luch.static.__module$9_discovery$" + field + "'"
             return word(int(gdb.parse_and_eval("(unsigned int*)&" + symbol)))
-        if name == "tick-check":
+        if name == "fault-check":
+            gdb.execute("maintenance flush register-cache")
+            fault = gdb.parse_and_eval("rtos_fault")
+            print(gdb.execute("p/x rtos_fault", to_string=True))
+            site = int(gdb.parse_and_eval("(unsigned)&fault_test_site")) & ~1
+            assert int(fault["magic"]) == 0x4c464c54 and int(fault["task_id"]) == 2
+            assert int(fault["exception"]) in (3, 6) and int(fault["cfsr"]) & (1 << 16)
+            assert int(fault["exception"]) == 6 or int(fault["hfsr"]) & (1 << 30)
+            assert int(fault["frame_valid"]) == 1 and int(fault["pc"]) == site
+            assert int(fault["exc_return"]) == 0xfffffffd
+            assert int(gdb.parse_and_eval("$pc")) == int(gdb.parse_and_eval("(unsigned)&rtos_fault_park")) & ~1
+            # Resume this known UDF fixture in Thread mode for the normal warm handoff.
+            dest = int(gdb.parse_and_eval("(unsigned)&fault_test_finished")) & ~1
+            cpu.write_memory(int(fault["psp"]) + 24, dest.to_bytes(4, "little"))
+            for addr, old in [(0xe000ed28, old_cfsr), (0xe000ed2c, old_hfsr)]:
+                cpu.write_memory(addr, (word(addr) & ~old).to_bytes(4, "little"))
+            gdb.execute("set $r0 = rtos_fault.msp")
+            gdb.execute("set $r1 = rtos_fault.exc_return")
+            gdb.execute("set $pc = fault_test_exception_return")
+            print("PASS Discovery: UDF in task 2, saved PC matches fault_test_site")
+        elif name == "tick-check":
             address = int(gdb.parse_and_eval("(unsigned int*)&'luch.static.result'"))
             values = [word(address+i*4) for i in range(7)]
             print("Discovery: reloads, elapsed, queue, sleep, timer lost, immediate completion mask, done:", values)

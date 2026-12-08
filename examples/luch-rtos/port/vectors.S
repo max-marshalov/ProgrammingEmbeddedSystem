@@ -7,6 +7,28 @@
 rtos_default:
     b.w __luch_default_handler
 
+/* Preserve the hardware's stack pointers before any compiler prologue. */
+.thumb_func
+rtos_capture_fault:
+    cpsid f
+    mov r0, lr
+    mrs r1, msp
+    mrs r2, psp
+    mrs r3, ipsr
+    ldr r12, =fault_stack_top
+    msr msp, r12
+    isb
+    bl rtos_record_fault
+.global rtos_fault_park
+.thumb_func
+rtos_fault_park:
+    b rtos_fault_park
+
+.section .bss.fault_stack,"aw",%nobits
+.balign 8
+.space 512
+fault_stack_top:
+
 .macro external index
     .weak __luch_irq_\index
     .thumb_set __luch_irq_\index, rtos_default
@@ -16,8 +38,9 @@ rtos_default:
 .section .isr_vector,"a",%progbits
 .balign 512
 .word _estack, Reset_Handler
-.rept 5
-    .word rtos_default
+.word rtos_default              /* NMI */
+.rept 4
+    .word rtos_capture_fault    /* HardFault, MemManage, BusFault, UsageFault */
 .endr
 .word 0, 0, 0, 0
 .word rtos_svc, rtos_default, 0, rtos_pendsv, __luch_irq_15
