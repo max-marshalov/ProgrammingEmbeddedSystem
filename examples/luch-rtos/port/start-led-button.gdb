@@ -1,0 +1,86 @@
+set pagination off
+set confirm off
+set remotetimeout 5
+python
+import os
+import time
+from pathlib import Path
+import gdb
+
+root = Path("examples/luch-rtos/build/f4discovery")
+names = ("led-button", "mutex", "queue", "critical", "tick-check")
+name = os.getenv("RTOS_DISCOVERY_DEMO", "led-button")
+assert name in names, names
+directory = root / name
+image = (directory / "rtos.bin").read_bytes()
+sp = int.from_bytes(image[:4], "little")
+reset = int.from_bytes(image[4:8], "little")
+assert sp == 0x20020000 and reset & 1 and 0x20000000 <= reset < 0x20000000 + len(image) < sp
+gdb.execute('file "' + (directory / "rtos.elf").as_posix() + '"')
+gdb.execute("target extended-remote " + os.getenv("RTOS_GDB_SERVER", "127.0.0.1:3333"))
+cpu = gdb.selected_inferior()
+def word(address):
+    return int.from_bytes(bytes(cpu.read_memory(address, 4)), "little")
+try:
+    assert word(0xe0042000) & 0xfff == 0x413, "expected STM32F405/407 family"
+    assert word(0x40023808) & 0xfc == 0, "demo requires HSI and AHB divider 1"
+    assert not any(word(0xe000e100 + i*4) for i in range(3)), "start from firmware with external IRQs disabled"
+    if word(0xe000ed08) == 0x20000000:
+        # Match the running demo before using its idle thread and warm handoff.
+        for candidate in (root / n / "rtos.elf" for n in names):
+            if not candidate.is_file(): continue
+            gdb.execute('symbol-file "' + candidate.as_posix() + '"')
+            size = int(gdb.parse_and_eval('(unsigned int)&_sdata')) - 0x20000000
+            contents = candidate.with_suffix(".bin").read_bytes()
+            if 0 < size <= len(contents) and bytes(cpu.read_memory(0x20000000, size)) == contents[:size]:
+                print("Running Discovery image:", candidate.parent.name)
+                break
+        else:
+            raise RuntimeError("unrecognized SRAM image; press RESET to start from Flash")
+        flash_reset = word(0x08000004)
+        assert flash_reset & 1 and 0x08000000 <= flash_reset < 0x08100000
+        gdb.execute("tbreak rt_idle")
+        gdb.execute("continue")
+        assert int(gdb.parse_and_eval('$xpsr')) & 511 == 0
+        gdb.execute("thbreak *" + hex(flash_reset & ~1))
+        gdb.execute("set $pc = rtos_resume_flash")
+        gdb.execute("continue")
+        gdb.execute('symbol-file "' + (directory / "rtos.elf").as_posix() + '"')
+    assert int(gdb.parse_and_eval('$xpsr')) & 511 == 0, "expected Thread mode"
+    assert 0x08000000 <= int(gdb.parse_and_eval('$pc')) < 0x08100000, "expected installed Flash application"
+except Exception:
+    gdb.execute("monitor resume")
+    gdb.execute("disconnect")
+    raise
+cpu.write_memory(0xe000e010, bytes(4))
+cpu.write_memory(0x20000000, image)
+assert bytes(cpu.read_memory(0x20000000, len(image))) == image
+gdb.execute("set $control = 0")
+gdb.execute("set $sp = 0x20020000")
+gdb.execute("set $primask = 0")
+gdb.execute("set $basepri = 0")
+gdb.execute("set $pc = Reset_Handler")
+gdb.execute("monitor resume")
+if name != "led-button":
+    time.sleep(2)
+    gdb.execute("monitor halt")
+    try:
+        def metric(field):
+            symbol = "'luch.static.__module$9_discovery$" + field + "'"
+            return word(int(gdb.parse_and_eval("(unsigned int*)&" + symbol)))
+        if name == "tick-check":
+            address = int(gdb.parse_and_eval("(unsigned int*)&'luch.static.result'"))
+            values = [word(address+i*4) for i in range(7)]
+            print("Discovery: reloads, elapsed, queue, sleep, timer lost, immediate completion mask, done:", values)
+            assert values == [5,5,1,1,4,3,1], values
+            frozen = word(0x40000024)
+            time.sleep(.1)
+            assert word(0x40000024) == frozen, "TIM2 advanced during debugger halt"
+            print("PASS Discovery: five periods accounted, both waits completed, TIM2 frozen during debug halt")
+        else:
+            assert metric("passes") >= 1 and metric("failure") == 0 and word(0x40020c14) & 0xf000 == 0x1000, "demo did not reach green"
+            print("PASS Discovery", name, "rounds", metric("passes"))
+    finally:
+        gdb.execute("monitor resume")
+gdb.execute("disconnect")
+end

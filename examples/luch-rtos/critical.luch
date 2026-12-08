@@ -1,0 +1,45 @@
+import kernel as k;
+import port_hw as port;
+import discovery as d;
+
+static gate: u32 = 0;
+static state: u32 = 0;
+fn state_is(n: u32) -> bool { return @read_volatile_u32(@addr_of(state)) == n; }
+fn observer() {
+    while true {
+        d.check(k.sem_take(gate, k.FOREVER) == k.OK && state_is(2), 10);
+        @write_volatile_u32(@addr_of(state), 3);
+    }
+}
+fn writer() {
+    while true {
+        d.display(d.ORANGE, 450);
+        @write_volatile_u32(@addr_of(state), 0);
+        let outer: u32 = @irq_save();
+        @write_volatile_u32(@addr_of(state), 1);
+        let inner: u32 = @irq_save();
+        let signal: u32 = k.sem_give(gate);
+        @irq_restore(inner);
+        @dsb(); @isb();
+        let still_masked: u32 = @irq_save();
+        let partial: bool = state_is(1);
+        @write_volatile_u32(@addr_of(state), 2);
+        @irq_restore(still_masked);
+        @irq_restore(outer);
+        @dsb(); @isb();
+        d.check(outer == 0 && inner == 1 && still_masked == 1 && partial, 20);
+        d.check(signal == k.OK && state_is(3), 21);
+        d.display(d.BLUE, 450);
+        d.passed();
+    }
+}
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); }
+fn rtos_entry(id: u32) { if id == 2 { observer(); } else { writer(); } }
+fn main() {
+    d.init();
+    gate = k.sem_create(0,1);
+    d.check(gate != 0 && k.task_create(3) == 2 && k.task_create(12) == 3, 4);
+    d.check(k.start() == 2 && port.start(16000), 5);
+}
