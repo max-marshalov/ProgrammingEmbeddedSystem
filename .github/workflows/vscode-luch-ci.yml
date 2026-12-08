@@ -1,8 +1,10 @@
-name: CI
+name: vscode-luch CI
 
 on:
   push:
+    paths: ['vscode-luch/**', '.github/workflows/vscode-luch-ci.yml']
   pull_request:
+    paths: ['vscode-luch/**']
 
 jobs:
   test:
@@ -19,9 +21,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: npm install
+      - name: Build compiler JAR
+        run: mvn -B -q package -DskipTests
+        working-directory: compiler
+      - run: npm ci
         working-directory: vscode-luch
-      - run: node -c client/extension.js; node -c client/server.js; node -c client/diagnostics.js; node -c test/run_tests.js; node -c test/parse_diagnostics.test.js; node -c test/grammar.test.js; node -c test/lsp_server.test.js
+      - name: Syntax check
+        shell: bash
+        run: |
+          set -e
+          for f in client/extension.js client/server.js client/diagnostics.js test/*.js; do
+            node -c "$f"
+          done
         working-directory: vscode-luch
       - run: npm test
         working-directory: vscode-luch
