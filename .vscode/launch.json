@@ -43,6 +43,35 @@
                 "sourceFileMap": { "/mnt/c/": "C:/" },
                 "avoidWindowsConsoleRedirection": true
             }
+        },
+        {
+            "name": "Luch на STM32F4Discovery",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
+            "MIMode": "gdb",
+            "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+            "miDebuggerServerAddress": "127.0.0.1:3333",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "setupCommands": [
+                { "text": "set pagination off" },
+                { "text": "set confirm off" },
+                { "text": "set breakpoint pending off" },
+                { "text": "set backtrace past-main on" },
+                { "text": "set backtrace past-entry on" }
+            ],
+            "postRemoteConnectCommands": [
+                { "text": "compare-sections" },
+                { "text": "set $sp = 0x20020000" },
+                { "text": "set $pc = Reset_Handler" }
+            ],
+            "sourceFileMap": {
+                "/mnt/c/": { "editorPath": "C:/", "useForBreakpoints": false }
+            },
+            "avoidWindowsConsoleRedirection": true
         }
     ]
 }
