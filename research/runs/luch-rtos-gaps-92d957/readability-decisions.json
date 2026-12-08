@@ -1,0 +1,14 @@
+{
+    "edit_failures":  [
+
+                      ],
+    "total_recommendations":  2,
+    "net_char_delta_actual":  99,
+    "skipped":  [
+
+                ],
+    "applied":  [
+                    "rec-1",
+                    "rec-2"
+                ]
+}
