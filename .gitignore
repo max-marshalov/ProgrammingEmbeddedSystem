@@ -27,3 +27,10 @@
 
 # Generated Doom firmware, combined images and local ELF artifacts.
 /examples/doom/build/
+
+# Generated F4Discovery debugger firmware and probe outputs.
+/examples/f4discovery-debugger/build/
+
+# Python bytecode caches.
+__pycache__/
+*.py[cod]
