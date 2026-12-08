@@ -1,0 +1,78 @@
+const RCC_CFGR: u32 = 0x40023808;
+const RCC_AHB1ENR: u32 = 0x40023830;
+const GPIOD_MODER: u32 = 0x40020C00;
+const GPIOD_OTYPER: u32 = 0x40020C04;
+const GPIOD_OSPEEDR: u32 = 0x40020C08;
+const GPIOD_PUPDR: u32 = 0x40020C0C;
+const GPIOD_BSRR: u32 = 0x40020C18;
+const SYSTICK_CTRL: u32 = 0xE000E010;
+const SYSTICK_LOAD: u32 = 0xE000E014;
+const SYSTICK_VAL: u32 = 0xE000E018;
+
+static debug_ticks: u32 = 0u32;
+static debug_value: i32 = 0;
+static debug_enabled: bool = true;
+
+fn init_leds() {
+    let clock: u32 = @read_volatile_u32(RCC_AHB1ENR);
+    @write_volatile_u32(RCC_AHB1ENR, clock | 0x00000008);
+    let sync: u32 = @read_volatile_u32(RCC_AHB1ENR);
+    @dmb();
+
+    @write_volatile_u32(GPIOD_BSRR, 0xF0000000);
+    @write_volatile_u32(GPIOD_OTYPER, @read_volatile_u32(GPIOD_OTYPER) & 0xFFFF0FFF);
+    @write_volatile_u32(GPIOD_OSPEEDR, @read_volatile_u32(GPIOD_OSPEEDR) & 0x00FFFFFF);
+    @write_volatile_u32(GPIOD_PUPDR, @read_volatile_u32(GPIOD_PUPDR) & 0x00FFFFFF);
+    @dmb();
+    let modes: u32 = @read_volatile_u32(GPIOD_MODER);
+    @write_volatile_u32(GPIOD_MODER, (modes & 0x00FFFFFF) | 0x55000000);
+    @dmb();
+}
+
+fn wait_tick() -> bool {
+    let remaining: u32 = 5000000;
+    while remaining > 0 {
+        if (@read_volatile_u32(SYSTICK_CTRL) & 0x00010000) != 0 { return true; }
+        remaining = remaining - 1;
+    }
+    return false;
+}
+
+fn debug_sample(value: i32) -> i32 {
+    let signed_value: i8 = -4i8;
+    let enabled: bool = true;
+    let fraction: float = 1.5;
+    let count: i32 = value;
+    enabled = false;
+    debug_enabled = enabled;
+    count = count + 2;
+    return count;
+}
+
+fn main() {
+    init_leds();
+    let cfgr: u32 = @read_volatile_u32(RCC_CFGR);
+    if (cfgr & 0x00001CFC) != 0 {
+        @write_volatile_u32(GPIOD_BSRR, 0x00004000);
+        return;
+    }
+
+    @write_volatile_u32(SYSTICK_CTRL, 0);
+    @write_volatile_u32(SYSTICK_LOAD, 7999999);
+    @write_volatile_u32(SYSTICK_VAL, 0);
+    @write_volatile_u32(SYSTICK_CTRL, 5);
+
+    let counter: i32 = 0;
+    while true {
+        let result: i32 = debug_sample(counter);
+        debug_value = result;
+        debug_ticks = debug_ticks + 1;
+        let leds: u32 = (debug_ticks & 0xF) << 12;
+        @write_volatile_u32(GPIOD_BSRR, 0xF0000000 | leds);
+        counter = counter + 1;
+        if !wait_tick() {
+            @write_volatile_u32(GPIOD_BSRR, 0xF0004000);
+            return;
+        }
+    }
+}
