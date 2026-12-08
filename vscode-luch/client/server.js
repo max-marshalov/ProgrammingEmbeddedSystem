@@ -16,6 +16,8 @@ let config = { compilerJar: '', llvmBin: '', runtimeDir: '', profile: 'flash', d
 let configReady = Promise.resolve();
 let warnedNoJar = false;
 const activeByUri = new Map();
+const validationSeq = new Map();
+const validateTimers = new Map();
 
 function uriToFsPath(uri) { try { return fileURLToPath(uri); } catch (_) { return uri.replace(/^file:\/\//, ''); } }
 function uniqueTmpName(dir, suffix) { return path.join(dir, `.luch-check-${process.pid}-${crypto.randomBytes(4).toString('hex')}${suffix}`); }
@@ -53,34 +55,39 @@ function findCompilerJar(workspaceFolders) {
 
 function runLuchCheck(sourcePath, sourceBytes, workspaceFolders, uri) {
   return new Promise((resolve) => {
-    const jar = findCompilerJar(workspaceFolders);
-    if (!jar) {
-      if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('JAR компилятора Luch не найден. Укажите luch.compilerJar в настройках.'); }
-      resolve([]); return;
-    }
-    let tmpFile = uniqueTmpName(path.dirname(sourcePath), '.luch');
-    let tmpOutput = uniqueTmpName(path.dirname(sourcePath), '.ll');
     try {
-      fs.writeFileSync(tmpFile, sourceBytes);
+      const jar = findCompilerJar(workspaceFolders);
+      if (!jar) {
+        if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('JAR компилятора Luch не найден. Укажите luch.compilerJar в настройках.'); }
+        resolve([]); return;
+      }
+      let tmpFile = uniqueTmpName(path.dirname(sourcePath), '.luch');
+      let tmpOutput = uniqueTmpName(path.dirname(sourcePath), '.ll');
+      try {
+        fs.writeFileSync(tmpFile, sourceBytes);
+      } catch (_) {
+        tmpFile = uniqueTmpName(os.tmpdir(), '.luch');
+        tmpOutput = uniqueTmpName(os.tmpdir(), '.ll');
+        fs.writeFileSync(tmpFile, sourceBytes);
+      }
+      const proc = spawn('java', ['-jar', jar, tmpFile, '-o', tmpOutput], { windowsHide: true });
+      activeByUri.set(uri, proc);
+      const timeout = setTimeout(() => proc.kill(), 30000);
+      let stderr = '';
+      proc.stdout.on('data', () => {});
+      proc.stderr.on('data', (data) => { if (stderr.length < 1000000) stderr += data.toString(); });
+      const finish = () => {
+        clearTimeout(timeout);
+        try { fs.unlinkSync(tmpFile); } catch (_) {}
+        try { fs.unlinkSync(tmpOutput); } catch (_) {}
+        if (activeByUri.get(uri) === proc) activeByUri.delete(uri);
+        resolve(parseDiagnostics(stderr, sourcePath, tmpFile));
+      };
+      proc.on('close', finish);
+      proc.on('error', finish);
     } catch (_) {
-      tmpFile = uniqueTmpName(os.tmpdir(), '.luch');
-      tmpOutput = uniqueTmpName(os.tmpdir(), '.ll');
-      fs.writeFileSync(tmpFile, sourceBytes);
+      resolve([]);
     }
-    const proc = spawn('java', ['-jar', jar, tmpFile, '-o', tmpOutput], { windowsHide: true });
-    activeByUri.set(uri, proc);
-    const timeout = setTimeout(() => proc.kill(), 30000);
-    let stderr = '';
-    proc.stderr.on('data', (data) => { stderr += data.toString(); });
-    const finish = () => {
-      clearTimeout(timeout);
-      try { fs.unlinkSync(tmpFile); } catch (_) {}
-      try { fs.unlinkSync(tmpOutput); } catch (_) {}
-      if (activeByUri.get(uri) === proc) activeByUri.delete(uri);
-      resolve(parseDiagnostics(stderr, sourcePath, tmpFile));
-    };
-    proc.on('close', finish);
-    proc.on('error', finish);
   });
 }
 
@@ -89,10 +96,18 @@ async function validateDocument(document) {
   if (!config.diagnosticEnabled) { connection.sendDiagnostics({ uri: document.uri, diagnostics: [] }); return; }
   const previous = activeByUri.get(document.uri);
   if (previous) previous.kill();
+  const seq = (validationSeq.get(document.uri) || 0) + 1;
+  validationSeq.set(document.uri, seq);
   let workspaceFolders;
   try { workspaceFolders = (connection.workspace ? await connection.workspace.getWorkspaceFolders() : null) || []; } catch (_) { workspaceFolders = []; }
-  const diagnostics = await runLuchCheck(uriToFsPath(document.uri), Buffer.from(document.getText(), 'utf8'), workspaceFolders, document.uri);
-  connection.sendDiagnostics({ uri: document.uri, diagnostics });
+  try {
+    const diagnostics = await runLuchCheck(uriToFsPath(document.uri), Buffer.from(document.getText(), 'utf8'), workspaceFolders, document.uri);
+    if (validationSeq.get(document.uri) !== seq) return;
+    if (!documents.get(document.uri)) return;
+    connection.sendDiagnostics({ uri: document.uri, diagnostics });
+  } catch (error) {
+    connection.console.error(`luch check failed for ${document.uri}: ${error.message}`);
+  }
 }
 
 const builtins = ['@read_volatile_u8', '@write_volatile_u8', '@dmb', '@len', '@critical'];
@@ -143,9 +158,9 @@ connection.onFoldingRanges((params) => {
 });
 
 documents.onDidOpen((event) => { if (event.document.languageId === 'luch') validateDocument(event.document); });
-documents.onDidChangeContent((event) => { if (event.document.languageId !== 'luch' || event.document.version === 1) return; clearTimeout(event.document._validateTimer); event.document._validateTimer = setTimeout(() => validateDocument(event.document), 800); });
-documents.onDidSave((event) => { if (event.document.languageId === 'luch') { clearTimeout(event.document._validateTimer); validateDocument(event.document); } });
-documents.onDidClose((event) => { clearTimeout(event.document._validateTimer); const proc = activeByUri.get(event.document.uri); if (proc) proc.kill(); connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] }); });
+documents.onDidChangeContent((event) => { if (event.document.languageId !== 'luch' || event.document.version === 1) return; clearTimeout(validateTimers.get(event.document.uri)); validateTimers.set(event.document.uri, setTimeout(() => validateDocument(event.document), 800)); });
+documents.onDidSave((event) => { if (event.document.languageId === 'luch') { clearTimeout(validateTimers.get(event.document.uri)); validateDocument(event.document); } });
+documents.onDidClose((event) => { clearTimeout(validateTimers.get(event.document.uri)); validateTimers.delete(event.document.uri); validationSeq.delete(event.document.uri); const proc = activeByUri.get(event.document.uri); if (proc) proc.kill(); connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] }); });
 connection.onExecuteCommand(async (params) => { if (params.command !== 'vscode-luch.checkFile') return; const uri = params.arguments?.[0]?.textDocument?.uri; const document = uri ? documents.get(uri) : undefined; if (document && document.languageId === 'luch') await validateDocument(document); });
 documents.listen(connection);
 connection.listen();

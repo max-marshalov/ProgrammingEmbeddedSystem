@@ -8,7 +8,7 @@ const {
 } = require('vscode-languageclient/node');
 const path = require('path');
 const fs = require('fs');
-const { spawnSync } = require('child_process');
+const { execFile } = require('child_process');
 
 let client;
 let output;
@@ -20,15 +20,16 @@ function activate(context) {
   console.log('[Luch Extension] activating');
   output = vscode.window.createOutputChannel('Luch');
   context.subscriptions.push(output);
-  const java = spawnSync('java', ['-version'], { timeout: 5000 });
-  if (java.error) {
-    output.appendLine(`[startup] Java not found: ${java.error.message}`);
-    vscode.window.showWarningMessage('Java не найден. Укажите путь к компилятору Luch.', 'Открыть настройки').then((choice) => {
-      if (choice) vscode.commands.executeCommand('workbench.action.openSettings', 'luch.compilerJar');
-    });
-  } else {
-    output.appendLine('[startup] Java is available');
-  }
+  execFile('java', ['-version'], { timeout: 5000 }, (error) => {
+    if (error) {
+      output.appendLine(`[startup] Java not found: ${error.message}`);
+      vscode.window.showWarningMessage('Java не найден. Укажите путь к компилятору Luch.', 'Открыть настройки').then((choice) => {
+        if (choice) vscode.commands.executeCommand('workbench.action.openSettings', 'luch.compilerJar');
+      });
+    } else {
+      output.appendLine('[startup] Java is available');
+    }
+  });
 
   // Путь к серверному скрипту
   const serverModule = context.asAbsolutePath(
@@ -191,7 +192,8 @@ async function runBuildCommand(mode) {
     cwd: workspaceRoot
   });
 
-  const cmd = `java -jar "${compilerJar}" ${args.map(a => `"${a}"`).join(' ')}`;
+  const shellQuote = (arg) => `'${String(arg).replace(/'/g, `'\\''`)}'`;
+  const cmd = `java -jar ${shellQuote(compilerJar)} ${args.map(shellQuote).join(' ')}`;
   output.appendLine('[build] ' + cmd);
   terminal.sendText(cmd);
   terminal.show();

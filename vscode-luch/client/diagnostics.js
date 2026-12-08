@@ -1,7 +1,8 @@
 'use strict';
 
 function normPath(p) {
-  return p.replace(/\\/g, '/').replace(/\/{2,}/g, '/').toLowerCase().replace(/\/$/, '');
+  const normalized = p.replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/\/$/, '');
+  return /^[a-zA-Z]:\//.test(normalized) ? normalized.toLowerCase() : normalized;
 }
 
 function parseDiagnostics(stderr, currentFile, tmpPath) {

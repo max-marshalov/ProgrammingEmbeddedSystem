@@ -34,7 +34,7 @@
     },
     {
       "beforeText": "^\\s*\\*/\\s*$",
-      "action": { "indentAction": "outdentCurrentLine", "appendText": " */" }
+      "action": { "indentAction": "outdentCurrentLine" }
     }
   ]
 }

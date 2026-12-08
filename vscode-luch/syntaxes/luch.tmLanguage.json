@@ -52,7 +52,7 @@
       "patterns": [
         {
           "name": "keyword.control.luch",
-          "match": "\\b(fn|let|static|const|import|pub|enum|struct|if|else|while|for|return|break|continue|as|switch|true|false|void)\\b"
+          "match": "\\b(fn|let|static|const|import|pub|enum|struct|if|else|while|for|return|break|continue|as|switch|true|false)\\b"
         },
         {
           "name": "keyword.other.luch",
@@ -64,7 +64,7 @@
       "patterns": [
         {
           "name": "storage.type.luch",
-          "match": "\\b(i8|i16|i32|u8|u16|u32|bool|float|str)\\b"
+          "match": "\\b(i8|i16|i32|u8|u16|u32|bool|float|str|void)\\b"
         }
       ]
     },
@@ -110,24 +110,24 @@
     "literals": {
       "patterns": [
         {
+          "name": "constant.numeric.float.luch",
+          "match": "\\b\\d+\\.\\d+([eE][+-]?\\d+)?\\b"
+        },
+        {
           "name": "constant.numeric.integer.hex.luch",
-          "match": "\\b0[xX][0-9a-fA-F](_[0-9a-fA-F])*([iu]8|[iu]16|[iu]32)?\\b"
+          "match": "\\b0[xX][0-9a-fA-F](_?[0-9a-fA-F])*([iu]8|[iu]16|[iu]32)?\\b"
         },
         {
           "name": "constant.numeric.integer.bin.luch",
-          "match": "\\b0[bB][01](_[01])*([iu]8|[iu]16|[iu]32)?\\b"
+          "match": "\\b0[bB][01](_?[01])*([iu]8|[iu]16|[iu]32)?\\b"
         },
         {
           "name": "constant.numeric.integer.oct.luch",
-          "match": "\\b0[oO][0-7](_[0-7])*([iu]8|[iu]16|[iu]32)?\\b"
+          "match": "\\b0[oO][0-7](_?[0-7])*([iu]8|[iu]16|[iu]32)?\\b"
         },
         {
           "name": "constant.numeric.integer.dec.luch",
           "match": "\\b\\d[_\\d]*([iu]8|[iu]16|[iu]32)?\\b"
-        },
-        {
-          "name": "constant.numeric.float.luch",
-          "match": "\\b\\d+\\.\\d+([eE][+-]?\\d+)?\\b"
         }
       ]
     },
