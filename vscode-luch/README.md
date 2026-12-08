@@ -50,8 +50,9 @@ npm install
 | Команда | Назначение |
 |---|---|
 | `Luch: Build LLVM IR (.ll)` | Скомпилировать открытый `.luch` файл в LLVM IR |
-| `Luch: Build Firmware (.bin/.elf)` | Собрать прошивку для STM32F427 |
+| `Luch: Build Firmware (.bin)` | Собрать прошивку для STM32F427 (рядом с `.bin` компилятор сам пишет `.elf`) |
 | `Luch: Check Current File` | Вручную проверить текущий файл компилятором |
+| `Luch: Show Output Log` | Открыть канал вывода Luch |
 
 Команды доступны через Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
 
@@ -66,12 +67,14 @@ node ./test/run_tests.js
 ```
 
 Тесты проверяют:
+- Парсер диагностик (unit) и правила грамматики (unit)
+- LSP-сценарии без VS Code: handshake, импорты несохранённого документа, severity Error
 - Успешную компиляцию валидного `main.luch` в LLVM IR
 - Обнаружение синтаксических ошибок (код `SYNTAX_ERROR`)
 
 ## Архитектура языка `luch`
 
-Краткий обзор синтаксиса (подробнее в `docs/language_spec.md`):
+Краткий обзор синтаксиса (подробнее в [документации репозитория](../docs/language_spec.md)):
 
 ```luch
 fn main() {
@@ -87,7 +90,7 @@ fn main() {
 - `if` / `else` / `while` / `for` / `return` / `break` / `continue` — управление
 - `switch ... =>` с `_` (wildcard) — множественный выбор
 - `@critical` — критическая секция
-- Типы: `i8/i16/i32`, `u8/u16/u32`, `bool`, `float`, `void`, `ref`/`mref`, `atomic_u32`
+- Типы: `i8/i16/i32`, `u8/u16/u32`, `bool`, `float`, `str`, `void`, `ref`/`mref`, `atomic_u32`
 - Builtin-функции с префиксом `@`: `@read_volatile_u8`, `@write_volatile_u8`, `@dmb`, `@len`
 - Атрибут `@[isr(...)]` для обработчиков прерываний
 

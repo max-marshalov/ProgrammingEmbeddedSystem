@@ -71,6 +71,16 @@ effect rules.
 
 ## Changelog
 
+- 2026-12-08: review round PR #21 (request changes от sergoops) выполнен:
+  CI перенесён в корень `.github/workflows/vscode-luch-ci.yml` (сборка JAR,
+  `set -e`, `npm ci`), закрыта гонка устаревших диагностик (счётчик запусков
+  на uri), грамматика (`0xFF`/`3.14`/`void`), normPath без понижения регистра
+  на posix, экранирование shell-аргументов сборки, асинхронная проверка Java,
+  фикстуры тестов в mkdtemp, file-URI через `pathToFileURL`, обещание `\0`
+  убрано из R-VSCODE-1 (в языке его нет), task-чекбоксы отмечены. Тесты
+  10+8+9+2 зелёные, `.vsix` 0.1.3 собирается. Открыто: rebase/merge на main,
+  судьба `prompts/2026-11-25.md` (добавлен базовым коммитом ветки).
+
 - 2026-12-08: создана и выполнена T-20261208-vscode-luch-test-coverage (spec
   R-VSCODE-1): безголовый LSP-тест (fork `--node-ipc`: импорты несохранённого
   документа, severity Error, реальные пути) и структурный тест грамматики;

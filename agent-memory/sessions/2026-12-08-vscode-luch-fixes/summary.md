@@ -14,9 +14,9 @@
   Вживую подтверждено: проект с `import` компилируется из temp-файла рядом с
   оригиналом (из `/tmp` — `MISSING_MODULE`); ошибки импортированных файлов
   ссылаются на реальные пути проекта.
-- Окружение для повторной сборки: Node v26.14.0 через nvm (`~/.nvm`), Temurin
+- Окружение для повторной сборки: Node LTS через nvm (`~/.nvm`), Temurin
   JDK 17 в `~/.local/jdks` (`JAVA_HOME=<путь> sh compiler/mvnw package`);
   системный `java` — JRE без `javac`, им Maven не собрать.
-- Не закоммичено (ожидает решения пользователя): правки пяти файлов
-  `vscode-luch/`, новые `tasks/`, `specs/`, `agent-memory/` и
-  `vscode-luch/package-lock.json`; push не выполнялся.
+- Состояние на конец работы: пять файлов `vscode-luch/`, новые `tasks/`,
+  `specs/`, `agent-memory/` и `vscode-luch/package-lock.json` закоммичены
+  и запушены в `feature/vscode-extension`; PR #21 обновлён.

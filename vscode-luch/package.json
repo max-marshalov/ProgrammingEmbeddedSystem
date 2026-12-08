@@ -2,9 +2,10 @@
   "name": "vscode-luch",
   "displayName": "Luch Language Support",
   "description": "Языковая поддержка, подсветка синтаксиса и интеграция с компилятором luch для встраиваемых систем (STM32F427, без HAL/libc).",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "luch-lang",
   "license": "MIT",
+  "icon": "icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/luch-lang/vscode-luch.git"
@@ -18,8 +19,7 @@
   },
   "categories": [
     "Programming Languages",
-    "Linters",
-    "Build Tools"
+    "Linters"
   ],
   "keywords": [
     "luch",
@@ -62,7 +62,7 @@
       },
       {
         "command": "vscode-luch.buildFirmware",
-        "title": "Luch: Build Firmware (.bin/.elf)",
+        "title": "Luch: Build Firmware (.bin)",
         "category": "Luch",
         "icon": "$(chip)"
       },

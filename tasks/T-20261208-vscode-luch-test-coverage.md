@@ -33,17 +33,17 @@ IDE-функции. Сейчас покрыты только парсер диа
 
 ## План
 
-- [ ] LSP-тест: fork `--node-ipc`, initialize/initialized, ответ на
+- [x] LSP-тест: fork `--node-ipc`, initialize/initialized, ответ на
       `workspace/configuration`, didOpen → publishDiagnostics.
-- [ ] Сценарий импорта: tmp-проект с `shared.luch`, несохранённый main.luch
+- [x] Сценарий импорта: tmp-проект с `shared.luch`, несохранённый main.luch
       без ошибок; затем битый импорт — ожидается диагностика с реальным
       путём проекта.
-- [ ] SKIP без JAR, как у `run_tests.js`.
-- [ ] Грамматика: `#strings` в patterns, `str` в types, regex-правила
+- [x] SKIP без JAR, как у `run_tests.js`.
+- [x] Грамматика: `#strings` в patterns, `str` в types, regex-правила
       экранирования/незакрытой строки.
-- [ ] `str` в types/hover сервера.
-- [ ] `npm test` запускает всё; CI-манифест вызывает `npm test`.
-- [ ] Спека/changelog, прогон, коммит.
+- [x] `str` в types/hover сервера.
+- [x] `npm test` запускает всё; CI-манифест вызывает `npm test`.
+- [x] Спека/changelog, прогон, коммит.
 
 ## DoD
 
