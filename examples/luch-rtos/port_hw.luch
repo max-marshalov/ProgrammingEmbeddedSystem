@@ -1,0 +1,131 @@
+// Keep the first six debugger fields stable. Private clock words are the
+// board variant (6), configured flag (7), reference epoch (8), and saved
+// TIM2 clock/debug bits for the warm handoff (9).
+import config;
+static status: u32[10] = [0; 10];
+const TIM2: u32 = 0x40000000;
+const APB1ENR: u32 = 0x40023840;
+const APB1LPENR: u32 = 0x40023860;
+const APB1FZ: u32 = 0xe0042008;
+static units_per_count: u32 = 1;
+static units_per_tick: u32 = 1;
+static entries: u32[config.MAX_TASKS+1] = [0; config.MAX_TASKS+1];
+static args: u32[config.MAX_TASKS+1] = [0; config.MAX_TASKS+1];
+
+pub fn descriptor() -> u32 { return @addr_of(status[0]); }
+
+pub fn configure(id: u32, entry_key: u32, arg: u32) -> bool {
+    if status[0] != 0 || id < 2 || id > config.MAX_TASKS || entry_key == 0 { return false; }
+    if entries[id] != 0 { return false; }
+    entries[id] = entry_key;
+    args[id] = arg;
+    return true;
+}
+
+pub fn entry(id: u32) -> u32 {
+    if id > config.MAX_TASKS { return 0; }
+    return entries[id];
+}
+pub fn argument(id: u32) -> u32 {
+    if id > config.MAX_TASKS { return 0; }
+    return args[id];
+}
+
+// SysTick is enabled on exception return into the first process stack.
+pub fn start(reload_cycles: u32) -> bool {
+    if status[0] != 0 || reload_cycles == 0 || reload_cycles > 0x01000000 { return false; }
+    let board: u32 = @read_volatile_u32(@addr_of(status[6]));
+    let prescale: u32 = 1;
+    units_per_count = 1;
+    if board == 1 {
+        // netduinoplus2: 1 GHz TIM2 / 125 = 8 MHz = 168 MHz HCLK / 21.
+        prescale = 125;
+        units_per_count = 21;
+    } else {
+        let ppre: u32 = (@read_volatile_u32(0x40023808) >> 10) & 7;
+        if ppre >= 4 {
+            units_per_count = 1u32 << (ppre - 4);
+            if board == 2 && units_per_count > 1 {
+                if (@read_volatile_u32(0x4002388c) & 0x01000000) != 0 {
+                    units_per_count = units_per_count / 2;
+                }
+            }
+        }
+    }
+    units_per_tick = reload_cycles;
+    // At 16 MHz / 16000, TIM2 counts whole milliseconds and wraps in 49.7 days.
+    let divisor: u32 = reload_cycles / units_per_count;
+    if divisor != 0 && reload_cycles % units_per_count == 0 && divisor <= 65536 / prescale {
+        prescale = prescale * divisor;
+        units_per_count = 1; units_per_tick = 1;
+    }
+    let enabled: u32 = @read_volatile_u32(APB1ENR);
+    @write_volatile_u32(APB1ENR, enabled | 1);
+    let clocks: u32 = @read_volatile_u32(APB1ENR);
+    if (@read_volatile_u32(TIM2) & 1) != 0 {
+        @write_volatile_u32(APB1ENR, enabled);
+        return false;
+    }
+    if board != 1 {
+        let sleep: u32 = @read_volatile_u32(APB1LPENR);
+        let freeze: u32 = @read_volatile_u32(APB1FZ);
+        @write_volatile_u32(@addr_of(status[9]), (enabled & 1) | ((sleep & 1) << 1) | ((freeze & 1) << 2));
+        @write_volatile_u32(APB1LPENR, sleep | 1);  // count through Idle/WFI
+        @write_volatile_u32(APB1FZ, freeze | 1);    // pause alongside SysTick on debugger halt
+    }
+    @write_volatile_u32(TIM2, 0);
+    @write_volatile_u32(TIM2 + 8, 0);      // internal clock
+    @write_volatile_u32(TIM2 + 12, 0);     // no TIM2 IRQ/DMA
+    @write_volatile_u32(TIM2 + 40, prescale - 1);
+    @write_volatile_u32(TIM2 + 44, 0xffffffff);
+    @write_volatile_u32(TIM2 + 20, 1);     // load PSC
+    @write_volatile_u32(TIM2 + 16, 0);
+    @write_volatile_u32(TIM2 + 36, 0);
+    @write_volatile_u32(@addr_of(status[7]), 1);
+    status[0] = reload_cycles;
+    return true;
+}
+
+// Called with IRQs masked. In the exact-divider configuration TIM2 itself
+// counts ticks. Otherwise reconstruct SysTick edges from the two clock domains.
+pub fn elapsed_ticks() -> u32 {
+    if @read_volatile_u32(@addr_of(status[7])) == 0 { return 1; }
+    let epoch: u32 = @read_volatile_u32(@addr_of(status[8]));
+    if units_per_tick == 1 && units_per_count == 1 {
+        let now: u32 = @read_volatile_u32(TIM2 + 36);
+        @write_volatile_u32(@addr_of(status[8]), now);
+        return now - epoch;
+    }
+    let before: u32 = @read_volatile_u32(0xe000e018);
+    let sample: u32 = @read_volatile_u32(TIM2 + 36);
+    let after: u32 = @read_volatile_u32(0xe000e018);
+    // A reload between reads belongs to the new edge.
+    if after > before { sample = @read_volatile_u32(TIM2 + 36); }
+    let edge: u32 = sample * units_per_count;
+    if after != 0 { edge = edge - (units_per_tick - after); }
+    let delta: u32 = edge - epoch;
+    let half: u32 = units_per_tick / 2;
+    if delta > 0xffffffff - half { return 0; } // same edge, sampling jitter
+    let ticks: u32 = delta / units_per_tick;
+    if delta % units_per_tick > half { ticks = ticks + 1; }
+    if ticks != 0 { @write_volatile_u32(@addr_of(status[8]), edge); }
+    return ticks;
+}
+
+pub fn switch_count() -> u32 { return @read_volatile_u32(@addr_of(status[2])); }
+pub fn max_switch_cycles() -> u32 { return @read_volatile_u32(@addr_of(status[1])); }
+pub fn has_cycle_counter() -> bool { return @read_volatile_u32(@addr_of(status[5])) != 0; }
+pub fn panic_code() -> u32 { return @read_volatile_u32(@addr_of(status[4])); }
+
+// Returns the maximum painted stack extent touched so far, in bytes.
+pub fn stack_used(id: u32) -> u32 {
+    let base: u32 = @read_volatile_u32(@addr_of(status[3]));
+    if base == 0 || id == 0 || id > config.MAX_TASKS { return 0; }
+    let low: u32 = base + (id - 1) * config.PORT_STACK_BYTES;
+    let cursor: u32 = low;
+    while cursor < low + config.PORT_STACK_BYTES {
+        if @read_volatile_u32(cursor) != 0xa5a5a5a5 { break; }
+        cursor = cursor + 4;
+    }
+    return low + config.PORT_STACK_BYTES - cursor;
+}

@@ -1,0 +1,19 @@
+// This firmware links a reduced application configuration against the native port ABI.
+import kernel as k;
+import ipc;
+import port_hw as port;
+
+static storage: u8[16] = [0;16];
+fn check(condition: bool) { if !condition { @trap(); } }
+fn main() {
+    check(k.init());
+    check(k.task_create(1) == 2 && k.task_create(3) == 3 && k.task_create(0) == 0);
+    check(port.configure(3,1,1) && !port.configure(4,1,1));
+    check(k.sem_create(0,1) == 1 && k.sem_create(1,1) == 2 && k.sem_create(0,1) == 0);
+    check(k.mutex_create() == 1 && k.mutex_create() == 0);
+    check(ipc.queue_create(@addr_of(storage[0]), 8, 4, 2) == 0);
+    check(ipc.queue_create(@addr_of(storage[0]), 8, 3, 2) == 1);
+    check(ipc.queue_create(@addr_of(storage[8]), 8, 3, 2) == 0);
+    check(ipc.timer_create_semaphore(1) == 1 && ipc.timer_create_semaphore(1) == 0);
+    check(ipc.worker_configure(2, 4, 1) == k.INVALID && ipc.worker_configure(2, 3, 2) == k.OK);
+}

@@ -1,0 +1,13 @@
+// Application limits. MAX_TASKS includes Idle. Queue ring storage is supplied
+// by the application; MESSAGE_BYTES sizes kernel-owned transfer/request slots.
+pub const MAX_TASKS: u32 = 8;
+pub const MAX_SEMAPHORES: u32 = 8;
+pub const MAX_MUTEXES: u32 = 8;
+pub const MAX_QUEUES: u32 = 8;
+pub const MAX_TIMERS: u32 = 8;
+pub const MESSAGE_BYTES: u32 = 16;
+
+// Fixed assembly ABI of port/context.S. Lowering MAX_TASKS reduces kernel
+// tables and the number of admitted tasks. The port still reserves its arena.
+pub const PORT_TASK_SLOTS: u32 = 8;
+pub const PORT_STACK_BYTES: u32 = 2048;

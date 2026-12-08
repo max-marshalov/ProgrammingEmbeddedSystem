@@ -1,0 +1,291 @@
+// Fixed-capacity IPC and signal timers. All mutation happens under the kernel's
+// IRQ mask. A suspended sender/receiver never lends a stack pointer to the IRQ.
+import kernel as k;
+import config;
+
+pub const QUEUES: u32 = config.MAX_QUEUES;
+pub const TIMERS: u32 = config.MAX_TIMERS;
+pub const MESSAGE_BYTES: u32 = config.MESSAGE_BYTES;
+const TASK_SLOTS: u32 = k.MAX_TASKS + 1; // Includes the null task ID.
+const SEND: u32 = 4;
+const RECEIVE: u32 = 5;
+const CALL: u32 = 6;
+const ACCEPT: u32 = 7;
+
+struct Queue {
+    storage: u32, capacity: u32, width: u32, count: u32, head: u32, tail: u32
+}
+const EMPTY_QUEUE: Queue = Queue { storage: 0, capacity: 0, width: 0, count: 0, head: 0, tail: 0 };
+static FIFOS: Queue[QUEUES + 1] = [EMPTY_QUEUE; QUEUES + 1];
+static queue_count: u32 = 0;
+static lost_irq_sends: u32[QUEUES + 1] = [0; QUEUES + 1];
+static transfer: u8[TASK_SLOTS * MESSAGE_BYTES] = [0; TASK_SLOTS * MESSAGE_BYTES];
+
+fn buffer_ok(address: u32, size: u32) -> bool {
+    return address != 0 && size != 0 && (address <= 0xffffffffu32 - (size - 1));
+}
+fn copy_bytes(dst: u32, src: u32, count: u32) {
+    for (let i: u32 = 0; i < count; i = i + 1) {
+        @write_volatile_u8(dst + i, @read_volatile_u8(src + i));
+    }
+}
+fn scratch(task: u32) -> u32 { return @addr_of(transfer[task * MESSAGE_BYTES]); }
+fn queue_ok(id: u32) -> bool { return id > 0 && id <= queue_count; }
+
+// Application owns this disjoint, writable storage for the lifetime of the OS.
+pub fn queue_create(storage: u32, storage_bytes: u32, width: u32, capacity: u32) -> u32 {
+    @critical {
+        if !k.config_open() || queue_count == QUEUES || width == 0 || width > MESSAGE_BYTES ||
+            capacity == 0 || capacity > storage_bytes / width || !buffer_ok(storage, storage_bytes) { return 0; }
+        let last: u32 = storage + (capacity * width - 1);
+        for (let i: u32 = 1; i <= queue_count; i = i + 1) {
+            let other: u32 = FIFOS[i].storage;
+            if other <= last && storage <= other + (FIFOS[i].capacity * FIFOS[i].width - 1) { return 0; }
+        }
+        queue_count = queue_count + 1;
+        FIFOS[queue_count] = Queue { storage: storage, capacity: capacity, width: width,
+                                      count: 0, head: 0, tail: 0 };
+        return queue_count;
+    }
+}
+fn enqueue(q: u32, src: u32) {
+    copy_bytes(FIFOS[q].storage + FIFOS[q].tail * FIFOS[q].width, src, FIFOS[q].width);
+    FIFOS[q].tail = (FIFOS[q].tail + 1) % FIFOS[q].capacity;
+    FIFOS[q].count = FIFOS[q].count + 1;
+}
+fn try_send(q: u32, src: u32) -> u32 {
+    let dest: u32 = k.waiter(RECEIVE, q);
+    if dest != 0 {
+        copy_bytes(scratch(dest), src, FIFOS[q].width);
+        k.wait_complete(dest, RECEIVE, q, k.OK);
+        return k.OK;
+    }
+    if FIFOS[q].count == FIFOS[q].capacity { return k.WOULD_BLOCK; }
+    enqueue(q, src);
+    return k.OK;
+}
+fn send_locked(q: u32, src: u32, timeout: u32) -> u32 {
+    if !queue_ok(q) || !k.valid_timeout(timeout) || !buffer_ok(src, FIFOS[q].width) { return k.INVALID; }
+    let result: u32 = try_send(q, src);
+    if result != k.WOULD_BLOCK || timeout == 0 { return result; }
+    copy_bytes(scratch(k.current()), src, FIFOS[q].width);
+    return k.wait_begin(SEND, q, timeout, 0);
+}
+fn unblock(mask: u32, task: u32, result: u32) -> u32 {
+    @irq_restore(mask);
+    @dsb(); @isb();
+    if result == k.PENDING { return k.result(task); }
+    return result;
+}
+pub fn queue_send(q: u32, src: u32, timeout: u32) -> u32 {
+    let mask: u32 = @irq_save();
+    if mask != 0 || !k.task_context() { @irq_restore(mask); return k.CONTEXT; }
+    let task: u32 = k.current();
+    let result: u32 = send_locked(q, src, timeout);
+    return unblock(mask, task, result);
+}
+pub fn queue_send_from_isr(q: u32, src: u32) -> u32 {
+    @critical {
+        if !k.active_isr() { return k.CONTEXT; }
+        if !queue_ok(q) || !buffer_ok(src, FIFOS[q].width) { return k.INVALID; }
+        let result: u32 = try_send(q, src);
+        if result == k.WOULD_BLOCK { lost_irq_sends[q] = lost_irq_sends[q] +| 1; }
+        return result;
+    }
+}
+pub fn queue_lost_from_isr(q: u32) -> u32 {
+    @critical { if queue_ok(q) { return lost_irq_sends[q]; } return 0; }
+}
+fn receive_locked(q: u32, dst: u32, timeout: u32) -> u32 {
+    if !queue_ok(q) || !k.valid_timeout(timeout) || !buffer_ok(dst, FIFOS[q].width) { return k.INVALID; }
+    if FIFOS[q].count == 0 {
+        if timeout == 0 { return k.WOULD_BLOCK; }
+        return k.wait_begin(RECEIVE, q, timeout, 0);
+    }
+    copy_bytes(dst, FIFOS[q].storage + FIFOS[q].head * FIFOS[q].width, FIFOS[q].width);
+    FIFOS[q].head = (FIFOS[q].head + 1) % FIFOS[q].capacity;
+    FIFOS[q].count = FIFOS[q].count - 1;
+    let sender: u32 = k.waiter(SEND, q);
+    if sender != 0 {
+        enqueue(q, scratch(sender));
+        k.wait_complete(sender, SEND, q, k.OK);
+    }
+    return k.OK;
+}
+pub fn queue_receive(q: u32, dst: u32, timeout: u32) -> u32 {
+    let mask: u32 = @irq_save();
+    if mask != 0 || !k.task_context() { @irq_restore(mask); return k.CONTEXT; }
+    let task: u32 = k.current();
+    let result: u32 = receive_locked(q, dst, timeout);
+    let done: u32 = unblock(mask, task, result);
+    if result == k.PENDING && done == k.OK { copy_bytes(dst, scratch(task), FIFOS[q].width); }
+    return done;
+}
+
+struct Timer {
+    active: bool, queue: bool, target: u32, deadline: u32, period: u32, dropped: u32
+}
+const EMPTY_TIMER: Timer = Timer { active: false, queue: false, target: 0, deadline: 0, period: 0, dropped: 0 };
+static clocks: Timer[TIMERS + 1] = [EMPTY_TIMER; TIMERS + 1];
+static timer_data: u8[(TIMERS + 1) * MESSAGE_BYTES] = [0; (TIMERS + 1) * MESSAGE_BYTES];
+static timer_count: u32 = 0;
+
+pub fn timer_create_semaphore(sem: u32) -> u32 {
+    @critical {
+        if !k.config_open() || !k.sem_exists(sem) || timer_count == TIMERS { return 0; }
+        timer_count = timer_count + 1;
+        clocks[timer_count].target = sem;
+        return timer_count;
+    }
+}
+pub fn timer_create_queue(q: u32, src: u32) -> u32 {
+    @critical {
+        if !k.config_open() || !queue_ok(q) || !buffer_ok(src, FIFOS[q].width) || timer_count == TIMERS { return 0; }
+        timer_count = timer_count + 1;
+        clocks[timer_count].target = q;
+        clocks[timer_count].queue = true;
+        copy_bytes(@addr_of(timer_data[timer_count * MESSAGE_BYTES]), src, FIFOS[q].width);
+        return timer_count;
+    }
+}
+pub fn timer_start(id: u32, first: u32, period: u32) -> u32 {
+    @critical {
+        if !k.config_open() && !k.task_context() { return k.CONTEXT; }
+        if id == 0 || id > timer_count || first == 0 || first >= 0x80000000 || period >= 0x80000000 { return k.INVALID; }
+        clocks[id].deadline = k.now() + first;
+        clocks[id].period = period;
+        clocks[id].active = true;
+        return k.OK;
+    }
+}
+pub fn timer_stop(id: u32) -> u32 {
+    @critical {
+        if !k.config_open() && !k.task_context() { return k.CONTEXT; }
+        if id == 0 || id > timer_count { return k.INVALID; }
+        clocks[id].active = false;
+        return k.OK;
+    }
+}
+pub fn timer_lost(id: u32) -> u32 {
+    @critical { if id == 0 || id > timer_count { return 0; } return clocks[id].dropped; }
+}
+// SysTick calls this once after processing task timeouts. Catch-up work is
+// bounded by TIMERS irrespective of the number of skipped periods.
+pub fn timers_tick() {
+    @critical {
+        if !k.active_isr() { return; }
+        let time: u32 = k.now();
+        for (let id: u32 = 1; id <= timer_count; id = id + 1) {
+            let lag: u32 = time - clocks[id].deadline;
+            if !clocks[id].active || lag >= 0x80000000 { continue; }
+            let period: u32 = clocks[id].period;
+            if period == 0 { clocks[id].active = false; }
+            else {
+                clocks[id].dropped = clocks[id].dropped +| (lag / period);
+                clocks[id].deadline = time + (period - lag % period);
+            }
+            let target: u32 = clocks[id].target;
+            let result: u32 = k.OK;
+            if clocks[id].queue { result = try_send(target, @addr_of(timer_data[id * MESSAGE_BYTES])); }
+            else { result = k.sem_give_locked(target); }
+            if result != k.OK { clocks[id].dropped = clocks[id].dropped +| 1; }
+        }
+    }
+}
+
+// Phase 0 vacant, 1 awaiting acceptance, 2 accepted. The last phase retains its
+// request bytes until the worker replies, even if the caller's wait has expired.
+struct Endpoint { input_bytes: u32, output_bytes: u32, phase: u32, client: u32, generation: u32 }
+const EMPTY_ENDPOINT: Endpoint = Endpoint { input_bytes: 0, output_bytes: 0, phase: 0, client: 0, generation: 0 };
+static endpoints: Endpoint[TASK_SLOTS] = [EMPTY_ENDPOINT; TASK_SLOTS];
+static requests: u8[TASK_SLOTS * MESSAGE_BYTES] = [0; TASK_SLOTS * MESSAGE_BYTES];
+
+pub fn worker_configure(task: u32, request_bytes: u32, response_bytes: u32) -> u32 {
+    @critical {
+        if !k.config_open() { return k.CONTEXT; }
+        if task <= 1 || task >= TASK_SLOTS || !k.task_exists(task) || endpoints[task].input_bytes != 0 ||
+            request_bytes == 0 || request_bytes > MESSAGE_BYTES || response_bytes == 0 || response_bytes > MESSAGE_BYTES { return k.INVALID; }
+        endpoints[task].input_bytes = request_bytes;
+        endpoints[task].output_bytes = response_bytes;
+        return k.OK;
+    }
+}
+fn reap(worker: u32) {
+    if endpoints[worker].phase == 1 && !k.waiting(endpoints[worker].client, CALL, worker) {
+        endpoints[worker].phase = 0;
+    }
+}
+fn call_locked(worker: u32, request_addr: u32, response_addr: u32, timeout: u32) -> u32 {
+    let me: u32 = k.current();
+    if worker <= 1 || worker >= TASK_SLOTS || me == worker || endpoints[worker].input_bytes == 0 ||
+        !k.valid_timeout(timeout) || !buffer_ok(request_addr, endpoints[worker].input_bytes) ||
+        !buffer_ok(response_addr, endpoints[worker].output_bytes) { return k.INVALID; }
+    if endpoints[me].phase == 2 { return k.CONTEXT; }
+    reap(worker);
+    if endpoints[worker].phase != 0 { return k.BUSY; }
+    if timeout == 0 { return k.WOULD_BLOCK; }
+    if k.would_cycle(me, worker) { return k.INVALID; }
+    if endpoints[worker].generation == 0xffffffff { return k.FULL; }
+    let wait: u32 = k.wait_begin(CALL, worker, timeout, worker);
+    if wait != k.PENDING { return wait; }
+    copy_bytes(@addr_of(requests[worker * MESSAGE_BYTES]), request_addr, endpoints[worker].input_bytes);
+    endpoints[worker].client = me;
+    endpoints[worker].generation = endpoints[worker].generation + 1;
+    endpoints[worker].phase = 1;
+    if k.wait_complete(worker, ACCEPT, worker, k.OK) { endpoints[worker].phase = 2; }
+    return k.PENDING;
+}
+pub fn task_call(worker: u32, request_addr: u32, response_addr: u32, timeout: u32) -> u32 {
+    let mask: u32 = @irq_save();
+    if mask != 0 || !k.task_context() { @irq_restore(mask); return k.CONTEXT; }
+    let me: u32 = k.current();
+    let wait: u32 = call_locked(worker, request_addr, response_addr, timeout);
+    let done: u32 = unblock(mask, me, wait);
+    if done == k.OK { copy_bytes(response_addr, scratch(me), endpoints[worker].output_bytes); }
+    return done;
+}
+fn accept_locked(worker: u32, dst: u32, timeout: u32) -> u32 {
+    if endpoints[worker].input_bytes == 0 || !buffer_ok(dst, endpoints[worker].input_bytes) || !k.valid_timeout(timeout) { return k.INVALID; }
+    reap(worker);
+    if endpoints[worker].phase == 2 { return k.BUSY; }
+    if endpoints[worker].phase == 1 { endpoints[worker].phase = 2; return k.OK; }
+    if timeout == 0 { return k.WOULD_BLOCK; }
+    return k.wait_begin(ACCEPT, worker, timeout, 0);
+}
+pub fn task_accept(dst: u32, timeout: u32) -> u32 {
+    let mask: u32 = @irq_save();
+    if mask != 0 || !k.task_context() { @irq_restore(mask); return k.CONTEXT; }
+    let worker: u32 = k.current();
+    let wait: u32 = accept_locked(worker, dst, timeout);
+    let result: u32 = unblock(mask, worker, wait);
+    if result == k.OK {
+        copy_bytes(dst, @addr_of(requests[worker * MESSAGE_BYTES]), endpoints[worker].input_bytes);
+    }
+    return result;
+}
+pub fn accepted_generation() -> u32 {
+    @critical {
+        if !k.task_context() { return 0; }
+        let me: u32 = k.current();
+        if endpoints[me].phase == 2 { return endpoints[me].generation; }
+        return 0;
+    }
+}
+pub fn task_reply(token: u32, response_addr: u32) -> u32 {
+    let mask: u32 = @irq_save();
+    if mask != 0 || !k.task_context() { @irq_restore(mask); return k.CONTEXT; }
+    let worker: u32 = k.current();
+    let result: u32 = reply_locked(worker, token, response_addr);
+    @irq_restore(mask); @dsb(); @isb();
+    return result;
+}
+fn reply_locked(worker: u32, token: u32, response_addr: u32) -> u32 {
+    if token == 0 || endpoints[worker].phase != 2 || endpoints[worker].generation != token ||
+        !buffer_ok(response_addr, endpoints[worker].output_bytes) { return k.INVALID; }
+    let client: u32 = endpoints[worker].client;
+    endpoints[worker].phase = 0;
+    if !k.waiting(client, CALL, worker) { return k.TIMEOUT; }
+    copy_bytes(scratch(client), response_addr, endpoints[worker].output_bytes);
+    k.wait_complete(client, CALL, worker, k.OK);
+    return k.OK;
+}

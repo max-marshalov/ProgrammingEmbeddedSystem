@@ -1,0 +1,288 @@
+// Single-core kernel. A task stays on its FIFO until it blocks or yields.
+// ID zero is the null link. IDs are allocated once, before start.
+import config;
+import port_hw;
+pub const MAX_TASKS: u32 = config.MAX_TASKS;
+pub const MAX_SEMAPHORES: u32 = config.MAX_SEMAPHORES;
+pub const MAX_MUTEXES: u32 = config.MAX_MUTEXES;
+pub const OK: u32 = 0;
+pub const TIMEOUT: u32 = 1;
+pub const WOULD_BLOCK: u32 = 2;
+pub const INVALID: u32 = 3;
+pub const CONTEXT: u32 = 4;
+pub const FULL: u32 = 5;
+pub const BUSY: u32 = 6;
+pub const PENDING: u32 = 7;
+pub const FOREVER: u32 = 0xffffffff;
+const HALF: u32 = 0x80000000;
+const ICSR: u32 = 0xe000ed04;
+const SLEEP: u32 = 1;
+const SEM: u32 = 2;
+const MUTEX: u32 = 3;
+
+struct Task {
+    base: u32, priority: u32, next: u32, prev: u32,
+    wait_next: u32, wait_prev: u32, kind: u32, object_id: u32,
+    donor_target: u32, finite: bool, deadline: u32, outcome: u32
+}
+const EMPTY: Task = Task { base: 31, priority: 31, next: 0, prev: 0,
+    wait_next: 0, wait_prev: 0, kind: 0, object_id: 0, donor_target: 0,
+    finite: false, deadline: 0, outcome: 0 };
+static tasks: Task[MAX_TASKS+1] = [EMPTY; MAX_TASKS+1];
+static first: u32[32] = [0; 32];
+static last: u32[32] = [0; 32];
+static bitmap: u32 = 0;
+static wait_head: u32 = 0;
+static wait_tail: u32 = 0;
+static total: u32 = 0;
+static active: u32 = 0;
+static clock: u32 = 0;
+static begun: bool = false;
+static sems: u32 = 0;
+static counts: u32[MAX_SEMAPHORES+1] = [0; MAX_SEMAPHORES+1];
+static limits: u32[MAX_SEMAPHORES+1] = [0; MAX_SEMAPHORES+1];
+static locks: u32 = 0;
+static owners: u32[MAX_MUTEXES+1] = [0; MAX_MUTEXES+1];
+
+pub fn current() -> u32 { @critical { return active; } }
+pub fn now() -> u32 { @critical { return clock; } }
+pub fn running() -> bool { @critical { return begun; } }
+pub fn effective(id: u32) -> u32 { @critical {
+    if id == 0 || id > total { return 32; } return tasks[id].priority;
+} }
+pub fn ready_bitmap() -> u32 { @critical { return bitmap; } }
+pub fn result(id: u32) -> u32 { @critical {
+    if id == 0 || id > total { return INVALID; } return tasks[id].outcome;
+} }
+pub fn task_exists(id: u32) -> bool { return id > 0 && id <= total; }
+pub fn config_open() -> bool { return total != 0 && !begun; }
+pub fn valid_timeout(t: u32) -> bool { return t < HALF || t == FOREVER; }
+pub fn task_context() -> bool { return begun && active > 1 && (@read_volatile_u32(ICSR) & 511) == 0; }
+// External kernel-aware interrupts have raw priority 0x80..0xff; SysTick
+// is initialized as a kernel IRQ by the port. NMI, faults and PendSV are excluded.
+pub fn active_isr() -> bool {
+    let irq: u32 = @read_volatile_u32(ICSR) & 511;
+    if irq == 15 { return true; }
+    if irq < 16 { return false; }
+    return @read_volatile_u8(0xe000e400 + irq - 16) >= 0x80u8;
+}
+
+fn append_ready(id: u32) {
+    let p: u32 = tasks[id].priority;
+    let tail: u32 = last[p];
+    tasks[id].prev = tail;
+    tasks[id].next = 0;
+    if tail != 0 { tasks[tail].next = id; } else { first[p] = id; }
+    last[p] = id;
+    bitmap = bitmap | (1u32 << p);
+}
+fn remove_ready(id: u32) {
+    let p: u32 = tasks[id].priority;
+    let a: u32 = tasks[id].prev;
+    let b: u32 = tasks[id].next;
+    if a != 0 { tasks[a].next = b; } else { first[p] = b; }
+    if b != 0 { tasks[b].prev = a; } else { last[p] = a; }
+    if first[p] == 0 { bitmap = bitmap & ~(1u32 << p); }
+    tasks[id].prev = 0; tasks[id].next = 0;
+}
+fn highest() -> u32 {
+    let bits: u32 = bitmap;
+    if bits == 0 { return 0; }
+    let p: u32 = 0;
+    while (bits & 1) == 0 { bits = bits >> 1; p = p + 1; }
+    return first[p];
+}
+pub fn init() -> bool {
+    @critical {
+        if total != 0 || MAX_TASKS == 0 || MAX_TASKS > config.PORT_TASK_SLOTS { return false; }
+        total = 1; append_ready(1);
+        return true;
+    }
+}
+pub fn task_create(priority: u32) -> u32 {
+    @critical {
+        if !config_open() || total >= MAX_TASKS || priority >= 31 { return 0; }
+        total = total + 1;
+        tasks[total].base = priority; tasks[total].priority = priority;
+        append_ready(total);
+        return total;
+    }
+}
+pub fn start() -> u32 {
+    @critical {
+        if !config_open() { return 0; }
+        begun = true; active = highest(); return active;
+    }
+}
+pub fn select_next() -> u32 { @critical { active = highest(); return active; } }
+pub fn schedule() {
+    if begun && highest() != active { @write_volatile_u32(ICSR, 0x10000000); @dsb(); }
+}
+pub fn task_yield() -> u32 {
+    let mask: u32 = @irq_save();
+    if mask != 0 || !task_context() { @irq_restore(mask); return CONTEXT; }
+    if tasks[active].next != 0 { remove_ready(active); append_ready(active); schedule(); }
+    @irq_restore(mask); @dsb(); @isb(); return OK;
+}
+
+// Each blocked task has at most one outgoing dependency. Walking at most
+// MAX_TASKS links detects cycles before admitting either a lock or a call.
+pub fn would_cycle(caller: u32, owner: u32) -> bool {
+    for (let i: u32 = 0; i < MAX_TASKS; i = i + 1) {
+        if owner == 0 { return false; }
+        if owner == caller || owner > total { return true; }
+        owner = tasks[owner].donor_target;
+    }
+    return owner != 0;
+}
+fn recompute() {
+    let next_priority: u32[MAX_TASKS+1] = [31; MAX_TASKS+1];
+    for (let i: u32 = 1; i <= total; i = i + 1) { next_priority[i] = tasks[i].base; }
+    for (let pass: u32 = 1; pass < total; pass = pass + 1) {
+        let changed: bool = false;
+        for (let i: u32 = wait_head; i != 0; i = tasks[i].wait_next) {
+            let target: u32 = tasks[i].donor_target;
+            if target != 0 && next_priority[target] > next_priority[i] {
+                next_priority[target] = next_priority[i]; changed = true;
+            }
+        }
+        if !changed { break; }
+    }
+    for (let i: u32 = 1; i <= total; i = i + 1) {
+        if next_priority[i] != tasks[i].priority {
+            if tasks[i].kind == 0 { remove_ready(i); }
+            tasks[i].priority = next_priority[i];
+            if tasks[i].kind == 0 { append_ready(i); }
+        }
+    }
+}
+// Locked kernel operations used by IPC modules. The global wait FIFO keeps
+// arrival order even when PI changes; the timeout scan uses the task registry.
+pub fn waiting(id: u32, kind: u32, obj: u32) -> bool {
+    return task_exists(id) && kind != 0 && tasks[id].kind == kind && tasks[id].object_id == obj;
+}
+pub fn waiter(kind: u32, obj: u32) -> u32 {
+    let best: u32 = 0;
+    for (let i: u32 = wait_head; i != 0; i = tasks[i].wait_next) {
+        if waiting(i,kind,obj) && (best == 0 || tasks[i].priority < tasks[best].priority) { best = i; }
+    }
+    return best;
+}
+pub fn wait_begin(kind: u32, obj: u32, timeout: u32, donate_to: u32) -> u32 {
+    if !task_context() || tasks[active].kind != 0 { return CONTEXT; }
+    if kind == 0 || !valid_timeout(timeout) { return INVALID; }
+    if timeout == 0 { return WOULD_BLOCK; }
+    if would_cycle(active, donate_to) { return BUSY; }
+    remove_ready(active);
+    tasks[active].kind = kind; tasks[active].object_id = obj;
+    tasks[active].finite = timeout != FOREVER;
+    tasks[active].deadline = clock + timeout;
+    tasks[active].donor_target = donate_to; tasks[active].outcome = PENDING;
+    tasks[active].wait_prev = wait_tail; tasks[active].wait_next = 0;
+    if wait_tail == 0 { wait_head = active; } else { tasks[wait_tail].wait_next = active; }
+    wait_tail = active;
+    if donate_to != 0 { recompute(); }
+    schedule(); return PENDING;
+}
+pub fn wait_complete(id: u32, kind: u32, obj: u32, value: u32) -> bool {
+    if !waiting(id,kind,obj) { return false; }
+    let a: u32 = tasks[id].wait_prev; let b: u32 = tasks[id].wait_next;
+    if a == 0 { wait_head = b; } else { tasks[a].wait_next = b; }
+    if b == 0 { wait_tail = a; } else { tasks[b].wait_prev = a; }
+    let dependency: u32 = tasks[id].donor_target;
+    tasks[id].kind = 0; tasks[id].donor_target = 0; tasks[id].finite = false;
+    tasks[id].object_id = 0; tasks[id].outcome = value;
+    tasks[id].wait_prev = 0; tasks[id].wait_next = 0;
+    append_ready(id);
+    if dependency != 0 { recompute(); }
+    schedule(); return true;
+}
+pub fn tick() {
+    @critical {
+        clock = clock + port_hw.elapsed_ticks();
+        for (let i: u32 = 2; i <= total; i = i + 1) {
+            if tasks[i].finite && clock - tasks[i].deadline < HALF {
+                let status: u32 = TIMEOUT;
+                if tasks[i].kind == SLEEP { status = OK; }
+                wait_complete(i,tasks[i].kind,tasks[i].object_id,status);
+            }
+        }
+    }
+}
+// Unmask before reading the result: PendSV may now suspend this call until
+// completion. DSB/ISB are needed on the no-work-between-unmask-and-return path.
+fn finish(mask: u32, id: u32, rc: u32) -> u32 {
+    @irq_restore(mask); @dsb(); @isb();
+    if rc == PENDING { return result(id); }
+    return rc;
+}
+pub fn task_sleep(ticks: u32) -> u32 {
+    let mask: u32 = @irq_save(); let id: u32 = active;
+    if mask != 0 || !task_context() { return finish(mask,id,CONTEXT); }
+    if ticks == 0 { return finish(mask,id,OK); }
+    if ticks >= HALF { return finish(mask,id,INVALID); }
+    return finish(mask,id,wait_begin(SLEEP,0,ticks,0));
+}
+pub fn task_sleep_until(deadline: u32) -> u32 {
+    let mask: u32 = @irq_save(); let id: u32 = active;
+    if mask != 0 || !task_context() { return finish(mask,id,CONTEXT); }
+    let duration: u32 = deadline - clock;
+    if duration == HALF { return finish(mask,id,INVALID); }
+    if duration == 0 || duration > HALF { return finish(mask,id,OK); }
+    return finish(mask,id,wait_begin(SLEEP,0,duration,0));
+}
+pub fn sem_create(initial: u32, maximum: u32) -> u32 { @critical {
+    if !config_open() || maximum == 0 || initial > maximum || sems == MAX_SEMAPHORES { return 0; }
+    sems = sems + 1; counts[sems] = initial; limits[sems] = maximum; return sems;
+} }
+pub fn sem_exists(id: u32) -> bool { return id > 0 && id <= sems; }
+pub fn sem_take(sem: u32, timeout: u32) -> u32 {
+    let mask: u32 = @irq_save(); let id: u32 = active;
+    if !task_context() || (mask != 0 && timeout != 0) { return finish(mask,id,CONTEXT); }
+    if !sem_exists(sem) || !valid_timeout(timeout) { return finish(mask,id,INVALID); }
+    if counts[sem] != 0 { counts[sem] = counts[sem] - 1; return finish(mask,id,OK); }
+    return finish(mask,id,wait_begin(SEM,sem,timeout,0));
+}
+pub fn sem_give_locked(sem: u32) -> u32 {
+    if !sem_exists(sem) { return INVALID; }
+    let id: u32 = waiter(SEM,sem);
+    if id != 0 { wait_complete(id,SEM,sem,OK); return OK; }
+    if counts[sem] == limits[sem] { return FULL; }
+    counts[sem] = counts[sem] + 1; return OK;
+}
+pub fn sem_give(sem: u32) -> u32 { @critical {
+    if !task_context() { return CONTEXT; } return sem_give_locked(sem);
+} }
+pub fn sem_give_from_isr(sem: u32) -> u32 { @critical {
+    if !begun || !active_isr() { return CONTEXT; } return sem_give_locked(sem);
+} }
+pub fn mutex_create() -> u32 { @critical {
+    if !config_open() || locks == MAX_MUTEXES { return 0; }
+    locks = locks + 1; return locks;
+} }
+pub fn owns_mutex(id: u32) -> bool {
+    if id == 0 { return false; }
+    for (let i: u32 = 1; i <= locks; i = i + 1) { if owners[i] == id { return true; } }
+    return false;
+}
+pub fn mutex_lock(m: u32, timeout: u32) -> u32 {
+    let mask: u32 = @irq_save(); let id: u32 = active;
+    if !task_context() || (mask != 0 && timeout != 0) { return finish(mask,id,CONTEXT); }
+    if m == 0 || m > locks || !valid_timeout(timeout) { return finish(mask,id,INVALID); }
+    if owners[m] == id { return finish(mask,id,BUSY); }
+    if owners[m] == 0 { owners[m] = id; return finish(mask,id,OK); }
+    return finish(mask,id,wait_begin(MUTEX,m,timeout,owners[m]));
+}
+pub fn mutex_unlock(m: u32) -> u32 { @critical {
+    if !task_context() { return CONTEXT; }
+    if m == 0 || m > locks || owners[m] != active { return INVALID; }
+    let next_owner: u32 = waiter(MUTEX,m);
+    owners[m] = next_owner;
+    if next_owner != 0 {
+        for (let i: u32 = wait_head; i != 0; i = tasks[i].wait_next) {
+            if i != next_owner && waiting(i,MUTEX,m) { tasks[i].donor_target = next_owner; }
+        }
+        wait_complete(next_owner,MUTEX,m,OK);
+    }
+    return OK;
+} }
