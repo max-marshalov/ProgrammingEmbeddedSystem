@@ -1,0 +1,46 @@
+// Two real PSP tasks exercise public scheduler operations through PendSV.
+import kernel as k;
+import port_hw as port;
+
+static phase: u32 = 0;
+static gate: u32 = 0;
+fn check(condition: bool) { if !condition { @trap(); } }
+fn get_phase() -> u32 { return @read_volatile_u32(@addr_of(phase)); }
+fn set_phase(value: u32) { @write_volatile_u32(@addr_of(phase),value); }
+
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); }
+fn rtos_entry(id: u32) {
+    if id == 2 {
+        let outer: u32 = @irq_save();
+        @critical { check(outer == 0 && k.task_yield() == k.CONTEXT); }
+        let after: u32 = @irq_save();
+        check(after == 1);
+        @irq_restore(after); @irq_restore(outer);
+        let start: u32 = k.now();
+        while k.now() - start < 3 { }
+        check(get_phase() == 0 && port.switch_count() == 0);
+        set_phase(1);
+        check(k.task_yield() == k.OK && get_phase() == 2);
+        set_phase(3);
+        check(k.task_yield() == k.OK && get_phase() == 4);
+        let count: u32 = port.switch_count();
+        check(count == 4 && k.task_yield() == k.OK && port.switch_count() == count);
+        set_phase(5);
+        return;
+    }
+    check(id == 3 && get_phase() == 1);
+    set_phase(2);
+    check(k.task_yield() == k.OK && get_phase() == 3);
+    set_phase(4);
+    k.sem_take(gate,k.FOREVER);
+    @trap();
+}
+
+fn main() {
+    check(k.init());
+    check(k.task_create(8) == 2 && k.task_create(8) == 3);
+    gate = k.sem_create(0,1);
+    check(gate != 0 && k.start() == 2 && port.start(16000));
+}

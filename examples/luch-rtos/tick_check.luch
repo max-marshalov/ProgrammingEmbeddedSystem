@@ -1,0 +1,61 @@
+// Same firmware on both sides of the timekeeping change. COUNTFLAG is cleared
+// by each read, so this counts five distinct hardware reloads independently.
+import kernel as k;
+import ipc;
+import port_hw as port;
+
+static queue: u32 = 0;
+static slot: u32 = 0;
+static alarm: u32 = 0;
+static timer: u32 = 0;
+static queue_gate: u32 = 0;
+static sleep_gate: u32 = 0;
+static result: u32[7] = [0;7];
+fn record(index: u32, value: u32) {
+    @write_volatile_u32(@addr_of(result[index]), value);
+}
+fn check(ok: bool) { if !ok { @trap(); } }
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); ipc.timers_tick(); }
+fn rtos_entry(id: u32) {
+    if id == 2 {
+        check(k.sem_take(queue_gate,k.FOREVER) == k.OK);
+        let value: u32 = 0;
+        if ipc.queue_receive(queue,@addr_of(value),3) == k.TIMEOUT { record(2,1); }
+    } else if id == 3 {
+        check(k.sem_take(sleep_gate,k.FOREVER) == k.OK);
+        check(k.task_sleep(4) == k.OK);
+        record(3,1);
+    } else {
+        check(k.task_sleep(2) == k.OK);
+        check(k.sem_give(queue_gate) == k.OK && k.sem_give(sleep_gate) == k.OK);
+        check(ipc.timer_start(timer,1,1) == k.OK);
+        let mask: u32 = @irq_save();
+        let before: u32 = k.now();
+        let clear: u32 = @read_volatile_u32(0xe000e010);
+        let wraps: u32 = 0;
+        while wraps < 5 {
+            if (@read_volatile_u32(0xe000e010) & 0x10000) != 0 { wraps = wraps + 1; }
+        }
+        @irq_restore(mask); @dsb(); @isb();
+        record(0,wraps);
+        record(1,k.now() - before);
+        // Snapshot completion of both blocked tasks at the first return.
+        record(5, @read_volatile_u32(@addr_of(result[2])) | (@read_volatile_u32(@addr_of(result[3])) << 1));
+        record(4,ipc.timer_lost(timer));
+        check(ipc.timer_stop(timer) == k.OK && k.sem_take(alarm,0) == k.OK);
+        check(k.sem_take(alarm,0) == k.WOULD_BLOCK);
+        record(6,1);
+    }
+    while true { k.task_sleep(1000); }
+}
+fn main() {
+    check(k.init());
+    queue = ipc.queue_create(@addr_of(slot),4,4,1);
+    alarm = k.sem_create(0,1); timer = ipc.timer_create_semaphore(alarm);
+    queue_gate = k.sem_create(0,1); sleep_gate = k.sem_create(0,1);
+    check(queue != 0 && timer != 0 && queue_gate != 0 && sleep_gate != 0);
+    check(k.task_create(2) == 2 && k.task_create(3) == 3 && k.task_create(8) == 4);
+    check(k.start() == 2 && port.start(16000));
+}
