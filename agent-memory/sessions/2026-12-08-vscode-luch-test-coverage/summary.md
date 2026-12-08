@@ -29,3 +29,16 @@
   полный перезапуск VS Code.
 - Итог: диагностика в Problems работает (SYNTAX_ERROR с позицией, severity
   Error), подсветка на месте, уведомлений об ошибках нет.
+
+## Review round и CI
+
+- Ревью sergoops (request changes) отработано: 4 коммита (CI в корень со
+  сборкой JAR, seq-guard диагностик, грамматика 0xFF/3.14/void, normPath,
+  экранирование, тесты hardened), merge `main` в ветку (конфликт TASKS.md
+  разрешён), push — потребовался `workflow` scope у gh-токена
+  (`gh auth refresh -s workflow`).
+- Первый в истории репозитория прогон CI: run 48149052710, обе job
+  (ubuntu-latest, windows-latest) зелёные; Windows-ветка подтвердила
+  `pathToFileURL`. Предупреждение: setup-java v4 deprecated → v5.
+- Открыто: `prompts/2026-11-25.md` (добавлен базовым коммитом коллеги,
+  политика prompts/ — только по явной просьбе) — решение за коллегой.
