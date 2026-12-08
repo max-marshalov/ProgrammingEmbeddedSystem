@@ -206,6 +206,21 @@ Practical rule: at most one flash program per cold boot, verify the
 image, and keep `00_identity` available for recovery. **Verified:
 stand**, 2026-10-30.
 
+On 2026-11-26 a fresh board session reproduced the algorithm-load failure
+before any flash write: two cold-boot attempts with the normal 500 kHz config
+reported `Invalid ACK (0) in DAP response` and
+`Failed to write memory at 0x20004048`; readback was all `0xFF`. A third cold
+boot succeeded with `openocd/sdk11m-f427-safe-flash.cfg` (100 kHz,
+reset-start/reset-init overrides, `work-area-size 0`). The config falls back
+to single memory accesses and verified the 3500-byte `00_identity` image.
+UART then reported PLL 168 MHz, `DEV_ID=0x419`, 2048 KiB flash, all memory
+tests OK and `DONE code=0`; PC was `0x080005a2`, MSP `0x20030000`.
+**Verified: stand, 2026-11-26 session.**
+
+That session's UID was `003a00313039510a38303439`, different from the earlier
+stand UID `003b00293039510a38303439`. Board-specific observations and backups
+must therefore be keyed by UID, not assumed to describe one physical board.
+
 The rule was then validated on `09_flash_info`: after a cold boot one
 `program ... verify reset exit` succeeded, and reading 6428 bytes back
 matched `image.bin` (sha256
@@ -388,3 +403,24 @@ flash writes.
   `-O2`, tail calls, effect analysis for callees, and the non-volatile
   static guarantee (T-14). Only the C-model hardware semantics are
   measured.
+
+## 16. Safe block-write flash work area (2026-11-26)
+
+The normal 500 kHz OpenOCD config failed before programming while loading the
+flash algorithm at `0x20004048` (`Invalid ACK (0) in DAP response`). The
+100 kHz `work-area-size 0` recovery path worked but cannot use block writes.
+
+`experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg` keeps the
+100 kHz reset overrides and uses a 0x1000-byte work area at SRAM1
+`0x20008000`, with backup disabled. On the connected Type 427 board:
+
+- `00_identity` 3500 B: program/verify 3 s, readback 4.85 s, hash PASS.
+- Doom combined 698158 B: program/verify 126 s, readback 214.34 s,
+  byte-for-byte and SHA-256 PASS.
+- Doom manual 20 s: state1/error0, 57 frames, 2.823 FPS, I2C 100 kHz after one
+  NACK, render231.66 ms, flush97.55 ms.
+
+Raw logs: `tmp/manual-run/20261126T173655/18-workarea-test/`,
+`19-doom-flash-fast/`, `20-manual/`. This measurement is specific to the
+observed UID `003a00313039510a38303439`; it does not establish behaviour for
+every SDK-1.1M board.

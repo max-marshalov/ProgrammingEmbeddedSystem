@@ -1,0 +1,88 @@
+// Minimal 128x64 status bar: H=HP, A=armor, B=bullets, keys, weapon. 3x5 digits.
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
+import platform_qemu as platform;
+import player;
+
+const HUD_Y: i32 = 56;
+
+static DIGITS: u8[150] = [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1];
+static KEYGLYPHS: u8[15] = [
+    0x06, 0x09, 0x06, 0x09, 0x09,
+    0x09, 0x09, 0x06, 0x04, 0x04,
+    0x06, 0x09, 0x06, 0x09, 0x06];
+static LETTERS: u8[15] = [
+    0x05, 0x05, 0x07, 0x05, 0x05,
+    0x02, 0x05, 0x07, 0x05, 0x05,
+    0x06, 0x05, 0x06, 0x05, 0x06];
+
+fn draw_digit(x: i32, y: i32, digit: i32) {
+    let i: i32 = 0;
+    while i < 15 {
+        if DIGITS[digit * 15 + i] != 0u8 { platform.plot(x + (i % 3), y + (i / 3), true); }
+        i = i + 1;
+    }
+}
+
+fn draw_letter(x: i32, letter: i32) {
+    let r: i32 = 0;
+    while r < 5 {
+        let bits: u8 = LETTERS[letter * 5 + r];
+        let c: i32 = 0;
+        while c < 3 {
+            if (bits & (1u8 << (2 - c))) != 0u8 { platform.plot(x + c, HUD_Y + 2 + r, true); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+}
+
+fn draw_glyph3(x: i32, glyph: i32) {
+    let r: i32 = 0;
+    while r < 5 {
+        let bits: u8 = KEYGLYPHS[glyph * 5 + r];
+        let c: i32 = 0;
+        while c < 3 {
+            if (bits & (1u8 << (2 - c))) != 0u8 { platform.plot(x + c, HUD_Y + 2 + r, true); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+}
+
+fn draw_num3(x: i32, value: i32, digits: i32) {
+    let d: i32 = 0;
+    while d < digits {
+        let p: i32 = 1;
+        let k: i32 = 0;
+        while k < (digits - 1 - d) { p = p * 10; k = k + 1; }
+        draw_digit(x + d * 4, HUD_Y + 2, (value / p) % 10);
+        d = d + 1;
+    }
+}
+
+pub fn draw() {
+    let x: i32 = 0;
+    while x < 128 {
+        let y: i32 = HUD_Y;
+        while y < 64 { platform.plot(x, y, false); y = y + 1; }
+        x = x + 1;
+    }
+    draw_letter(2, 0);
+    draw_num3(6, player.health(), 3);
+    draw_letter(22, 1);
+    draw_num3(26, player.armor(), 3);
+    draw_letter(42, 2);
+    draw_num3(46, player.ammo(), 3);
+    if player.has_key(4u8) { draw_glyph3(66, 0); }
+    if player.has_key(2u8) { draw_glyph3(70, 1); }
+    if player.has_key(1u8) { draw_glyph3(74, 2); }
+    if player.weapon() >= 1u8 && player.weapon() <= 7u8 {
+        draw_digit(60, HUD_Y + 2, player.weapon() as i32);
+    }
+    if player.secrets() > 0u32 {
+        draw_digit(82, HUD_Y + 2, 5);
+        draw_digit(86, HUD_Y + 2, (player.secrets() % 10u32) as i32);
+    }
+}

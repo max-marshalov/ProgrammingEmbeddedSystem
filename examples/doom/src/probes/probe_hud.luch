@@ -1,0 +1,19 @@
+// Render one frame with the HUD overlay for pixel-level layout tests.
+import asset;
+import actors;
+import hud;
+import player;
+import platform_qemu;
+import render;
+
+fn fail(code: u32) { platform_qemu.fail(code); }
+
+pub fn run() {
+    if !asset.init() { fail(1); }
+    if !player.spawn(0) { fail(2); }
+    if !render.init(1056, -3616, 1024, 0) { fail(3); }
+    actors.init();
+    if !render.frame() { fail(4); }
+    hud.draw();
+    platform_qemu.set_state(2);
+}

@@ -1,0 +1,65 @@
+// Stream the full E1M1 -> E1M2 walkthrough one frame per game tick.
+// The host reads the framebuffer over the QEMU gdbstub whenever COUNT changes;
+// no multi-frame buffer is needed.
+import actors;
+import asset;
+import autopilot;
+import hud;
+import platform_qemu;
+import player;
+import render;
+
+const COUNT: u32 = 0x10008410;
+const LIMIT: u32 = 4000;
+
+fn fail(code: u32) {
+    @write_volatile_u32(COUNT, 0xFFFFFFFFu32);
+    platform_qemu.fail(code);
+}
+
+pub fn run() {
+    if !asset.init() { fail(2); return; }
+    if !player.spawn(0) { fail(3); return; }
+    actors.init();
+    autopilot.reset(0);
+    if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0) {
+        fail(4);
+        return;
+    }
+
+    // No tape leaves zero in CCM, preserving the full LIMIT route.
+    let requested: u32 = platform_qemu.tape_u32(0);
+    let limit: u32 = LIMIT;
+    if requested > 0u32 && requested < LIMIT { limit = requested; }
+    let map_index: u32 = 0;
+    let count: u32 = 0;
+    while count < limit {
+        autopilot.step();
+        player.pickup();
+        player.tick();
+        if autopilot.done() {
+            if map_index == 0u32 {
+                if !player.next_level(1) { fail(5); return; }
+                actors.init();
+                map_index = 1;
+                autopilot.reset(1);
+                if !render.init(player.x() >> 16, player.y() >> 16,
+                                player.angle(), 1) { fail(6); return; }
+            } else {
+                break;
+            }
+        }
+        render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
+        if !render.frame() { fail(7); return; }
+        hud.draw();
+        count = count + 1u32;
+        @write_volatile_u32(COUNT, count);
+    }
+    @write_volatile_u32(COUNT, count);
+    @write_volatile_u32(0x10008460, map_index);
+    @write_volatile_u32(0x10008464, autopilot.index());
+    @write_volatile_u32(0x10008468, player.x() as u32);
+    @write_volatile_u32(0x1000846C, player.y() as u32);
+    @write_volatile_u32(0x10008470, autopilot.done() as u32);
+    platform_qemu.set_state(2);
+}

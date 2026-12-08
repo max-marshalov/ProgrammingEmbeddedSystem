@@ -24,3 +24,6 @@
 # Local caches and exports of the search/graph helpers.
 /agent-memory/.cache/
 /agent-memory/exports/
+
+# Generated Doom firmware, combined images and local ELF artifacts.
+/examples/doom/build/

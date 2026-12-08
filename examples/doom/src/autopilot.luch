@@ -1,0 +1,125 @@
+// Deterministic route follower for the two-level walkthrough. Route points
+// carry action, line argument, facing and post-action wait; no runtime search.
+import player;
+import route;
+
+static RI: u32 = 0;
+static MAP: u32 = 0;
+static WAIT: u32 = 0;
+static DONE: bool = false;
+
+pub fn reset(map_index: u32) {
+    MAP = map_index;
+    RI = 0;
+    WAIT = 0;
+    DONE = false;
+}
+
+pub fn done() -> bool { return DONE; }
+pub fn index() -> u32 { return RI; }
+
+fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
+
+pub fn step() {
+    if DONE { return; }
+    if WAIT > 0u32 { WAIT = WAIT - 1u32; return; }
+    let n: u32 = route.count(MAP);
+    if RI >= n {
+        DONE = true;
+        return;
+    }
+    let act: u8 = route.action(MAP, RI);
+    let tx: i32 = route.x(MAP, RI) << 16;
+    let ty: i32 = route.y(MAP, RI) << 16;
+    let dx: i32 = tx - player.x();
+    let dy: i32 = ty - player.y();
+    let mstep: i32 = 8 << 16;
+    if abs32(dx) < (12 << 16) && abs32(dy) < (12 << 16) { mstep = 4 << 16; }
+    if abs32(dx) < (8 << 16) && abs32(dy) < (8 << 16) {
+        if act == 1u8 || act == 2u8 || act == 3u8 {
+            player.set_angle(route.angle(MAP, RI) as u32);
+            let li: u32 = route.arg(MAP, RI) as u32;
+            let acted: bool = false;
+            if act == 3u8 { acted = player.fire_line(li); }
+            else { acted = player.use_line(li); }
+            if !acted { player.use(); }
+            WAIT = route.wait(MAP, RI) as u32;
+            RI = RI + 1u32;
+            return;
+        }
+        if act == 4u8 {
+            player.set_angle(route.angle(MAP, RI) as u32);
+            player.use_line(route.arg(MAP, RI) as u32);
+            DONE = true;
+            return;
+        }
+        if act == 5u8 {
+            WAIT = route.wait(MAP, RI) as u32;
+            RI = RI + 1u32;
+            return;
+        }
+        RI = RI + 1u32;
+        return;
+    }
+    // A target inside a closed door sector is not standable. Open the door
+    // before steering; the next tick will walk through.
+    if !player.can_stand_at(tx, ty) {
+        if player.use() { return; }
+    }
+    // 8-way steering toward the point: camera forward is (cos, sin).
+    let a: u32 = 0;
+    if dx >= 0 && dy >= 0 {
+        if dx > dy * 4 { a = 0; }
+        else if dy > dx * 4 { a = 1024; }
+        else { a = 512; }
+    } else if dx >= 0 && dy < 0 {
+        if dx > (-dy) * 4 { a = 0; }
+        else if (-dy) > dx * 4 { a = 3072; }
+        else { a = 3584; }
+    } else if dx < 0 && dy >= 0 {
+        if (-dx) > dy * 4 { a = 2048; }
+        else if dy > (-dx) * 4 { a = 1024; }
+        else { a = 1536; }
+    } else {
+        if (-dx) > (-dy) * 4 { a = 2048; }
+        else if (-dy) > (-dx) * 4 { a = 3072; }
+        else { a = 2560; }
+    }
+    player.set_angle(a);
+    if player.move(mstep, 0) { return; }
+    // The straight path is blocked: if a door leaf is within use range,
+    // open it before trying to slide around the obstacle.
+    if player.use() { return; }
+    player.set_angle((a + 512u32) & 4095u32);
+    if player.move(mstep, 0) { return; }
+    player.set_angle((a + 3584u32) & 4095u32);
+    if player.move(mstep, 0) { return; }
+    player.set_angle((a + 1024u32) & 4095u32);
+    if player.move(mstep, 0) { return; }
+    player.set_angle((a + 3072u32) & 4095u32);
+    if player.move(mstep, 0) { return; }
+    // Escape a concave corner: the 8-way directions all cut the corner, so
+    // step along the dominant axis toward the target before trying the other.
+    let sy: u32 = 3072u32;
+    if dy > 0 { sy = 1024u32; }
+    player.set_angle(sy);
+    if player.move(16 << 16, 0) { return; }
+    let sx: u32 = 2048u32;
+    if dx > 0 { sx = 0u32; }
+    player.set_angle(sx);
+    if player.move(16 << 16, 0) { return; }
+    // Retreat away from the wall: the player can be inside the radius of a
+    // side wall after an axis-separated move; back off before turning.
+    let ex: u32 = 0u32;
+    if dx > 0 { ex = 2048u32; }
+    player.set_angle(ex);
+    if player.move(16 << 16, 0) { return; }
+    let ey: u32 = 1024u32;
+    if dy > 0 { ey = 3072u32; }
+    player.set_angle(ey);
+    if player.move(16 << 16, 0) { return; }
+    // A closed normal door can sit between two route points. Re-open the
+    // nearest special line before giving up on this tick.
+    if player.use() { return; }
+    player.set_angle(a);
+}

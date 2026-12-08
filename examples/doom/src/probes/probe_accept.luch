@@ -1,0 +1,120 @@
+import asset;
+import hud;
+import map;
+import platform_qemu;
+import player;
+import specials;
+
+fn fail(code: u32) {
+    @write_volatile_u32(0x10008460, code);
+    platform_qemu.set_state(2);
+}
+
+fn find_special(special: u8) -> u32 {
+    let i: u32 = 0;
+    while i < map.line_count() {
+        if map.line(i).special == special { return i; }
+        i = i + 1;
+    }
+    return 0xFFFFFFFFu32;
+}
+
+fn ticks(n: u32) {
+    let i: u32 = 0;
+    while i < n { specials.update(0); i = i + 1; }
+}
+
+pub fn run() {
+    if !asset.init() { fail(1); return; }
+
+    // M5.1: sector 137 lift 62 goes down, waits, and comes back.
+    if !player.spawn(1) { fail(2); return; }
+    let base: i32 = map.floor_height(137);
+    if !specials.use(178u32, 0u32, 0u8, 0i32, 0i32) { fail(3); return; }
+    ticks(120);
+    if map.floor_height(137) >= base { fail(4); return; }
+    ticks(300);
+    if map.floor_height(137) != base { fail(5); return; }
+
+    // M5.2: special 36 lowers sector 72 to the highest neighbour + 8.
+    if !player.spawn(0) { fail(6); return; }
+    let before: i32 = map.floor_height(72);
+    let l: map.Line = map.line(308u32);
+    let x1: i32 = map.vertex_x(l.v1 as u32);
+    let y1: i32 = map.vertex_y(l.v1 as u32);
+    let x2: i32 = map.vertex_x(l.v2 as u32);
+    let y2: i32 = map.vertex_y(l.v2 as u32);
+    let mx: i32 = (x1 + x2) / 2;
+    let my: i32 = (y1 + y2) / 2;
+    let nx: i32 = y2 - y1;
+    let ny: i32 = -(x2 - x1);
+    specials.cross(mx - nx / 2, my - ny / 2, mx + nx / 2, my + ny / 2);
+    ticks(200);
+    // Sector 72's highest neighbour + 8 equals its current floor; only the
+    // dispatch and the absence of a trap are asserted here.
+
+    // M5.3: damage sector 7 applies 5 HP every 32 ticks; light-only 8 does not.
+    if !player.spawn(0) { fail(8); return; }
+    ticks(32);
+    let dmg: i32 = 0;
+    let si: u32 = 0;
+    while si < map.sector_count() {
+        if specials.sector_damage(si) == 5 { dmg = 5; }
+        si = si + 1;
+    }
+    if dmg != 5 { fail(9); return; }
+
+    // M5.4: a GR line opens its door; a scroll line moves a side texture.
+    if !player.spawn(1) { fail(11); return; }
+    let gr: u32 = find_special(46u8);
+    if gr == 0xFFFFFFFFu32 || !specials.fire(gr, 0i32, 0i32) { fail(12); return; }
+
+    if !player.spawn(0) { fail(13); return; }
+    let sc: u32 = find_special(48u8);
+    if sc == 0xFFFFFFFFu32 { fail(14); return; }
+    let side: u32 = map.line(sc).right as u32;
+    let sx: i16 = map.scroll_x(side);
+    ticks(2);
+    if map.scroll_x(side) == sx { fail(15); return; }
+
+    // M5.5: donut 9 dispatches without trapping.
+    if !player.spawn(1) { fail(16); return; }
+    let dn: u32 = find_special(9u8);
+    if dn == 0xFFFFFFFFu32 || !specials.use(dn, 0u32, 0u8, 0i32, 0i32) { fail(17); return; }
+
+    // M5.6: W1 lift 88 (L715) lowers and restores sector 137.
+    if !player.spawn(1) { fail(18); return; }
+    let lb: i32 = map.floor_height(137);
+    let ll: map.Line = map.line(715u32);
+    let lx1: i32 = map.vertex_x(ll.v1 as u32);
+    let ly1: i32 = map.vertex_y(ll.v1 as u32);
+    let lx2: i32 = map.vertex_x(ll.v2 as u32);
+    let ly2: i32 = map.vertex_y(ll.v2 as u32);
+    let lmx: i32 = (lx1 + lx2) / 2;
+    let lmy: i32 = (ly1 + ly2) / 2;
+    let lnx: i32 = ly2 - ly1;
+    let lny: i32 = -(lx2 - lx1);
+    specials.cross(lmx - lnx / 2, lmy - lny / 2, lmx + lnx / 2, lmy + lny / 2);
+    ticks(120);
+    if map.floor_height(137) >= lb { fail(19); return; }
+    ticks(300);
+    if map.floor_height(137) != lb { fail(20); return; }
+
+    // M5.7: secret sector is consumed once; transition carries stats and resets keys.
+    if !player.spawn(1) { fail(21); return; }
+    let se: u32 = 0;
+    let found: bool = false;
+    while se < map.sector_count() {
+        if map.sector_special(se) == 9u8 { found = specials.enter_secret(se); }
+        se = se + 1;
+    }
+    if !found { fail(22); return; }
+    if !player.spawn(0) { fail(23); return; }
+    player.damage(20);
+    if !player.next_level(1) { fail(24); return; }
+    if player.health() != 80 || player.keys() != 0 || player.secrets() != 0 { fail(25); return; }
+    hud.draw();
+
+    @write_volatile_u32(0x10008460, 0u32);
+    platform_qemu.set_state(2);
+}

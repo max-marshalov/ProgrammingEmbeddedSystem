@@ -1,0 +1,535 @@
+// Doom line/sector specials: doors, lifts, floors, light effects, secrets.
+// The module owns mutable world state; player passes the player sector in.
+import map;
+
+const NONE: u32 = 0xFFFFFFFFu32;
+
+const DOOR_CLOSED: u8 = 0u8;
+const DOOR_OPENING: u8 = 1u8;
+const DOOR_OPEN: u8 = 2u8;
+const DOOR_CLOSING: u8 = 3u8;
+
+const PLAT_IDLE: u8 = 0u8;
+const PLAT_DOWN: u8 = 1u8;
+const PLAT_WAIT: u8 = 2u8;
+const PLAT_UP: u8 = 3u8;
+
+const FLOOR_IDLE: u8 = 0u8;
+const FLOOR_MOVING: u8 = 1u8;
+
+const DOOR_SPEED: i32 = 2;
+const DOOR_WAIT: u16 = 150u16;
+const PLAT_SPEED: i32 = 4;
+const PLAT_WAIT_TICKS: u16 = 105u16;
+const FLOOR_SPEED: i32 = 4;
+
+static DOOR_STATE: u8[200] = [0u8; 200];
+static DOOR_TOP: i32[200] = [0; 200];
+static DOOR_WAIT_LEFT: u16[200] = [0u16; 200];
+static DOOR_STAY: bool[200] = [false; 200];
+
+static PLAT_STATE: u8[200] = [0u8; 200];
+static PLAT_LOW: i32[200] = [0; 200];
+static PLAT_HIGH: i32[200] = [0; 200];
+static PLAT_WAIT_LEFT: u16[200] = [0u16; 200];
+
+static FLOOR_STATE: u8[200] = [0u8; 200];
+static FLOOR_TARGET: i32[200] = [0; 200];
+
+static LIGHT_MODE: u8[200] = [0u8; 200];
+static LIGHT_BASE: u8[200] = [0u8; 200];
+static LIGHT_DARK: u8[200] = [0u8; 200];
+static LIGHT_DIR: i8[200] = [0i8; 200];
+
+static TICK: u32 = 0;
+static EXIT: bool = false;
+static CROSS_LINES: u32[32] = [0u32; 32];
+static CROSS_COUNT: u32 = 0u32;
+static SCROLL_LINES: u32[32] = [0u32; 32];
+static SCROLL_COUNT: u32 = 0u32;
+
+fn min32(a: i32, b: i32) -> i32 { if a < b { return a; } return b; }
+fn max32(a: i32, b: i32) -> i32 { if a > b { return a; } return b; }
+fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
+
+fn segment_cross(ax: i32, ay: i32, bx: i32, by: i32,
+                 cx: i32, cy: i32, dx: i32, dy: i32) -> bool {
+    let d1: i32 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    let d2: i32 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+    let d3: i32 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+    let d4: i32 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+    return ((d1 >= 0 && d2 <= 0) || (d1 <= 0 && d2 >= 0))
+        && ((d3 >= 0 && d4 <= 0) || (d3 <= 0 && d4 >= 0));
+}
+
+fn point_left_of_line(l: map.Line, px: i32, py: i32) -> bool {
+    let x1: i32 = map.vertex_x(l.v1 as u32);
+    let y1: i32 = map.vertex_y(l.v1 as u32);
+    let x2: i32 = map.vertex_x(l.v2 as u32);
+    let y2: i32 = map.vertex_y(l.v2 as u32);
+    let cross: i32 = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1);
+    return cross > 0;
+}
+
+fn other_sector(l: map.Line, px: i32, py: i32) -> u32 {
+    if l.tag != 0u16 { return NONE; }
+    let back: u16 = l.left;
+    if point_left_of_line(l, px, py) { back = l.right; }
+    if back == 0xFFFFu16 { return NONE; }
+    return map.side(back as u32).sector as u32;
+}
+
+fn lowest_ceiling_neighbor(sec: u32) -> i32 {
+    let low: i32 = 0x7FFFFFFF;
+    let found: bool = false;
+    let i: u32 = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+            let a: u32 = map.side(l.right as u32).sector as u32;
+            let b: u32 = map.side(l.left as u32).sector as u32;
+            if a == sec {
+                let c: i32 = map.ceiling_height(b);
+                if c < low { low = c; found = true; }
+            } else if b == sec {
+                let c: i32 = map.ceiling_height(a);
+                if c < low { low = c; found = true; }
+            }
+        }
+        i = i + 1;
+    }
+    if !found { return map.ceiling_height(sec); }
+    return low;
+}
+
+fn lowest_neighbor_floor(sec: u32) -> i32 {
+    let low: i32 = map.floor_height(sec);
+    let found: bool = false;
+    let i: u32 = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+            let a: u32 = map.side(l.right as u32).sector as u32;
+            let b: u32 = map.side(l.left as u32).sector as u32;
+            if a == sec {
+                let f: i32 = map.floor_height(b);
+                if !found || f < low { low = f; found = true; }
+            } else if b == sec {
+                let f: i32 = map.floor_height(a);
+                if !found || f < low { low = f; found = true; }
+            }
+        }
+        i = i + 1;
+    }
+    if !found { return map.floor_height(sec); }
+    return low;
+}
+
+fn lowest_neighbor_light(sec: u32) -> u8 {
+    let low: u8 = 255u8;
+    let found: bool = false;
+    let i: u32 = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+            let a: u32 = map.side(l.right as u32).sector as u32;
+            let b: u32 = map.side(l.left as u32).sector as u32;
+            if a == sec {
+                let v: u8 = map.sector_light(b);
+                if !found || v < low { low = v; found = true; }
+            } else if b == sec {
+                let v: u8 = map.sector_light(a);
+                if !found || v < low { low = v; found = true; }
+            }
+        }
+        i = i + 1;
+    }
+    if !found { return map.sector_light(sec); }
+    return low;
+}
+
+fn highest_neighbor_floor(sec: u32) -> i32 {
+    let high: i32 = 0;
+    let found: bool = false;
+    let i: u32 = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+            let a: u32 = map.side(l.right as u32).sector as u32;
+            let b: u32 = map.side(l.left as u32).sector as u32;
+            if a == sec {
+                let f: i32 = map.floor_height(b);
+                if !found || f > high { high = f; found = true; }
+            } else if b == sec {
+                let f: i32 = map.floor_height(a);
+                if !found || f > high { high = f; found = true; }
+            }
+        }
+        i = i + 1;
+    }
+    if !found { return map.floor_height(sec); }
+    return high;
+}
+
+pub fn init() {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        DOOR_STATE[i] = DOOR_CLOSED;
+        DOOR_TOP[i] = 0;
+        DOOR_WAIT_LEFT[i] = 0u16;
+        DOOR_STAY[i] = false;
+        PLAT_STATE[i] = PLAT_IDLE;
+        PLAT_LOW[i] = 0;
+        PLAT_HIGH[i] = 0;
+        PLAT_WAIT_LEFT[i] = 0u16;
+        FLOOR_STATE[i] = FLOOR_IDLE;
+        FLOOR_TARGET[i] = 0;
+        LIGHT_BASE[i] = map.sector_light(i);
+        let sp: u8 = map.sector_special(i);
+        LIGHT_MODE[i] = 0u8;
+        if sp == 1u8 || sp == 2u8 || sp == 3u8 || sp == 4u8
+            || sp == 8u8 || sp == 12u8 || sp == 13u8 { LIGHT_MODE[i] = sp; }
+        LIGHT_DIR[i] = -1i8;
+        i = i + 1;
+    }
+    i = 0;
+    while i < map.sector_count() {
+        LIGHT_DARK[i] = lowest_neighbor_light(i);
+        i = i + 1;
+    }
+    TICK = 0;
+    EXIT = false;
+    CROSS_COUNT = 0u32;
+    SCROLL_COUNT = 0u32;
+    i = 0;
+    while i < map.line_count() {
+        let l: map.Line = map.line(i);
+        if (l.special == 36u8 || l.special == 88u8) && CROSS_COUNT < 32u32 {
+            CROSS_LINES[CROSS_COUNT] = i;
+            CROSS_COUNT = CROSS_COUNT + 1u32;
+        }
+        if l.special == 48u8 && SCROLL_COUNT < 32u32 {
+            SCROLL_LINES[SCROLL_COUNT] = i;
+            SCROLL_COUNT = SCROLL_COUNT + 1u32;
+        }
+        i = i + 1;
+    }
+}
+
+pub fn clear_exit() { EXIT = false; }
+pub fn exit_requested() -> bool { return EXIT; }
+pub fn request_exit() { EXIT = true; }
+
+fn door_open_sector(sec: u32, stay: bool) -> bool {
+    if sec == NONE || sec >= map.sector_count() { return false; }
+    if DOOR_STATE[sec] == DOOR_OPENING || DOOR_STATE[sec] == DOOR_OPEN { return false; }
+    let top: i32 = lowest_ceiling_neighbor(sec) - 4;
+    let floor: i32 = map.floor_height(sec);
+    if top <= floor + 56 { DOOR_TOP[sec] = floor + 72; }
+    else { DOOR_TOP[sec] = top; }
+    DOOR_STATE[sec] = DOOR_OPENING;
+    DOOR_WAIT_LEFT[sec] = 0u16;
+    DOOR_STAY[sec] = stay;
+    return true;
+}
+
+fn door_open_tag(tag: u16, stay: bool) {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if map.sector_tag(i) == tag { door_open_sector(i, stay); }
+        i = i + 1;
+    }
+}
+
+fn locked(l: map.Line, keys: u8) -> bool {
+    if l.special == 26u8 && (keys & 1u8) == 0u8 { return true; }
+    if l.special == 27u8 && (keys & 2u8) == 0u8 { return true; }
+    if l.special == 28u8 && (keys & 4u8) == 0u8 { return true; }
+    return false;
+}
+
+pub fn use(li: u32, side: u32, keys: u8, px: i32, py: i32) -> bool {
+    if li >= map.line_count() { return false; }
+    let l: map.Line = map.line(li);
+    if side != 0u32 { return false; }
+    if locked(l, keys) { return false; }
+    if l.special == 11u8 { EXIT = true; return true; }
+    if l.special == 9u8 {
+        donut_tag(l.tag);
+        return true;
+    }
+    if l.special == 62u8 {
+        plat_tag(l.tag);
+        return true;
+    }
+    if l.special == 1u8 || l.special == 26u8 || l.special == 27u8
+        || l.special == 28u8 || l.special == 31u8 || l.special == 103u8 {
+        let stay: bool = l.special == 31u8 || l.special == 103u8;
+        if l.tag != 0u16 { door_open_tag(l.tag, stay); }
+        else {
+            let sec: u32 = other_sector(l, px, py);
+            if sec == NONE { return false; }
+            door_open_sector(sec, stay);
+        }
+        return true;
+    }
+    return false;
+}
+
+pub fn fire(li: u32, px: i32, py: i32) -> bool {
+    if li >= map.line_count() { return false; }
+    let l: map.Line = map.line(li);
+    if l.special != 46u8 { return false; }
+    if l.tag != 0u16 { door_open_tag(l.tag, true); }
+    else {
+        let sec: u32 = other_sector(l, px, py);
+        if sec == NONE { return false; }
+        door_open_sector(sec, true);
+    }
+    return true;
+}
+
+fn plat_sector(sec: u32) {
+    if sec == NONE || sec >= map.sector_count() { return; }
+    if PLAT_STATE[sec] != PLAT_IDLE { return; }
+    let low: i32 = lowest_neighbor_floor(sec);
+    let high: i32 = map.floor_height(sec);
+    if low >= high { return; }
+    PLAT_LOW[sec] = low;
+    PLAT_HIGH[sec] = high;
+    PLAT_STATE[sec] = PLAT_DOWN;
+    PLAT_WAIT_LEFT[sec] = 0u16;
+}
+
+fn plat_tag(tag: u16) {
+    if tag == 0u16 { return; }
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if map.sector_tag(i) == tag { plat_sector(i); }
+        i = i + 1;
+    }
+}
+
+fn floor_turbo_sector(sec: u32) {
+    if sec == NONE || sec >= map.sector_count() { return; }
+    if FLOOR_STATE[sec] != FLOOR_IDLE { return; }
+    let high: i32 = highest_neighbor_floor(sec);
+    FLOOR_TARGET[sec] = high + 8;
+    FLOOR_STATE[sec] = FLOOR_MOVING;
+}
+
+fn floor_turbo_tag(tag: u16) {
+    if tag == 0u16 { return; }
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if map.sector_tag(i) == tag { floor_turbo_sector(i); }
+        i = i + 1;
+    }
+}
+
+fn donut_tag(tag: u16) {
+    if tag == 0u16 { return; }
+    // Doom donut: s1 tagged; s2 is the sector across s1's first line;
+    // s3 is the first neighbor of s2 other than s1. Lower both to s3.
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if map.sector_tag(i) == tag {
+            let s1: u32 = i;
+            let s2: u32 = NONE;
+            let j: u32 = 0;
+            while j < map.line_count() && s2 == NONE {
+                let l: map.Line = map.line(j);
+                if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+                    let a: u32 = map.side(l.right as u32).sector as u32;
+                    let b: u32 = map.side(l.left as u32).sector as u32;
+                    if a == s1 { s2 = b; }
+                    else if b == s1 { s2 = a; }
+                }
+                j = j + 1;
+            }
+            if s2 != NONE {
+                let s3: u32 = NONE;
+                j = 0;
+                while j < map.line_count() && s3 == NONE {
+                    let l: map.Line = map.line(j);
+                    if l.left != 0xFFFFu16 && l.right != 0xFFFFu16 {
+                        let a: u32 = map.side(l.right as u32).sector as u32;
+                        let b: u32 = map.side(l.left as u32).sector as u32;
+                        if a == s2 && b != s1 { s3 = b; }
+                        else if b == s2 && a != s1 { s3 = a; }
+                    }
+                    j = j + 1;
+                }
+                if s3 != NONE {
+                    let target: i32 = map.floor_height(s3);
+                    FLOOR_TARGET[s2] = target;
+                    FLOOR_STATE[s2] = FLOOR_MOVING;
+                    FLOOR_TARGET[s1] = target;
+                    FLOOR_STATE[s1] = FLOOR_MOVING;
+                    map.set_special(s2, 0u8);
+                }
+            }
+        }
+        i = i + 1;
+    }
+}
+
+pub fn cross(ox: i32, oy: i32, nx: i32, ny: i32) {
+    let j: u32 = 0;
+    while j < CROSS_COUNT {
+        let i: u32 = CROSS_LINES[j];
+        let l: map.Line = map.line(i);
+        let x1: i32 = map.vertex_x(l.v1 as u32);
+        let y1: i32 = map.vertex_y(l.v1 as u32);
+        let x2: i32 = map.vertex_x(l.v2 as u32);
+        let y2: i32 = map.vertex_y(l.v2 as u32);
+        if segment_cross(ox, oy, nx, ny, x1, y1, x2, y2) {
+            if l.special == 36u8 && map.line_used(i) { j = j + 1; continue; }
+            if l.tag != 0u16 {
+                if l.special == 88u8 { plat_tag(l.tag); }
+                else { floor_turbo_tag(l.tag); }
+            } else {
+                let sec: u32 = other_sector(l, ox, oy);
+                if sec != NONE {
+                    if l.special == 88u8 { plat_sector(sec); }
+                    else { floor_turbo_sector(sec); }
+                }
+            }
+            if l.special == 36u8 { map.mark_line(i); }
+        }
+        j = j + 1;
+    }
+}
+
+fn update_doors(psector: u32) {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if DOOR_STATE[i] == DOOR_OPENING {
+            let c: i32 = map.ceiling_height(i);
+            if c < DOOR_TOP[i] {
+                map.set_ceiling(i, min32(DOOR_TOP[i], c + DOOR_SPEED));
+            }
+            if map.ceiling_height(i) >= DOOR_TOP[i] {
+                DOOR_STATE[i] = DOOR_OPEN;
+                DOOR_WAIT_LEFT[i] = DOOR_WAIT;
+            }
+        } else if DOOR_STATE[i] == DOOR_OPEN {
+            if !DOOR_STAY[i] {
+                if DOOR_WAIT_LEFT[i] > 0u16 { DOOR_WAIT_LEFT[i] = DOOR_WAIT_LEFT[i] - 1u16; }
+                else { DOOR_STATE[i] = DOOR_CLOSING; }
+            }
+        } else if DOOR_STATE[i] == DOOR_CLOSING {
+            if i == psector {
+                DOOR_STATE[i] = DOOR_OPENING;
+            } else {
+                let c: i32 = map.ceiling_height(i);
+                if c > map.floor_height(i) {
+                    map.set_ceiling(i, max32(map.floor_height(i), c - DOOR_SPEED));
+                }
+                if map.ceiling_height(i) <= map.floor_height(i) {
+                    DOOR_STATE[i] = DOOR_CLOSED;
+                }
+            }
+        }
+        i = i + 1;
+    }
+}
+
+fn update_floors() {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        if PLAT_STATE[i] == PLAT_DOWN {
+            let f: i32 = map.floor_height(i);
+            if f > PLAT_LOW[i] {
+                map.set_floor(i, max32(PLAT_LOW[i], f - PLAT_SPEED));
+            }
+            if map.floor_height(i) <= PLAT_LOW[i] {
+                PLAT_STATE[i] = PLAT_WAIT;
+                PLAT_WAIT_LEFT[i] = PLAT_WAIT_TICKS;
+            }
+        } else if PLAT_STATE[i] == PLAT_WAIT {
+            if PLAT_WAIT_LEFT[i] > 0u16 { PLAT_WAIT_LEFT[i] = PLAT_WAIT_LEFT[i] - 1u16; }
+            else { PLAT_STATE[i] = PLAT_UP; }
+        } else if PLAT_STATE[i] == PLAT_UP {
+            let f: i32 = map.floor_height(i);
+            if f < PLAT_HIGH[i] {
+                map.set_floor(i, min32(PLAT_HIGH[i], f + PLAT_SPEED));
+            }
+            if map.floor_height(i) >= PLAT_HIGH[i] { PLAT_STATE[i] = PLAT_IDLE; }
+        }
+        if FLOOR_STATE[i] == FLOOR_MOVING {
+            let f: i32 = map.floor_height(i);
+            let t: i32 = FLOOR_TARGET[i];
+            if f < t { map.set_floor(i, min32(t, f + FLOOR_SPEED)); }
+            else if f > t { map.set_floor(i, max32(t, f - FLOOR_SPEED)); }
+            if map.floor_height(i) == t { FLOOR_STATE[i] = FLOOR_IDLE; }
+        }
+        i = i + 1;
+    }
+}
+
+fn update_lights() {
+    let i: u32 = 0;
+    while i < map.sector_count() {
+        let mode: u8 = LIGHT_MODE[i];
+        if mode != 0u8 {
+            let base: u8 = LIGHT_BASE[i];
+            let dark: u8 = LIGHT_DARK[i];
+            if mode == 2u8 || mode == 13u8 || mode == 4u8 {
+                if (TICK & 15u32) < 5u32 { map.set_light(i, base); }
+                else { map.set_light(i, dark); }
+            } else if mode == 3u8 || mode == 12u8 {
+                if (TICK & 31u32) < 5u32 { map.set_light(i, base); }
+                else { map.set_light(i, dark); }
+            } else if mode == 1u8 {
+                let n: u32 = (TICK * 7u32 + i * 13u32) & 31u32;
+                if n < 16u32 { map.set_light(i, base); }
+                else { map.set_light(i, dark); }
+            } else if mode == 8u8 {
+                let v: i32 = map.sector_light(i) as i32;
+                if LIGHT_DIR[i] < 0i8 { v = v - 8; if v <= base as i32 - 32 { v = base as i32 - 32; LIGHT_DIR[i] = 1i8; } }
+                else { v = v + 8; if v >= base as i32 { v = base as i32; LIGHT_DIR[i] = -1i8; } }
+                if v < 0 { v = 0; }
+                map.set_light(i, v as u8);
+            }
+        }
+        i = i + 1;
+    }
+}
+
+fn update_scroll() {
+    let j: u32 = 0;
+    while j < SCROLL_COUNT {
+        let i: u32 = SCROLL_LINES[j];
+        let l: map.Line = map.line(i);
+        if l.right != 0xFFFFu16 { map.add_scroll_x(l.right as u32, 1i16); }
+        j = j + 1;
+    }
+}
+
+pub fn update(psector: u32) {
+    TICK = TICK + 1u32;
+    update_doors(psector);
+    update_floors();
+    update_lights();
+    update_scroll();
+}
+
+pub fn sector_damage(sec: u32) -> i32 {
+    if sec >= map.sector_count() { return 0; }
+    if (TICK & 31u32) != 0u32 { return 0; }
+    let sp: u8 = map.sector_special(sec);
+    if sp == 7u8 { return 5; }
+    if sp == 5u8 { return 10; }
+    if sp == 16u8 || sp == 4u8 { return 20; }
+    return 0;
+}
+
+pub fn enter_secret(sec: u32) -> bool {
+    if sec >= map.sector_count() { return false; }
+    if map.sector_special(sec) == 9u8 {
+        map.set_special(sec, 0u8);
+        return true;
+    }
+    return false;
+}

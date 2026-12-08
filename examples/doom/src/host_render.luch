@@ -1,0 +1,12 @@
+// Host-only benchmark entry: one full renderer frame, no input/display.
+import actors;
+import asset;
+import render;
+
+pub fn run() -> u32 {
+    if !asset.init() { return 1; }
+    if !render.init(1056, -3616, 1024, 0) { return 2; }
+    actors.init();
+    if !render.frame() { return 3; }
+    return 0;
+}
