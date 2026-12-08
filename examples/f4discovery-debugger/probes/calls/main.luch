@@ -1,0 +1,15 @@
+static answer: i32 = 0;
+
+fn scale(value: i32) -> i32 {
+    let doubled: i32 = value * 2;
+    return doubled + 1;
+}
+
+fn measure(sample: i32) -> i32 {
+    let offset: i32 = sample - 10;
+    return scale(offset);
+}
+
+fn main() {
+    answer = measure(7);
+}

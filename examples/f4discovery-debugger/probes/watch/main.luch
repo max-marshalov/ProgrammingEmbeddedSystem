@@ -1,0 +1,11 @@
+static total: u32 = 0;
+
+fn add(value: u32) {
+    total = total + value;
+}
+
+fn main() {
+    add(3);
+    add(5);
+    add(8);
+}

@@ -1,0 +1,17 @@
+import stdlib;
+static hits: u32 = 0;
+static observed: u32 = 0;
+
+#[isr(stdlib.Irq::SysTick)]
+fn pulse() {
+    @critical { hits = hits + 1; }
+}
+
+fn main() {
+    let saved: u32 = @irq_save();
+    @write_volatile_u32(0xE000ED04, 0x04000000);
+    @dsb();
+    @isb();
+    @irq_restore(saved);
+    @critical { observed = hits; }
+}
