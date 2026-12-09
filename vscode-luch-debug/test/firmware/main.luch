@@ -1,0 +1,17 @@
+struct Sample { signed: i32, values: u32[2], fraction: float }
+static counter: u32 = 0;
+static sample: Sample = Sample { signed: -7, values: [11, 29], fraction: 1.5 };
+
+fn increment(previous: u32) -> u32 {
+    let local: u32 = previous + 1;
+    return local;
+}
+
+fn main() {
+    while true {
+        counter = increment(counter);
+        sample.signed = -7;
+        sample.values[0] = counter;
+        sample.fraction = 1.5;
+    }
+}

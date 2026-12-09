@@ -107,7 +107,7 @@ def gdb_port(server, qemu):
 
 
 @contextmanager
-def emulator(qemu, work, requested_port):
+def emulator(qemu, work, requested_port, *, inspect_port=None):
     with socket.socket() as monitor:
         monitor.bind((HOST, 0))
         monitor.listen(1)
@@ -118,6 +118,9 @@ def emulator(qemu, work, requested_port):
                    "-device", "loader,file=firmware.bin,addr=0,force-raw=on",
                    "-device", f"loader,file=firmware.bin,addr={RAM:#x},force-raw=on"]
         # Isolate the emulator from terminal Ctrl+C handling in GDB.
+        if inspect_port is not None:
+            # The IDE owns an already-bound loopback listener for QMP inspection.
+            command.extend(["-qmp", f"tcp:{HOST}:{inspect_port}"])
         group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
                  else {"start_new_session": True})
         with subprocess.Popen(command, cwd=work, stdin=subprocess.DEVNULL,
@@ -184,7 +187,10 @@ def main(argv=None):
     mode.add_argument("--mi", action="store_true", help="use GDB/MI2 on stdin/stdout")
     mode.add_argument("--serve", type=int, metavar="PORT", help="serve an external debugger on loopback until interrupted (0: automatic port)")
     parser.add_argument("--timeout", type=int, default=60, help="batch session time limit in seconds")
+    parser.add_argument("--inspect-port", type=int, help="with --serve, connect private QMP to an IDE loopback listener")
     args = parser.parse_args(argv)
+    if args.inspect_port is not None and (args.serve is None or not 1 <= args.inspect_port <= 65535):
+        parser.error("--inspect-port requires --serve and a port in 1..65535")
     if args.serve is not None and not 0 <= args.serve <= 65535:
         parser.error("--serve requires a port in 0..65535")
     if args.timeout <= 0:
@@ -199,7 +205,7 @@ def main(argv=None):
     with tempfile.TemporaryDirectory(prefix="luch-debug-") as directory:
         work = Path(directory)
         snapshot = prepare_image(args.elf, args.bin or args.elf.with_suffix(".bin"), work, objcopy)
-        with emulator(qemu, work, args.serve or 0) as (process, port):
+        with emulator(qemu, work, args.serve or 0, inspect_port=args.inspect_port) as (process, port):
             if args.serve is not None:
                 print(f"GDB server: {HOST}:{port}\nELF: {snapshot}", flush=True)
                 if args.rtos:
