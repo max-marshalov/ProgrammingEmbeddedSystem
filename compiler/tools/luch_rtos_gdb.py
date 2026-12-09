@@ -13,6 +13,8 @@ import gdb
 
 RAM_START = 0x20000000
 RAM_END = RAM_START + 128 * 1024
+FLASH_START = 0x08000000
+FLASH_END = FLASH_START + 1024 * 1024  # STM32F407VG
 MAGIC = 0x4C525453
 TASK_CAPACITY = 8
 TRACE_CAPACITY = 64
@@ -28,6 +30,40 @@ EVENTS = ("UNKNOWN", "TASK_CREATE", "TASK_DELETE", "READY", "SWITCH", "BLOCK",
 
 def fail(message):
     raise gdb.GdbError("rtos: " + message)
+
+
+def matches_with_erased_padding(stream, header, vma, file_offset, expected, actual):
+    """GDB downloads sections. OpenOCD can leave erased bytes at their alignment boundaries."""
+    table_offset, = struct.unpack_from("<I", header, 32)
+    stride, count = struct.unpack_from("<HH", header, 46)
+    if not table_offset or stride != 40 or not count or len(actual) != len(expected):
+        return False
+    stream.seek(table_offset)
+    table = stream.read(stride * count)
+    if len(table) != stride * count:
+        return False
+    sections = []
+    for _, kind, flags, addr, offset, size, _, _, align, _ in struct.iter_unpack("<10I", table):
+        start = addr - vma
+        if not flags & 2 or not size or start >= len(expected) or start + size <= 0:
+            continue
+        if kind == 8 or start < 0 or start + size > len(expected) or offset != file_offset + start:
+            return False
+        sections.append((start, start + size, align))
+    normalized = bytearray(actual)
+    previous_end = None
+    for start, end, align in sorted(sections):
+        if previous_end is not None:
+            gap = start - previous_end
+            if gap < 0:
+                return False
+            if (gap and align > 1 and align & (align - 1) == 0
+                    and gap == (-(vma + previous_end)) % align
+                    and expected[previous_end:start] == bytes(gap)
+                    and actual[previous_end:start] == b"\xff" * gap):
+                normalized[previous_end:start] = expected[previous_end:start]
+        previous_end = end
+    return normalized == expected
 
 
 def verify_image(path, inferior, address, size):
@@ -51,15 +87,21 @@ def verify_image(path, inferior, address, size):
         for kind, file_offset, vma, _, length, mem_size, flags, _ in struct.iter_unpack("<8I", table):
             if kind != 1:
                 continue
-            if not (RAM_START <= vma <= vma + mem_size <= RAM_END and length <= mem_size):
-                fail("expected the Luch QEMU SRAM memory map")
+            in_ram = RAM_START <= vma <= vma + mem_size <= RAM_END
+            in_flash = FLASH_START <= vma <= vma + mem_size <= FLASH_END
+            if length > mem_size or not (in_ram or (in_flash and not flags & 2)):
+                fail("load segment outside supported SRAM or read-only STM32F407 flash")
             if flags & 2:
                 writable |= vma <= address and address + size <= vma + mem_size
             elif length:
                 stream.seek(file_offset)
                 expected = stream.read(length)
-                if len(expected) != length or bytes(inferior.read_memory(vma, length)) != expected:
-                    fail("immutable target bytes differ from the selected ELF at %#x" % vma)
+                if len(expected) != length:
+                    fail("truncated immutable load segment")
+                actual = bytes(inferior.read_memory(vma, length))
+                if actual != expected:
+                    if not in_flash or not matches_with_erased_padding(stream, header, vma, file_offset, expected, actual):
+                        fail("immutable target bytes differ from the selected ELF at %#x" % vma)
                 executable |= bool(flags & 1)
         if not (executable and writable):
             fail("ELF has no verified executable segment or writable RTOS descriptor")
@@ -119,7 +161,7 @@ def stopped_target():
     root = matches[0].value()
     address, size = int(root.address), int(root.type.sizeof)
     if size < 4 or size > 65536 or not RAM_START <= address <= RAM_END - size or address % 4:
-        fail("descriptor is outside QEMU SRAM")
+        fail("descriptor is outside supported SRAM")
     path = gdb.current_progspace().filename
     if not path:
         fail("load symbols from the matching ELF")
