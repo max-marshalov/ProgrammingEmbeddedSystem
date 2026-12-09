@@ -70,9 +70,20 @@ fn main() {
         let leds: u32 = (debug_ticks & 0xF) << 12;
         @write_volatile_u32(GPIOD_BSRR, 0xF0000000 | leds);
         counter = counter + 1;
+        record_sample(debug_ticks, result);
         if !wait_tick() {
             @write_volatile_u32(GPIOD_BSRR, 0xF0004000);
             return;
         }
     }
+}
+
+// Inspect the most recent four completed iterations from the Watch window.
+struct DebugTrace { samples: i32[4], slot: u32 }
+static debug_trace: DebugTrace = DebugTrace { samples: [0, 0, 0, 0], slot: 0 };
+
+fn record_sample(tick: u32, result: i32) {
+    let slot: u32 = (tick - 1u32) & 3u32;
+    debug_trace.samples[slot] = result;
+    debug_trace.slot = slot;
 }

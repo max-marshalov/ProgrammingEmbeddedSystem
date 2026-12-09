@@ -11,9 +11,9 @@ RUNTIME_DIR="$EXAMPLE_DIR/runtime"
 CLANG="$LLVM_BIN/clang"
 LD_LLD="$LLVM_BIN/ld.lld"
 OBJCOPY="$LLVM_BIN/llvm-objcopy"
-DWARFDUMP="$LLVM_BIN/llvm-dwarfdump"
+DWARFDUMP="${LUCH_DWARFDUMP:-$LLVM_BIN/llvm-dwarfdump}"
 
-for tool in "$CLANG" "$LD_LLD" "$OBJCOPY" "$DWARFDUMP"; do
+for tool in "$CLANG" "$LD_LLD" "$OBJCOPY"; do
     if [[ ! -x "$tool" ]]; then
         echo "Missing LLVM 23.1 tool: $tool" >&2
         exit 1
@@ -25,6 +25,10 @@ for tool in "$CLANG" "$LD_LLD" "$OBJCOPY" "$DWARFDUMP"; do
         exit 1
     fi
 done
+if ! command -v "$DWARFDUMP" >/dev/null; then
+    echo "Missing DWARF verifier: $DWARFDUMP (set LUCH_DWARFDUMP)" >&2
+    exit 1
+fi
 if [[ ! -f "$LUCH_JAR" ]]; then
     echo "Missing compiler JAR: $LUCH_JAR" >&2
     exit 1

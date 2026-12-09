@@ -61,6 +61,11 @@ break main.luch:71
 continue
 python at("main.luch", 71)
 python assert value("leds") == 0x1000
+break record_sample
+continue
+python assert value("tick") == 1 and value("result") == 2
+finish
+python assert value("debug_trace.samples[0]") == 2 and value("debug_trace.slot") == 0
 echo Luch STM32F4Discovery GDB checks passed.\n
 disconnect
 quit
