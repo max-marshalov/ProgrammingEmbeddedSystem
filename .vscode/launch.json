@@ -21,6 +21,35 @@
             "haltOnAttach": true
         },
         {
+            "name": "Luch · SDK-1.1M (FT2232 JTAG)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F427VIT6",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/sdk1-debug.elf",
+            "preLaunchTask": "Luch: Build SDK-1.1M debug firmware",
+            "server": {
+                "kind": "openocd",
+                "mode": "managed",
+                "configFiles": ["experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg"]
+            },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch · Attach to SDK-1.1M",
+            "type": "luch",
+            "request": "attach",
+            "device": "STM32F427VIT6",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/sdk1-debug.elf",
+            "server": { "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333" },
+            "haltOnAttach": true
+        },
+        {
             "name": "Luch · Attach to F4 Discovery",
             "type": "luch",
             "request": "attach",

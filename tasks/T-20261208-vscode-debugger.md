@@ -4,7 +4,7 @@ Status: in-progress
 
 Ветка feature/luch-debugger. Контракт и критерии в [R-VSCODE-DEBUG-1](../specs/2026-12-08-vscode-debugger.md).
 Базовая проверка — восемь тестов compiler/tools/tests/test_luch_debug.py в WSL
-с LUCH_DEBUG_TEST_JAR и LUCH_LLVM_BIN. Аппаратные операции исключены пользователем.
+с LUCH_DEBUG_TEST_JAR и LUCH_LLVM_BIN. Первичная приёмка выполнена в QEMU. Последующие проверки с физической Discovery перечислены ниже.
 
 ## Результаты приёмки
 
@@ -34,3 +34,5 @@ Status: in-progress
 
 В сеансе с данными SWO без синхронизации прочитаны `DWT_CTRL=0x40010001` и `ITM_TCR=0x1001d`. В Debug Lab включён периодический сигнал синхронизации от CYCCNT[24]. Установленный VSIX 0.1.9 проверен в Windows QEMU с новой прошивкой: на строках 47 и 68 RTOS Viewer показал переход ресурса от задачи 1 к задаче 2.
 Аппаратная квалификация фонового чтения SRAM, включая измерение GPIO, остаётся отдельной процедурой.
+
+Для [профилей SDK-1.1M](../vscode-luch-debug/SDK1.md) проверены сборка ELF на Windows, preflight и разбор OpenOCD-конфигурации FT2232/JTAG без обращения к USB. В QEMU профиль Attach показал на одной строке значения 1 и 2 с учётом размера SRAM модели. В этом прогоне также прошли 12 тестов клиента, 6 интеграционных тестов DAP с QEMU, 18 тестов протокольных отказов и политик и Windows-сценарий Debug Lab с загрузкой ELF в QEMU.

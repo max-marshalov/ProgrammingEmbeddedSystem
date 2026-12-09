@@ -4,6 +4,8 @@
 
 ## Установка и первый запуск
 
+Для стенда SDK-1.1M с FT2232 и STM32F427 используйте готовые профили JTAG. Порядок первой прошивки, подключения к работающей программе и проверки по точке останова приведён в [руководстве по SDK1](SDK1.md).
+
 1. В VS Code Desktop откройте **Extensions → … → Install from VSIX…** и выберите `vscode-luch-debug-0.1.9.vsix`. Для установки из терминала выполните `code --install-extension vscode-luch-debug-0.1.9.vsix`.
 2. Откройте корень этого репозитория в доверенном окне. Для **Luch · QEMU (Live Expressions)** нужны собранный JAR компилятора, Java 17+, Python 3, QEMU с `qemu-system-arm`, ARM-совместимый GDB и LLVM toolchain проекта. В WSL откройте репозиторий командой `code .` из дистрибутива и установите VSIX для WSL. Инструменты ищутся на машине, где работает Extension Host.
 3. Соберите компилятор по инструкции в `compiler/README.md`. Для сборки прошивки нужны `clang`, `ld.lld` и `llvm-objcopy` одной версии **LLVM 23.1.x**. В Linux добавьте каталог инструментов в `PATH` (на проверенном стенде это `/usr/lib/llvm-23/bin`). В Windows задача F5 передаёт компилятору `--llvm-bin` с путём `.tools/llvm-23.1/bin` в корне проекта. Распакуйте туда Windows-инструменты LLVM или укажите свой каталог после `--llvm-bin` в блоке `windows.args` файла `.vscode/tasks.json`. Для Live Expressions сделайте `llvm-dwarfdump` доступным через `PATH` или `live.dwarfdumpPath`.

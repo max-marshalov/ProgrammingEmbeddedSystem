@@ -2,6 +2,28 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Luch: Build SDK-1.1M debug firmware",
+            "type": "process",
+            "command": "java",
+            "options": { "cwd": "${workspaceFolder}" },
+            "args": [
+                "-jar", "compiler/target/compiler-0.1.0-SNAPSHOT.jar",
+                "${workspaceFolder}/vscode-luch-debug/test/firmware/main.luch",
+                "--profile", "flash", "-g", "--runtime", "compiler/runtime",
+                "-o", "compiler/target/sdk1-debug.bin"
+            ],
+            "windows": {
+                "args": [
+                    "-jar", "compiler/target/compiler-0.1.0-SNAPSHOT.jar",
+                    "${workspaceFolder}/vscode-luch-debug/test/firmware/main.luch",
+                    "--profile", "flash", "-g", "--runtime", "compiler/runtime",
+                    "--llvm-bin", "${workspaceFolder}/.tools/llvm-23.1/bin",
+                    "-o", "compiler/target/sdk1-debug.bin"
+                ]
+            },
+            "problemMatcher": []
+        },
+        {
             "label": "Luch: Build F4 Discovery Debug Lab",
             "type": "process",
             "command": "python3",
