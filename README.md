@@ -74,6 +74,8 @@ JDK 17+, LLVM 23.1, Python 3 и QEMU; точные версии и переме�
   [stdlib_spec.md](docs/stdlib_spec.md), [hardware.md](docs/hardware.md),
   [toolchain.md](docs/toolchain.md).
 - [compiler/README.md](compiler/README.md) — сборка, запуск и прошивка.
+- [Luch Debug для VS Code](vscode-luch-debug/README.md) — установка VSIX, запуск в QEMU по F5 и Live Expressions.
+- [F4 Discovery Debug Lab](examples/f4discovery-debug-lab/README.md) — отдельная прошивка для проверки панелей отладчика, включая SWO, RTT, RTOS и HardFault.
 - Каталоги: [specs/spec.md](specs/spec.md), [adrs/README.md](adrs/README.md),
   [TASKS.md](TASKS.md), [docs/vendor/README.md](docs/vendor/README.md).
   `INDEX.md` генерируются локально и не коммитятся.

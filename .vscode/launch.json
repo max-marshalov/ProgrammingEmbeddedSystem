@@ -2,6 +2,34 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Luch · QEMU (Live Expressions)",
+            "type": "luch",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/luch-live-demo.elf",
+            "preLaunchTask": "Luch: Build QEMU live fixture",
+            "server": { "kind": "qemu", "mode": "managed" },
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch · Attach to QEMU",
+            "type": "luch",
+            "request": "attach",
+            "program": "${workspaceFolder}/compiler/target/debugger.elf",
+            "server": { "kind": "qemu", "mode": "external", "gdbAddress": "127.0.0.1:3334" },
+            "haltOnAttach": true
+        },
+        {
+            "name": "Luch · Attach to F4 Discovery",
+            "type": "luch",
+            "request": "attach",
+            "device": "STM32F407VG",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "server": { "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333" },
+            "haltOnAttach": true
+        },
+        {
             "name": "Luch в QEMU",
             "type": "cppdbg",
             "request": "launch",
@@ -43,6 +71,62 @@
                 "sourceFileMap": { "/mnt/c/": "C:/" },
                 "avoidWindowsConsoleRedirection": true
             }
+        },
+        {
+            "name": "Luch · F4 Discovery (ST-Link)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "server": { "kind": "openocd", "mode": "managed", "configFiles": ["openocd.cfg"] },
+            "live": { "transport": "openocd-tcl", "intervalMs": 200 },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch · F4 Discovery Debug Lab",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debug-lab",
+            "program": "${workspaceFolder}/examples/f4discovery-debug-lab/build/debug-lab.elf",
+            "preLaunchTask": "Luch: Build F4 Discovery Debug Lab",
+            "server": { "kind": "openocd", "mode": "managed", "configFiles": ["../f4discovery-debugger/openocd.cfg"] },
+            "live": { "transport": "openocd-tcl", "intervalMs": 200 },
+            "flashOnLaunch": true,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "demo_ready"
+        },
+        {
+            "name": "Luch · Attach to F4 Discovery Debug Lab",
+            "type": "luch",
+            "request": "attach",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debug-lab",
+            "program": "${workspaceFolder}/examples/f4discovery-debug-lab/build/debug-lab.elf",
+            "server": { "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333" },
+            "haltOnAttach": true
+        },
+        {
+            "name": "Luch · F4 Discovery (ST-Link Live SRAM)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "server": { "kind": "openocd", "mode": "managed", "configFiles": ["openocd.cfg"] },
+            "live": { "transport": "openocd-tcl", "intervalMs": 200 },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
         },
         {
             "name": "Luch на STM32F4Discovery",

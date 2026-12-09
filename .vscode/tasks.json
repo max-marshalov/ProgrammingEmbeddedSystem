@@ -1,0 +1,63 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Luch: Build F4 Discovery Debug Lab",
+            "type": "process",
+            "command": "python3",
+            "args": ["${workspaceFolder}/examples/f4discovery-debug-lab/build.py"],
+            "windows": {
+                "command": "py",
+                "args": ["-3", "${workspaceFolder}/examples/f4discovery-debug-lab/build.py"]
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Luch: Build F4 Discovery firmware",
+            "type": "process",
+            "command": "bash",
+            "args": ["examples/f4discovery-debugger/build.sh"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "windows": {
+                "command": "C:/msys64/usr/bin/bash.exe",
+                "options": {
+                    "cwd": "${workspaceFolder}",
+                    "env": {
+                        "LUCH_LLVM_BIN": "${workspaceFolder}/.tools/llvm-23.1/bin",
+                        "LUCH_DWARFDUMP": "llvm-dwarfdump",
+                        "PATH": "C:\\msys64\\ucrt64\\bin;C:\\msys64\\usr\\bin;${env:PATH}"
+                    }
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Luch: Build QEMU live fixture",
+            "type": "process",
+            "command": "java",
+            "windows": {
+                "args": [
+                    "-jar", "${workspaceFolder}/compiler/target/compiler-0.1.0-SNAPSHOT.jar",
+                    "${workspaceFolder}/vscode-luch-debug/test/firmware/main.luch",
+                    "--profile", "qemu", "-g",
+                    "--runtime", "${workspaceFolder}/compiler/runtime",
+                    "--llvm-bin", "${workspaceFolder}/.tools/llvm-23.1/bin",
+                    "-o", "${workspaceFolder}/compiler/target/luch-live-demo.bin"
+                ]
+            },
+            "args": [
+                "-jar",
+                "${workspaceFolder}/compiler/target/compiler-0.1.0-SNAPSHOT.jar",
+                "${workspaceFolder}/vscode-luch-debug/test/firmware/main.luch",
+                "--profile",
+                "qemu",
+                "-g",
+                "--runtime",
+                "${workspaceFolder}/compiler/runtime",
+                "-o",
+                "${workspaceFolder}/compiler/target/luch-live-demo.bin"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}
