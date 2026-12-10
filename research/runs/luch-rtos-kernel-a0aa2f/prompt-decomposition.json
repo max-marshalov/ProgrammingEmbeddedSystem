@@ -1,4 +1,5 @@
 {
+  "pipeline_tier": "light",
   "profile": "light",
   "required_section_headings": [
     "Планировщик и ожидание",

@@ -13,6 +13,7 @@ cp "$here/main.luch" "$app"/{config,kernel,port_hw}.luch "$work/"
 RTOS_BUILD_DIR="$work/out" bash "$app/build.sh" qemu "$work/main.luch"
 image="$work/out/rtos"
 "${LUCH_QEMU:-qemu-system-arm}" -M netduinoplus2 -display none -serial none -monitor none -S \
+    -icount shift=0,sleep=on \
     -device "loader,file=$image.bin,addr=0,force-raw=on" \
     -device "loader,file=$image.bin,addr=0x20000000,force-raw=on" \
     -gdb "unix:$work/gdb.sock,server=on,wait=off" &

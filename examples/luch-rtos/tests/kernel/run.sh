@@ -9,13 +9,13 @@ llvm=${LUCH_LLVM_BIN:-/usr/lib/llvm-23/bin}
 run_checks() {
     java -jar "${LUCH_JAR:-$compiler/target/compiler-0.1.0-SNAPSHOT.jar}" "$work/main.luch" \
       --profile qemu --llvm-bin "$llvm" --runtime "$compiler/runtime" -o "$work/check.bin"
-    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$compiler/tools" python3 - "$work" <<'PY'
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$compiler/tools" timeout 20 python3 - "$work" <<'PY'
 import sys
 from pathlib import Path
 from qemu_examples import observe
 directory = Path(sys.argv[1])
 state, error, fault = observe(directory / "check.bin", directory / "check.elf")
-if state != 2 or error not in (0, None):
+if state != 2 or error not in (0, None) or fault != 0:
     raise SystemExit(f"firmware checks failed: state={state}, error={error}, fault={fault}")
 PY
 }

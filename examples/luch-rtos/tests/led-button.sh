@@ -13,6 +13,9 @@ cp "$app"/{config,kernel,port_hw,discovery}.luch "$work/"
 sed -e 's/0x40020010/0x2001c000/' -e 's/0x40020c18/0x2001c004/' \
     -e 's/fn rtos_tick() { k.tick(); }/fn rtos_tick() { k.tick(); test_input(k.now()); }/' \
     "$app/led_button.luch" > "$work/main.luch"
+grep -q 'BUTTON_INPUT:.*0x2001c000' "$work/main.luch"
+grep -q 'LED_WRITE:.*0x2001c004' "$work/main.luch"
+grep -Fq 'test_input(k.now());' "$work/main.luch"
 cat >> "$work/main.luch" <<'LUCH'
 fn test_input(t: u32) {
     let level: u32 = 0;
@@ -31,9 +34,13 @@ image="$work/out/rtos"
 pid=$!
 for i in {1..100}; do [[ -S "$work/gdb.sock" ]] && break; sleep .05; done
 clock=$(awk '$NF ~ /kernel\$clock$/ {print "0x" $1}' "$image.map")
+[[ -n "$clock" ]]
 cat >"$work/check.gdb" <<EOF
 set pagination off
 target remote $work/gdb.sock
+python
+assert int(gdb.parse_and_eval('(unsigned)&_ebss')) <= 0x2001c000 < 0x2001c008 <= int(gdb.parse_and_eval('(unsigned)&_estack')) - 2048
+end
 watch *(unsigned int*)0x2001c004
 break __luch_runtime_error
 break __luch_default_handler

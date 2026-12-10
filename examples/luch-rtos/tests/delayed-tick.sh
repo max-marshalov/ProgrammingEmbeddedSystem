@@ -19,6 +19,7 @@ for i in {1..100}; do [[ -S "$work/gdb.sock" ]] && break; sleep .05; done
 cat > "$work/check.gdb" <<EOF
 target remote $work/gdb.sock
 watch ((unsigned int*)&'luch.static.result')[6]
+condition \$bpnum ((unsigned int*)&'luch.static.result')[6] == 1
 break __luch_runtime_error
 break __luch_default_handler
 continue

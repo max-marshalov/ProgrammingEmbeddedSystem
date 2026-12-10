@@ -10,4 +10,4 @@ type: source-analysis
 deprecated: false
 ---
 
-PM0214 описывает одно состояние pending для SysTick. В QEMU пять переходов COUNTFLAG под PRIMASK дали прирост k.now() на один тик. Скрипт в research/runs/luch-rtos-gaps-92d957/check-delayed-tick.sh.
+PM0214 описывает одно состояние pending для SysTick. До компенсации пять переходов COUNTFLAG под PRIMASK давали один вход в обработчик и прирост `k.now()` на один тик. В текущем порте обработчик читает TIM2: [тот же опыт в QEMU](../runs/luch-rtos-gaps-92d957/check-delayed-tick.sh) показывает пять переходов и пять тиков. [Регрессия сроков](../../examples/luch-rtos/tests/delayed-tick.sh) дополнительно проверяет сон, таймаут очереди и пропуски периодического таймера: `[5,5,1,1,4,3,1]`.

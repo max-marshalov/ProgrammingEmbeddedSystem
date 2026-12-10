@@ -7,8 +7,7 @@ work=$(mktemp -d)
 pid=
 cleanup() {
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
-    rm -f "$work/gdb.sock" "$work/context.gdb"
-    rmdir "$work"
+    rm -rf -- "$work"
 }
 trap cleanup EXIT
 "${LUCH_QEMU:-qemu-system-arm}" -M netduinoplus2 -display none -serial none -monitor none -S \

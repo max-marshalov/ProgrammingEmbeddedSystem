@@ -17,6 +17,9 @@ def main():
         serial = Path(work) / "serial"
         command = [os.getenv("LUCH_QEMU", "qemu-system-arm"), "-M", "netduinoplus2",
                    "-display", "none", "-monitor", "none", "-S", "-icount", "shift=0,sleep=on"]
+        # stm32f405_soc wires USART[i] to serial_hd(i). Only backend 5 can
+        # deliver our external 'Z'; the reply and IRQ-driven command count
+        # below also check this mapping end to end.
         command += ["-serial", "null"] * 5 + ["-serial", f"unix:{serial},server=on,wait=off"]
         for address in ("0", "0x20000000"):
             command += ["-device", f"loader,file={image}.bin,addr={address},force-raw=on"]
@@ -31,13 +34,22 @@ def main():
             script.write_text(f"""set pagination off
 python
 import socket
+import time
 uart = socket.socket(socket.AF_UNIX)
 uart.settimeout(3)
-uart.connect({str(serial)!r})
+deadline = time.monotonic() + 3
+while True:
+    try:
+        uart.connect({str(serial)!r})
+        break
+    except (FileNotFoundError, ConnectionRefusedError):
+        if time.monotonic() >= deadline: raise
+        time.sleep(.05)
 end
 target remote {debug}
 watch *(unsigned int *)&'luch.static.control_jobs'
-condition 1 *(unsigned int *)&'luch.static.control_jobs' == 4
+condition $bpnum *(unsigned int *)&'luch.static.control_jobs' == 4
+set $jobs_watch = $bpnum
 break __luch_runtime_error
 break __luch_default_handler
 continue
@@ -49,9 +61,7 @@ assert value('control_jobs') == 4 and value('commands') == 1
 assert value('inherited') == 5 and value('last_reply') == 66
 assert value('failure') == 0 and value('telemetry_samples') > 1
 end
-delete 1
-watch *(unsigned int *)&'luch.static.control_jobs'
-condition 4 *(unsigned int *)&'luch.static.control_jobs' == 10
+condition $jobs_watch *(unsigned int *)&'luch.static.control_jobs' == 10
 python
 assert uart.recv(1) == b'B', 'startup request failed'
 uart.sendall(b'Z')

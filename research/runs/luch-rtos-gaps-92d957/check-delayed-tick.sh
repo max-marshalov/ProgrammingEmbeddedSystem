@@ -37,7 +37,7 @@ LUCH
 RTOS_BUILD_DIR="$work/out" bash "$app/build.sh" qemu "$work/main.luch"
 image="$work/out/rtos"
 "${LUCH_QEMU:-qemu-system-arm}" -M netduinoplus2 -display none -serial none -monitor none -S \
-    -icount shift=0,sleep=off -device "loader,file=$image.bin,addr=0,force-raw=on" \
+    -icount shift=0,sleep=on -device "loader,file=$image.bin,addr=0,force-raw=on" \
     -device "loader,file=$image.bin,addr=0x20000000,force-raw=on" \
     -gdb "unix:$work/gdb.sock,server=on,wait=off" &
 pid=$!
@@ -51,7 +51,7 @@ continue
 python
 value = int(gdb.parse_and_eval("*(unsigned int *)&'luch.static.observed'"))
 print("SysTick wraps while masked:", value >> 16, " ticks reported:", value & 65535)
-assert value == (5 << 16) + 1, hex(value)
+assert value == (5 << 16) + 5, hex(value)
 end
 disconnect
 EOF
