@@ -41,12 +41,12 @@ try:
         assert flash_reset & 1 and 0x08000000 <= flash_reset < 0x08100000
         gdb.execute("tbreak rt_idle")
         gdb.execute("continue")
-        assert int(gdb.parse_and_eval('$xpsr')) & 511 == 0
+        assert word(0xe000ed04) & 511 == 0
         gdb.execute("thbreak *" + hex(flash_reset & ~1))
         gdb.execute("set $pc = rtos_resume_flash")
         gdb.execute("continue")
         gdb.execute('symbol-file "' + (directory / "rtos.elf").as_posix() + '"')
-    assert int(gdb.parse_and_eval('$xpsr')) & 511 == 0, "expected Thread mode"
+    assert word(0xe000ed04) & 511 == 0, "expected Thread mode"
     assert 0x08000000 <= int(gdb.parse_and_eval('$pc')) < 0x08100000, "expected installed Flash application"
 except Exception:
     gdb.execute("monitor resume")
@@ -68,6 +68,8 @@ if name != "led-button":
     gdb.execute("monitor halt")
     try:
         def metric(field):
+            # ModuleResolver encodes each component as <length>_<name>;
+            # the 9 is len("discovery"), independent of module load order.
             symbol = "'luch.static.__module$9_discovery$" + field + "'"
             return word(int(gdb.parse_and_eval("(unsigned int*)&" + symbol)))
         if name == "fault-check":

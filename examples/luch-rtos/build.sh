@@ -14,7 +14,10 @@ entry=${2:-"$here/main.luch"}
 out="${RTOS_BUILD_DIR:-$here/build/$target}"
 case "$entry" in
     --led-button|--mutex|--queue|--critical|--tick-check)
-        [[ "$target" == f4discovery ]] || { echo "Discovery demo requires f4discovery" >&2; exit 2; }
+        if [[ "$target" != f4discovery && ! ( "$target" == sdk1 && "$entry" == --tick-check ) ]]; then
+            echo "$entry is not supported on $target" >&2
+            exit 2
+        fi
         name=${entry#--}
         entry="$here/${name//-/_}.luch"
         out="$out/$name"

@@ -34,7 +34,7 @@ demo = os.getenv("RTOS_TEST_KIND", "port-test") == "demo"
 original = flash.with_suffix(".bin").read_bytes()
 binary = sram.with_suffix(".bin")
 image = binary.read_bytes()
-assert 8 < len(image) < 128 * 1024
+assert 8 < len(image) <= 0x1f800, "image overlaps reserved MSP watermark"
 assert int.from_bytes(image[:4], "little") == 0x20020000
 assert 0x20000000 <= int.from_bytes(image[4:8], "little") < 0x20000000 + len(image)
 symbols(flash)
@@ -42,7 +42,7 @@ gdb.execute("target extended-remote " + os.getenv("RTOS_GDB_SERVER", "127.0.0.1:
 try:
     assert word(0xe0042000) & 0xfff == 0x413, "expected STM32F405/407 family"
     assert 0x08000000 <= reg("pc") < 0x08000000 + len(original)
-    assert reg("xpsr") & 511 == 0, "handoff requires Thread mode"
+    assert word(0xe000ed04) & 511 == 0, "handoff requires Thread mode"
     assert bytes(gdb.selected_inferior().read_memory(0x08000000, len(original))) == original, "installed Flash differs"
     print("Original Flash image matched, debug_ticks =", word(sym("debug_ticks")))
 except:
@@ -63,7 +63,11 @@ if demo:
 # Use the memory-transfer API directly so only this SRAM range is written.
 gdb.selected_inferior().write_memory(0x20000000, image)
 assert bytes(gdb.selected_inferior().read_memory(0x20000000, len(image))) == image
+gdb.execute("set $control = 0")
 gdb.execute("set $sp = 0x20020000")
+gdb.execute("set $basepri = 0")
+gdb.execute("set $faultmask = 0")
+gdb.execute("set $primask = 0")
 gdb.execute("set $pc = Reset_Handler")
 if demo:
     # Free run; the first stop occurs after all sampled control periods.
@@ -97,15 +101,17 @@ else:
     cycles = word(sym("test_descriptor") + 4)
     iters = [word(sym("test_passes") + 4*i) for i in (2, 3)]
     print("Discovery port-test:", result, "preemptions", count, "max switch cycles", cycles, "task iterations", iters)
-assert reg("xpsr") & 511 == 0, "stopped in Handler mode; inspect before recovery"
+assert word(0xe000ed04) & 511 == 0, "stopped in Handler mode; inspect before recovery"
 gdb.execute("delete breakpoints")
 symbols(flash)
-gdb.execute("hbreak main.luch:71")
+ticks = sym("debug_ticks")
+assert 0x20000000 <= ticks <= 0x2001fffc and ticks % 4 == 0
+gdb.execute("watch *(unsigned int*)" + hex(ticks))
 gdb.execute("set $pc = " + hex(handoff))
 gdb.execute("continue")
-first = word(sym("debug_ticks"))
+first = word(ticks)
 gdb.execute("continue")
-second = word(sym("debug_ticks"))
+second = word(ticks)
 gdb.execute("delete breakpoints")
 gdb.execute("monitor resume")
 gdb.execute("disconnect")
