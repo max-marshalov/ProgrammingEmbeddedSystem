@@ -107,6 +107,7 @@ pub fn run() {
         let render_start: u32 = platform.cycles();
         if !render.frame() { platform.fail(7); return; }
         platform.set_render_cycles(platform.cycles() - render_start);
+        if !auto { platform.poll_input(); }
         platform.set_stage(24u32);
         let hud_start: u32 = platform.cycles();
         hud.draw();

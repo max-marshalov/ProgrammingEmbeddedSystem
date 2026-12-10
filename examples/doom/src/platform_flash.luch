@@ -6,6 +6,7 @@ const GPIOB: u32 = 0x40020400;
 const I2C1: u32 = 0x40005400;
 const PCA: u8 = 0x70;
 const KEYPAD: u8 = 0x71;
+const KEYPAD_SETTLE_CYCLES: u32 = 12000;
 
 const FRAME_BASE: u32 = 0x10008000;
 const STATE_BASE: u32 = 0x10008400;
@@ -42,6 +43,8 @@ static I2C_HZ: u32 = 400000;
 static INPUT_ERROR: bool = false;
 static LAST_CYCLE: u32 = 0;
 static CYCLE_WRAPS: u32 = 0;
+static LATCHED_INPUT: u32 = 0;
+static PENDING_INPUT: u32 = 0;
 
 // DWT-based delay: a plain counting loop is removed by the optimizer at -Os,
 // which silently deleted the OLED reset pulse and made init racy.
@@ -418,14 +421,14 @@ fn keypad_rest_keep_error() {
 
 // 4 rows x 3 columns, active low. Return one bit per key (row*3+col),
 // or 0xFFFFFFFF on an I2C error so the caller can fail safe.
-pub fn scan() -> u32 {
+fn scan_once() -> u32 {
     let mask: u32 = 0;
     let row: u32 = 0;
     while row < 4 {
         let cfg: u8 = (0xF0u32 | (0x0Fu32 & (~(1u32 << row)))) as u8;
         if !write_reg(KEYPAD, 0x03u8, cfg) { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
         if !write_reg(KEYPAD, 0x01u8, 0x00u8) { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
-        wait_cycles(2000);
+        wait_cycles(KEYPAD_SETTLE_CYCLES);
         if !i2c_start(KEYPAD) { i2c_end(); keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
         if !i2c_send(0x00u8) { i2c_end(); keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
         if !i2c_end() { keypad_rest_keep_error(); return 0xFFFFFFFFu32; }
@@ -446,17 +449,25 @@ pub fn scan() -> u32 {
     return mask;
 }
 
+// Three matrix passes per frame tolerate contact bounce and marginal
+// membrane pressure; a short key press is more likely to be seen.
+pub fn scan() -> u32 {
+    let mask: u32 = 0;
+    let ok: bool = false;
+    let first: u32 = scan_once();
+    if first != 0xFFFFFFFFu32 { mask = mask | first; ok = true; }
+    let second: u32 = scan_once();
+    if second != 0xFFFFFFFFu32 { mask = mask | second; ok = true; }
+    let third: u32 = scan_once();
+    if third != 0xFFFFFFFFu32 { mask = mask | third; ok = true; }
+    if !ok { return 0xFFFFFFFFu32; }
+    return mask;
+}
+
 // Keypad layout: 1 2 3 / 4 5 6 / 7 8 9 / * 0 #.
 // 2 up, 8 down, 4 left, 6 right, 5 fire, 0 use.
 // Bit 0 up, 1 down, 2 left, 3 right, 4 fire, 5 use.
-pub fn input() -> u32 {
-    INPUT_ERROR = false;
-    let raw: u32 = scan();
-    if raw == 0xFFFFFFFFu32 {
-        INPUT_ERROR = true;
-        @write_volatile_u32(LAST_INPUT_BASE, 0u32);
-        return 0;
-    }
+fn map_raw(raw: u32) -> u32 {
     let out: u32 = 0;
     if (raw & (1u32 << 1u32)) != 0 { out = out | 1u32; }
     if (raw & (1u32 << 7u32)) != 0 { out = out | 2u32; }
@@ -464,8 +475,35 @@ pub fn input() -> u32 {
     if (raw & (1u32 << 5u32)) != 0 { out = out | 8u32; }
     if (raw & (1u32 << 4u32)) != 0 { out = out | 16u32; }
     if (raw & (1u32 << 10u32)) != 0 { out = out | 32u32; }
+    return out;
+}
+
+pub fn input() -> u32 {
+    INPUT_ERROR = false;
+    let raw: u32 = scan();
+    if raw == 0xFFFFFFFFu32 {
+        INPUT_ERROR = true;
+        LATCHED_INPUT = 0u32;
+        PENDING_INPUT = 0u32;
+        @write_volatile_u32(LAST_INPUT_BASE, 0u32);
+        return 0;
+    }
+    let current: u32 = map_raw(raw);
+    // Hold movement/use for one extra frame so a brief contact dropout
+    // does not stop a held key; fire is not latched to avoid extra shots.
+    let out: u32 = current | (LATCHED_INPUT & 0x2Fu32) | PENDING_INPUT;
+    LATCHED_INPUT = current & 0x2Fu32;
+    PENDING_INPUT = 0u32;
     @write_volatile_u32(LAST_INPUT_BASE, out);
     return out;
+}
+
+// Sample once mid-frame so a press shorter than a frame has a second
+// chance to be seen; the result is merged into the next input() call.
+pub fn poll_input() {
+    let raw: u32 = scan_once();
+    if raw == 0xFFFFFFFFu32 { return; }
+    PENDING_INPUT = PENDING_INPUT | map_raw(raw);
 }
 
 pub fn set_state(v: u32) { @write_volatile_u32(STATE_BASE, v); }
