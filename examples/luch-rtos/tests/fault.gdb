@@ -11,6 +11,7 @@ def field(key):
     return int(f[key])
 def addr(symbol):
     return int(gdb.parse_and_eval("(unsigned)&" + symbol)) & ~1
+assert int(gdb.parse_and_eval("$pc")) == addr("rtos_fault_park"), gdb.selected_frame()
 assert field("magic") == 0x4c464c54 and field("version") == 1
 print(gdb.execute("p/x rtos_fault", to_string=True))
 assert field("task_id") == 2

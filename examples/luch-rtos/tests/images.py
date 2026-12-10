@@ -1,12 +1,16 @@
 """Verify linked SRAM images against the board startup and interrupt ABI."""
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LLVM = Path(os.getenv("LUCH_LLVM_BIN", "/usr/lib/llvm-23/bin"))
+PORT = {name: int(value) for name, value in re.findall(
+    r"pub const (PORT_\w+): u32 = (\d+);", (ROOT / "config.luch").read_text())}
+MIN_MSP_BYTES = 2048  # independent linker contract in compiler/runtime/qemu.ld
 
 
 def verify(board, vectors):
@@ -20,8 +24,11 @@ def verify(board, vectors):
     symbols = {parts[2]: int(parts[0], 16) for line in output.splitlines()
                if len(parts := line.split()) == 3}
     assert table[0] == 0x20020000 and symbols["__vector_table"] == 0x20000000
-    assert symbols["_ebss"] <= table[0] - 2048
-    assert all(not addr or addr & 1 and 0x20000000 <= addr < 0x20000000 + len(binary)
+    assert symbols["_ebss"] <= table[0] - MIN_MSP_BYTES
+    arena, end = symbols["rtos_arena"], symbols["rtos_arena_end"]
+    assert symbols["_sbss"] <= arena < end <= symbols["_ebss"] and arena % 8 == 0
+    assert end - arena == PORT["PORT_TASK_SLOTS"] * PORT["PORT_STACK_BYTES"]
+    assert all(not addr or addr & 1 and 0x20000000 <= (addr & ~1) < 0x20000000 + len(binary)
                for addr in table[1:])
     for index, handler in [(1, "Reset_Handler"), (11, "rtos_svc"), (14, "rtos_pendsv"),
                            (15, "__luch_irq_15"), (87, "__luch_irq_87")]:

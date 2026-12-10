@@ -98,6 +98,7 @@ test_mpu:
     bne 5f
     mrs r3, psp
     sub r3, #32
+    bic r3, #31                 /* RBAR[4:0] are VALID/REGION, not address */
 5:  str r3, [r1, #8]
     movs r2, #9                /* enabled, 32 bytes, no access */
     str r2, [r1, #12]

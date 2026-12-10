@@ -30,6 +30,8 @@ __wrap_luch_main:
     ldr r0, =SYSTICK
     movs r1, #0
     str r1, [r0]
+    ldr r0, =0x40000000          /* TIM2_CR1: owned by the SRAM port */
+    str r1, [r0]                 /* clock already enabled on a warm restart */
     ldr r0, =ICSR
     ldr r1, =0x0a000000          /* clear pending PendSV and SysTick */
     str r1, [r0]
@@ -159,19 +161,28 @@ rtos_pendsv:
     ldr r2, =rtos_arena
     subs r3, r1, #1
     add r2, r2, r3, lsl #11
-    add r3, r2, #2048
-    cmp r0, r3
-    bhi rt_stack_fault
     ldr r3, [r2]
     ldr r12, =PAINT
     cmp r3, r12
     bne rt_stack_fault
+    add r3, r2, #(2048-32)       /* highest PSP for basic hardware frame */
+    tst lr, #0x10
+    it eq
+    subeq r3, #72                /* additional hardware FP words */
+    cmp r0, r3
+    bhi rt_stack_fault
     adds r2, #40
     tst lr, #0x10
     it eq
     addeq r2, #64
     cmp r0, r2
     blo rt_stack_fault
+    ldr r2, [r0, #28]            /* stacked xPSR[9]: alignment word above frame */
+    tst r2, #0x200
+    it ne
+    subne r3, #4
+    cmp r0, r3
+    bhi rt_stack_fault
     tst lr, #0x10
     it eq
     vstmdbeq r0!, {s16-s31}
