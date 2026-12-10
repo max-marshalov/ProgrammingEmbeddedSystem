@@ -1,4 +1,6 @@
 import os
+from contextlib import nullcontext
+import importlib.util
 from pathlib import Path
 import shutil
 import signal
@@ -7,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 COMPILER = Path(__file__).resolve().parents[2]
@@ -48,6 +51,22 @@ class DebuggerTest(unittest.TestCase):
         result = self.invoke("--batch", script)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("batch script completed", result.stdout)
+
+    def test_batch_script_does_not_run_after_failed_connect(self):
+        spec = importlib.util.spec_from_file_location("luch_debug", RUNNER)
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        marker = self.work / "batch-ran"
+        script = self.work / "mark.gdb"
+        script.write_text(f"python open({ascii(str(marker))}, 'w').close()\n", encoding="ascii")
+        # Reserve a loopback port without listening. Use real GDB and the
+        # normal CLI path, substituting only the emulator's advertised port.
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1", 0))
+            with patch.object(runner, "emulator", return_value=nullcontext((None, reserved.getsockname()[1]))):
+                status = runner.main([*map(str, self.cmd[2:]), "--batch", str(script)])
+        self.assertFalse(marker.exists(), "GDB executed the batch script despite a failed connection")
+        self.assertNotEqual(0, status)
 
     def test_image_mismatch_even_when_reset_vectors_match(self):
         damaged = self.work / "different.bin"
