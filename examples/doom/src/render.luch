@@ -9,6 +9,7 @@ import platform_flash as platform;
 import platform_qemu as platform;
 import sprite_ids;
 import actors;
+import weapon;
 
 const NEAR: i32 = 12 << 16;
 const CENTER_X: i32 = 64;
@@ -147,9 +148,15 @@ fn ratio16(num: i32, den: i32) -> i32 {
 
 fn adjust_light(light: u8) -> i32 {
     let l: i32 = light as i32;
-    if (STYLE & STYLE_CONTRAST) == 0u32 { return l; }
+    let e: i32 = (weapon.extra_light() as i32) * 16;
+    if (STYLE & STYLE_CONTRAST) == 0u32 {
+        let v0: i32 = l + e;
+        if v0 < 0 { return 0; }
+        if v0 > 255 { return 255; }
+        return v0;
+    }
     let c: i32 = ((l - 128) * CONTRAST) >> 4;
-    let v: i32 = c + 128 + BRIGHTNESS;
+    let v: i32 = c + 128 + BRIGHTNESS + e;
     if v < 0 { return 0; }
     if v > 255 { return 255; }
     return v;
@@ -501,7 +508,10 @@ pub fn frame() -> bool {
         i = i + 1;
     }
     render_node(map.node_count() - 1);
-    if !WALLS_ONLY { render_things(); }
+    if !WALLS_ONLY {
+        render_things();
+        weapon.draw();
+    }
     return true;
 }
 

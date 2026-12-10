@@ -7,6 +7,7 @@ import hud;
 import platform_qemu;
 import player;
 import render;
+import weapon;
 
 const VIDEO_BASE: u32 = 0x2001C000;
 const VIDEO_COUNT: u32 = 0x10008410;
@@ -30,6 +31,7 @@ pub fn run() {
     if frames == 0u32 || frames > MAX_FRAMES { platform_qemu.fail(5); return; }
     if stride == 0u32 { stride = 1u32; }
     if !player.spawn(map_index) { platform_qemu.fail(3); return; }
+    weapon.reset();
     actors.init();
     if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), map_index) {
         platform_qemu.fail(4);
@@ -42,6 +44,7 @@ pub fn run() {
         autopilot.step();
         player.pickup();
         player.tick();
+        weapon.tick(player.weapon(), player.take_move_event(), player.take_fire_event(), !player.dead());
         if autopilot.done() { platform_qemu.fail(6); return; }
         tick = tick + 1;
     }
@@ -52,6 +55,7 @@ pub fn run() {
         autopilot.step();
         player.pickup();
         player.tick();
+        weapon.tick(player.weapon(), player.take_move_event(), player.take_fire_event(), !player.dead());
         if since == 0u32 {
             render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
             if !render.frame() { platform_qemu.fail(7); return; }
