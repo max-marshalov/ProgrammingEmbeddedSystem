@@ -1,0 +1,501 @@
+// First-person weapon psprite: state machine, bob, stencil rasterizer.
+// The module reads only its own state and the asset container; gameplay code
+// feeds it a weapon id, movement and a fire edge.
+import asset;
+#[cfg(profile = "flash")]
+import platform_flash as platform;
+#[cfg(not(profile = "flash"))]
+import platform_qemu as platform;
+import weapon_ids;
+
+const NONE: u8 = 0u8;
+const READY: u8 = 1u8;
+const FIRE: u8 = 2u8;
+const LOWER: u8 = 3u8;
+const RAISE: u8 = 4u8;
+
+const VIEW_H: i32 = 56;
+const WEAPON_TOP: i32 = 32;
+const WEAPON_BOTTOM: i32 = 128;
+const STEP: i32 = 16;
+const STEPS: u8 = 6u8;
+
+static W_STATE: u8 = NONE;
+static W_VIS_ID: u8 = 0u8;
+static W_TARGET_ID: u8 = 0u8;
+static W_STEP: u8 = 0u8;
+static W_TICS: u8 = 0u8;
+static W_REFIRE: bool = false;
+static W_LATCH: bool = false;
+static W_SY: i32 = WEAPON_TOP;
+static W_PHASE: u8 = 0u8;
+static W_READY_TICS: u8 = 0u8;
+static W_READY_ALT: bool = false;
+
+static W_FLASH_ACTIVE: bool = false;
+static W_FLASH_STEP: u8 = 0u8;
+static W_FLASH_TICS: u8 = 0u8;
+static W_LIGHT: u8 = 0u8;
+
+static WMASK: u8[1024] = [0u8; 1024];
+static WBITS: u8[1024] = [0u8; 1024];
+static WMINX: i32 = 128;
+static WMAXX: i32 = -1;
+static WMINY: i32 = VIEW_H;
+static WMAXY: i32 = -1;
+static W_LAST_X0: i32 = 0;
+static W_LAST_Y0: i32 = 0;
+static W_LAST_DW: i32 = 0;
+
+static BOB_X: i32[10] = [0, 1, 2, 2, 1, 0, -1, -2, -2, -1];
+static BOB_Y: i32[10] = [0, -1, -1, -2, -2, -1, 0, 1, 1, 2];
+
+// READY sprite by weapon id (5 and 6 are unsupported and never drawn).
+static READY_SPRITE: u32[8] = [
+    0xFFFFFFFFu32,
+    weapon_ids.W_PISG_A,
+    weapon_ids.W_SHTG_A,
+    weapon_ids.W_CHGG_A,
+    weapon_ids.W_MISG_A,
+    0xFFFFFFFFu32,
+    0xFFFFFFFFu32,
+    weapon_ids.W_SAWG_C
+];
+
+// Flat fire pools: FIRE_START[id] is the first entry, FIRE_LEN[id] its length.
+static FIRE_SPRITE: u32[20] = [
+    weapon_ids.W_PISG_A, weapon_ids.W_PISG_B, weapon_ids.W_PISG_C, weapon_ids.W_PISG_B,
+    weapon_ids.W_SHTG_A, weapon_ids.W_SHTG_A, weapon_ids.W_SHTG_B, weapon_ids.W_SHTG_C,
+    weapon_ids.W_SHTG_D, weapon_ids.W_SHTG_C, weapon_ids.W_SHTG_B, weapon_ids.W_SHTG_A,
+    weapon_ids.W_SHTG_A, weapon_ids.W_CHGG_A, weapon_ids.W_CHGG_B,
+    weapon_ids.W_MISG_B, weapon_ids.W_MISG_B, weapon_ids.W_MISG_B,
+    weapon_ids.W_SAWG_A, weapon_ids.W_SAWG_B
+];
+static FIRE_COUNT: u8[20] = [
+    2, 3, 2, 2,
+    1, 3, 2, 2, 2, 2, 2, 1, 3,
+    1, 1,
+    3, 1, 5,
+    2, 2
+];
+static FIRE_START: u8[8] = [0, 0, 4, 13, 15, 0, 0, 18];
+static FIRE_LEN: u8[8] = [0, 4, 9, 2, 3, 0, 0, 2];
+
+// Flash pools: sprite, duration, light segments (1 or 2).
+static FLASH_SPRITE: u32[9] = [
+    weapon_ids.W_PISF_A,
+    weapon_ids.W_SHTF_A, weapon_ids.W_SHTF_B,
+    weapon_ids.W_CHGF_A, weapon_ids.W_CHGF_B,
+    weapon_ids.W_MISF_A, weapon_ids.W_MISF_B, weapon_ids.W_MISF_C, weapon_ids.W_MISF_D
+];
+static FLASH_COUNT: u8[9] = [3, 2, 2, 1, 1, 3, 2, 2, 2];
+static FLASH_LIGHT: u8[9] = [1, 1, 2, 1, 2, 1, 2, 2, 2];
+static FLASH_START: u8[8] = [0, 0, 1, 3, 5, 0, 0, 0];
+static FLASH_LEN: u8[8] = [0, 1, 2, 2, 4, 0, 0, 0];
+
+fn is_auto(id: u8) -> bool {
+    if id == 1u8 || id == 2u8 || id == 3u8 || id == 7u8 { return true; }
+    return false;
+}
+
+fn supported(id: u8) -> bool {
+    if id == 1u8 || id == 2u8 || id == 3u8 || id == 4u8 || id == 7u8 { return true; }
+    return false;
+}
+
+fn scale40(v: i32) -> i32 {
+    if v >= 0 { return (v * 2) / 5; }
+    return -(((-v) * 2) / 5);
+}
+
+pub fn reset() {
+    W_STATE = NONE;
+    W_VIS_ID = 0u8;
+    W_TARGET_ID = 0u8;
+    W_STEP = 0u8;
+    W_TICS = 0u8;
+    W_REFIRE = false;
+    W_LATCH = false;
+    W_SY = WEAPON_TOP;
+    W_PHASE = 0u8;
+    W_READY_TICS = 0u8;
+    W_READY_ALT = false;
+    W_FLASH_ACTIVE = false;
+    W_FLASH_STEP = 0u8;
+    W_FLASH_TICS = 0u8;
+    W_LIGHT = 0u8;
+}
+
+fn start_lower() {
+    W_STATE = LOWER;
+    W_STEP = 0u8;
+    W_TICS = 0u8;
+    W_SY = WEAPON_TOP;
+    W_FLASH_ACTIVE = false;
+    W_LIGHT = 0u8;
+}
+
+fn start_fire() {
+    W_STATE = FIRE;
+    W_STEP = 0u8;
+    W_REFIRE = false;
+    let first: u32 = FIRE_START[W_VIS_ID as u32] as u32;
+    W_TICS = FIRE_COUNT[first];
+    start_flash();
+}
+
+fn start_flash() {
+    let len: u8 = FLASH_LEN[W_VIS_ID as u32];
+    if len == 0u8 {
+        W_FLASH_ACTIVE = false;
+        W_FLASH_STEP = 0u8;
+        W_FLASH_TICS = 0u8;
+        W_LIGHT = 0u8;
+        return;
+    }
+    let first: u32 = FLASH_START[W_VIS_ID as u32] as u32;
+    W_FLASH_ACTIVE = true;
+    W_FLASH_STEP = 0u8;
+    W_FLASH_TICS = FLASH_COUNT[first];
+    W_LIGHT = FLASH_LIGHT[first];
+}
+
+fn update_flash() {
+    if !W_FLASH_ACTIVE { return; }
+    if W_FLASH_TICS > 0u8 { W_FLASH_TICS = W_FLASH_TICS - 1u8; }
+    if W_FLASH_TICS > 0u8 { return; }
+    W_FLASH_STEP = W_FLASH_STEP + 1u8;
+    let len: u8 = FLASH_LEN[W_VIS_ID as u32];
+    if W_FLASH_STEP >= len {
+        W_FLASH_ACTIVE = false;
+        W_FLASH_STEP = 0u8;
+        W_LIGHT = 0u8;
+        return;
+    }
+    let idx: u32 = FLASH_START[W_VIS_ID as u32] as u32 + W_FLASH_STEP as u32;
+    W_FLASH_TICS = FLASH_COUNT[idx];
+    W_LIGHT = FLASH_LIGHT[idx];
+}
+
+fn advance_fire() {
+    W_STEP = W_STEP + 1u8;
+    let len: u8 = FIRE_LEN[W_VIS_ID as u32];
+    if W_STEP >= len {
+        if W_REFIRE && is_auto(W_VIS_ID) {
+            start_fire();
+        } else {
+            W_STATE = READY;
+            W_STEP = 0u8;
+            W_TICS = 0u8;
+        }
+        return;
+    }
+    let idx: u32 = FIRE_START[W_VIS_ID as u32] as u32 + W_STEP as u32;
+    W_TICS = FIRE_COUNT[idx];
+}
+
+fn update_bob(moving: bool) {
+    if moving && W_STATE != LOWER && W_STATE != RAISE {
+        W_PHASE = W_PHASE + 1u8;
+        if W_PHASE >= 10u8 { W_PHASE = 0u8; }
+    } else {
+        W_PHASE = 0u8;
+    }
+    if W_STATE == READY {
+        W_READY_TICS = W_READY_TICS + 1u8;
+        if W_READY_TICS >= 4u8 {
+            W_READY_TICS = 0u8;
+            W_READY_ALT = !W_READY_ALT;
+        }
+    }
+}
+
+pub fn tick(cur_id: u8, moving: bool, attempt: bool, alive: bool) {
+    if !alive || !supported(cur_id) {
+        reset();
+        W_LATCH = attempt;
+        return;
+    }
+    if W_VIS_ID == 0u8 {
+        W_VIS_ID = cur_id;
+        W_TARGET_ID = cur_id;
+        W_STATE = READY;
+        W_STEP = 0u8;
+        W_SY = WEAPON_TOP;
+    }
+    if cur_id != W_TARGET_ID {
+        W_TARGET_ID = cur_id;
+        if W_STATE == READY { start_lower(); }
+    }
+
+    update_bob(moving);
+    update_flash();
+
+    if W_STATE == READY {
+        if attempt && (!W_LATCH || is_auto(W_VIS_ID)) { start_fire(); }
+    } else if W_STATE == FIRE {
+        if attempt && is_auto(W_VIS_ID) { W_REFIRE = true; }
+        if W_TICS > 0u8 { W_TICS = W_TICS - 1u8; }
+        if W_TICS == 0u8 { advance_fire(); }
+    } else if W_STATE == LOWER {
+        W_SY = W_SY + STEP;
+        W_STEP = W_STEP + 1u8;
+        if W_STEP >= STEPS {
+            W_VIS_ID = W_TARGET_ID;
+            W_SY = WEAPON_BOTTOM;
+            W_STATE = RAISE;
+            W_STEP = 0u8;
+        }
+    } else if W_STATE == RAISE {
+        W_SY = W_SY - STEP;
+        W_STEP = W_STEP + 1u8;
+        if W_STEP >= STEPS {
+            W_SY = WEAPON_TOP;
+            W_STATE = READY;
+            W_STEP = 0u8;
+        }
+    }
+    W_LATCH = attempt;
+}
+
+pub fn extra_light() -> u8 { return W_LIGHT; }
+pub fn state() -> u8 { return W_STATE; }
+pub fn step() -> u8 { return W_STEP; }
+pub fn visible_id() -> u8 { return W_VIS_ID; }
+pub fn last_x0() -> i32 { return W_LAST_X0; }
+pub fn last_y0() -> i32 { return W_LAST_Y0; }
+pub fn last_dw() -> i32 { return W_LAST_DW; }
+pub fn min_x() -> i32 { return WMINX; }
+pub fn max_x() -> i32 { return WMAXX; }
+pub fn min_y() -> i32 { return WMINY; }
+pub fn max_y() -> i32 { return WMAXY; }
+
+fn bob_x() -> i32 {
+    if W_PHASE >= 10u8 { return 0; }
+    return BOB_X[W_PHASE as u32];
+}
+fn bob_y() -> i32 {
+    if W_PHASE >= 10u8 { return 0; }
+    return BOB_Y[W_PHASE as u32];
+}
+
+pub fn frame() -> u32 {
+    if W_VIS_ID == 0u8 { return 0xFFFFFFFFu32; }
+    if W_STATE == FIRE {
+        let idx: u32 = FIRE_START[W_VIS_ID as u32] as u32 + W_STEP as u32;
+        return FIRE_SPRITE[idx];
+    }
+    if W_VIS_ID == 7u8 && W_READY_ALT { return weapon_ids.W_SAWG_D; }
+    return READY_SPRITE[W_VIS_ID as u32];
+}
+
+pub fn flash_frame() -> u32 {
+    if !W_FLASH_ACTIVE { return 0xFFFFFFFFu32; }
+    let idx: u32 = FLASH_START[W_VIS_ID as u32] as u32 + W_FLASH_STEP as u32;
+    return FLASH_SPRITE[idx];
+}
+
+// ---- stencil rasterizer -------------------------------------------------
+
+fn mask_set(x: i32, y: i32, white: bool) {
+    if x < 0 || x >= 128 || y < 0 || y >= VIEW_H { return; }
+    let idx: u32 = (y * 16 + (x >> 3)) as u32;
+    let bit: u8 = (0x80u8 >> ((x & 7) as u32)) as u8;
+    WMASK[idx] = WMASK[idx] | bit;
+    if white { WBITS[idx] = WBITS[idx] | bit; }
+    if x < WMINX { WMINX = x; }
+    if x > WMAXX { WMAXX = x; }
+    if y < WMINY { WMINY = y; }
+    if y > WMAXY { WMAXY = y; }
+}
+
+fn mask_at(x: i32, y: i32) -> bool {
+    if x < 0 || x >= 128 || y < 0 || y >= VIEW_H { return false; }
+    let idx: u32 = (y * 16 + (x >> 3)) as u32;
+    let bit: u8 = (0x80u8 >> ((x & 7) as u32)) as u8;
+    return (WMASK[idx] & bit) != 0u8;
+}
+
+fn white_at(x: i32, y: i32) -> bool {
+    if x < 0 || x >= 128 || y < 0 || y >= VIEW_H { return false; }
+    let idx: u32 = (y * 16 + (x >> 3)) as u32;
+    let bit: u8 = (0x80u8 >> ((x & 7) as u32)) as u8;
+    return (WBITS[idx] & bit) != 0u8;
+}
+
+fn white_set(x: i32, y: i32) {
+    if x < 0 || x >= 128 || y < 0 || y >= VIEW_H { return; }
+    let idx: u32 = (y * 16 + (x >> 3)) as u32;
+    let bit: u8 = (0x80u8 >> ((x & 7) as u32)) as u8;
+    WBITS[idx] = WBITS[idx] | bit;
+}
+
+fn clear_mask() {
+    let i: u32 = 0u32;
+    while i < 1024u32 {
+        WMASK[i] = 0u8;
+        WBITS[i] = 0u8;
+        i = i + 1u32;
+    }
+    WMINX = 128;
+    WMAXX = -1;
+    WMINY = VIEW_H;
+    WMAXY = -1;
+}
+
+fn flush_pixel(x: i32, y: i32, cover: u32, white: u32) {
+    if cover == 0u32 || y < 0 || y >= VIEW_H { return; }
+    mask_set(x, y, white * 2u32 >= cover);
+}
+
+fn outline() {
+    if WMAXX < WMINX || WMAXY < WMINY { return; }
+    let y: i32 = WMINY - 1;
+    if y < 0 { y = 0; }
+    let y1: i32 = WMAXY + 1;
+    if y1 > VIEW_H - 1 { y1 = VIEW_H - 1; }
+    while y <= y1 {
+        let x: i32 = WMINX - 1;
+        if x < 0 { x = 0; }
+        let x1: i32 = WMAXX + 1;
+        if x1 > 127 { x1 = 127; }
+        while x <= x1 {
+            if mask_at(x, y)
+                && (!mask_at(x - 1, y) || !mask_at(x + 1, y)
+                    || !mask_at(x, y - 1) || !mask_at(x, y + 1)) {
+                white_set(x, y);
+            }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+}
+
+fn blit() {
+    if WMAXX < WMINX || WMAXY < WMINY { return; }
+    let y: i32 = WMINY;
+    while y <= WMAXY {
+        let x: i32 = WMINX;
+        while x <= WMAXX {
+            if mask_at(x, y) { platform.plot(x, y, white_at(x, y)); }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+}
+
+fn draw_flash(sid: u32, sy: i32, bx: i32, by: i32) {
+    let w: i32 = asset.sprite_width(sid) as i32;
+    let h: i32 = asset.sprite_height(sid) as i32;
+    if w <= 0 || h <= 0 { return; }
+    let left: i32 = asset.sprite_left(sid) as i32;
+    let top: i32 = asset.sprite_top(sid) as i32;
+    let x0: i32 = scale40(1 - left) + bx;
+    let y0: i32 = VIEW_H + scale40((sy - top) - 168) + by;
+    let dw: i32 = (w * 2) / 5;
+    if dw < 1 { return; }
+    let x: i32 = x0;
+    if x < 0 { x = 0; }
+    let x1: i32 = x0 + dw - 1;
+    if x1 > 127 { x1 = 127; }
+    while x <= x1 {
+        let scol: i32 = ((x - x0) * 5) / 2;
+        if scol < w {
+            let posts: u32 = asset.sprite_post_count(sid, scol as u32) as u32;
+            let p: u32 = 0u32;
+            while p < posts {
+                let ptop: u32 = asset.sprite_post_top(sid, scol as u32, p) as u32;
+                let len: u32 = asset.sprite_post_len(sid, scol as u32, p) as u32;
+                let data: u32 = asset.sprite_post_data(sid, scol as u32, p);
+                let r: u32 = 0u32;
+                while r < len {
+                    let dy: i32 = y0 + (((ptop + r) as i32) * 2) / 5;
+                    if dy >= 0 && dy < VIEW_H && asset.sprite_post_bit_at(data, r) {
+                        platform.plot(x, dy, true);
+                    }
+                    r = r + 1u32;
+                }
+                p = p + 1u32;
+            }
+        }
+        x = x + 1;
+    }
+}
+
+fn draw_body(sid: u32, sy: i32, bx: i32, by: i32) {
+    let w: i32 = asset.sprite_width(sid) as i32;
+    let h: i32 = asset.sprite_height(sid) as i32;
+    if w <= 0 || h <= 0 { return; }
+    let left: i32 = asset.sprite_left(sid) as i32;
+    let top: i32 = asset.sprite_top(sid) as i32;
+    let x0: i32 = scale40(1 - left) + bx;
+    let y0: i32 = VIEW_H + scale40((sy - top) - 168) + by;
+    let dw: i32 = (w * 2) / 5;
+    if dw < 1 { return; }
+    W_LAST_X0 = x0;
+    W_LAST_Y0 = y0;
+    W_LAST_DW = dw;
+    clear_mask();
+    let x: i32 = x0;
+    if x < 0 { x = 0; }
+    let x1: i32 = x0 + dw - 1;
+    if x1 > 127 { x1 = 127; }
+    while x <= x1 {
+        let scol: i32 = ((x - x0) * 5) / 2;
+        if scol < w {
+            let posts: u32 = asset.sprite_post_count(sid, scol as u32) as u32;
+            let p: u32 = 0u32;
+            let dy_cur: i32 = -1;
+            let cover: u32 = 0u32;
+            let white: u32 = 0u32;
+            while p < posts {
+                let ptop: u32 = asset.sprite_post_top(sid, scol as u32, p) as u32;
+                let len: u32 = asset.sprite_post_len(sid, scol as u32, p) as u32;
+                let data: u32 = asset.sprite_post_data(sid, scol as u32, p);
+                let r: u32 = 0u32;
+                while r < len {
+                    let dy: i32 = y0 + (((ptop + r) as i32) * 2) / 5;
+                    if dy != dy_cur {
+                        flush_pixel(x, dy_cur, cover, white);
+                        dy_cur = dy;
+                        cover = 0u32;
+                        white = 0u32;
+                    }
+                    cover = cover + 1u32;
+                    if asset.sprite_post_bit_at(data, r) { white = white + 1u32; }
+                    r = r + 1u32;
+                }
+                p = p + 1u32;
+            }
+            flush_pixel(x, dy_cur, cover, white);
+        }
+        x = x + 1;
+    }
+    outline();
+    blit();
+}
+
+pub fn draw() {
+    if W_STATE == NONE || W_VIS_ID == 0u8 { return; }
+    let sid: u32 = frame();
+    if sid == 0xFFFFFFFFu32 { return; }
+    draw_body(sid, W_SY, bob_x(), bob_y());
+    let fid: u32 = flash_frame();
+    if fid != 0xFFFFFFFFu32 { draw_flash(fid, W_SY, bob_x(), bob_y()); }
+}
+
+#[cfg(feature = "probe_weapon")]
+pub fn debug_show(id: u8, step: i32, flash: bool) {
+    W_VIS_ID = id;
+    W_TARGET_ID = id;
+    W_SY = WEAPON_TOP;
+    W_PHASE = 0u8;
+    W_STATE = READY;
+    W_STEP = 0u8;
+    if step >= 0 { W_STATE = FIRE; W_STEP = step as u8; }
+    W_FLASH_ACTIVE = flash;
+    W_FLASH_STEP = 0u8;
+    W_FLASH_TICS = 0u8;
+    W_LIGHT = 0u8;
+    if flash { W_LIGHT = 1u8; }
+}
