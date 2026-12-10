@@ -78,6 +78,14 @@ CCM-диагностику и FPS в JSON. Подробности — в `BOARD_
 HUD: `H` — HP, `A` — armor, `B` — bullets (текущий боезапас). Группы
 разделены промежутками; цифры 3×5, подписи `H/A/B` — легенда.
 
+В кадре также рисуется оружие от первого лица: пистолет, дробовик, пулемёт,
+ракетница и бензопила. Есть покой, выстрел, подъём/опускание, покачивание
+при ходьбе, вспышка и краткое повышение света. Кадры берутся из существующего
+контейнера и масштабируются в 2/5 на ходу, поэтому `doom_assets.bin` не
+меняется; плазма и BFG (id 5/6) в E1M1/E1M2 недоступны и не рисуются. Это
+намеренное отклонение от vanilla psprite-масштаба, см.
+[R-DOOM-3](../../specs/2026-12-10-doom-weapon.md).
+
 ## Диагностические программы
 
 Каждый пробник — отдельный `run` в `src/probes/`, выбор идёт через feature:
@@ -92,7 +100,7 @@ $LUCH src/main.luch --profile qemu \
 ровно одну программу из `probes/dispatch.luch`. Список имён: `probe_m0`,
 `probe_actors`, `probe_assets`, `probe_blockmap`, `probe_door`, `probe_exit`,
 `probe_key`, `probe_map`, `probe_player`, `probe_render`, `probe_video`, `probe_stream`,
-`probe_hud`, `probe_walk`, `probe_walls`. Без конкретного `probe_*` имя `probe` не разрешится; два
+`probe_hud`, `probe_walk`, `probe_walls`, `probe_weapon`. Без конкретного `probe_*` имя `probe` не разрешится; два
 конкретных пробника дают конфликт псевдонима.
 
 `probe_walls` — эталонный пробник стен: четыре 32-битных слова tape
@@ -117,6 +125,8 @@ COMPILER=../../../compiler/dist/linux/luch/bin/luch sh test_runtime.sh
 | `test_runtime.sh` | совпадение QEMU и host-кадра |
 | `test_render.sh`, `test_reference.sh` | рендер и эталонные камеры |
 | `test_hud.sh` | подписи H/A/B, промежутки и границы HUD |
+| `test_weapon_state.sh` | кадры, вспышки, свет, смена и сброс оружия |
+| `test_weapon_render.sh` | геометрия, клип над HUD, вспышка, детерминизм |
 | `test_determinism.sh` | повторяемость кадра |
 | `test_m4.sh`, `test_keys.sh`, `test_map.sh` | движение, двери, ключ, blockmap |
 | `test_doors.sh`, `test_exit.sh` | дверь special 1 и exit-переключатель |
