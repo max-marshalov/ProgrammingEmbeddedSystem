@@ -71,6 +71,31 @@ effect rules.
 
 ## Changelog
 
+- 2026-12-08: review round PR #21 (request changes от sergoops) выполнен:
+  CI перенесён в корень `.github/workflows/vscode-luch-ci.yml` (сборка JAR,
+  `set -e`, `npm ci`), закрыта гонка устаревших диагностик (счётчик запусков
+  на uri), грамматика (`0xFF`/`3.14`/`void`), normPath без понижения регистра
+  на posix, экранирование shell-аргументов сборки, асинхронная проверка Java,
+  фикстуры тестов в mkdtemp, file-URI через `pathToFileURL`, обещание `\0`
+  убрано из R-VSCODE-1 (в языке его нет), task-чекбоксы отмечены. Тесты
+  10+8+9+2 зелёные, `.vsix` 0.1.3 собирается. Открыто: rebase/merge на main,
+  судьба `prompts/2026-11-25.md` (добавлен базовым коммитом ветки).
+
+- 2026-12-08: создана и выполнена T-20261208-vscode-luch-test-coverage (spec
+  R-VSCODE-1): безголовый LSP-тест (fork `--node-ipc`: импорты несохранённого
+  документа, severity Error, реальные пути) и структурный тест грамматики;
+  сервер переведён на API `vscode-languageserver@^9` (`createServer()` в v9
+  отсутствовал — LSP падал при старте). `npm test`: 9 unit + 6 грамматика +
+  8 LSP + 2 интеграция. Найдено: workflow CI лежит во `vscode-luch/.github/`
+  и GitHub его не запускает — перенос в корень ждёт решения владельца.
+
+- 2026-12-08: создана и выполнена T-20261208-vscode-luch-fixes (spec
+  R-VSCODE-1): починен базовый цикл проверки `vscode-luch/` — временный файл
+  в каталоге исходника (относительные импорты резолвятся), `severity: Error`
+  (1), единый поиск JAR с sibling `../compiler`, диалог прошивки без `.elf`,
+  подсветка строковых литералов и `str`. `npm test` зелёный (9 unit + 2
+  интеграционных), `.vsix` собирается.
+
 - 2026-11-27: выполнена T-20261127-doom-review-fixes: profiler validation,
   canonical tape/dumps, exact render SHA-256, stream-limit/timeout tests и skip
   без GLib dev; документация и evidence согласованы. Коммиты `f5d554b4`, `9a1108166`.

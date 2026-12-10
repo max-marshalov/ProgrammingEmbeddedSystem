@@ -1,0 +1,7 @@
+fn main() {
+    let n: i32 = 0;
+    while n < 10 {
+        n = n + 1;
+    }
+    return;
+}
