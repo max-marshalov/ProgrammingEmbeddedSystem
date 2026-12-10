@@ -183,8 +183,8 @@ GPIOD `0x1000 → 0x2000`; после снятия breakpoints ODR продол�
 Для повторения аппаратных проверок при запущенном OpenOCD:
 
 ```bash
-gdb-multiarch build/f4discovery-debugger.elf -x verify-openocd-attached.gdb
-gdb-multiarch build/f4discovery-debugger.elf -x verify-openocd-runtime.gdb
+gdb-multiarch -nx --batch build/f4discovery-debugger.elf -x verify-openocd-attached.gdb
+gdb-multiarch -nx --batch build/f4discovery-debugger.elf -x verify-openocd-runtime.gdb
 ```
 
 ## Автоматическая проверка без платы

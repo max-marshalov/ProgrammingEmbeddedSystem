@@ -37,7 +37,7 @@ internal class Dap {
             suffix = (suffix shl 8) or byte
         }
         val length = Regex("(?im)^Content-Length: ?([0-9]+)\\r?$").find(
-            header.toString(Charsets.US_ASCII))?.groupValues?.get(1)?.toInt()
+            header.toString(Charsets.US_ASCII))?.groupValues?.get(1)?.toIntOrNull()
         require(length != null && length in 1..4_194_304) { "Invalid DAP Content-Length" }
         val bytes = input.readNBytes(length)
         require(bytes.size == length) { "Incomplete DAP request" }

@@ -36,11 +36,13 @@ internal class Dwarf(lines: Sequence<String>) {
         val attribute = Regex("""^\s+DW_AT_(\w+)\s+\((.*)\)$""")
         val parents = mutableListOf<Pair<Int, Die>>()
         var current: Die? = null
+        var dieCount = 0
         for (line in lines) {
             if (line.startsWith("0x")) {
                 val match = tag.matchEntire(line)
                 current = null
                 if (match == null) continue
+                require(++dieCount <= 100_000) { "DWARF entry limit exceeded" }
                 val (offset, indent, name) = match.destructured
                 val die = Die(name)
                 while (parents.isNotEmpty() && parents.last().first >= indent.length) parents.removeAt(parents.lastIndex)
@@ -116,6 +118,7 @@ internal class Dwarf(lines: Sequence<String>) {
 
     companion object {
         fun load(executable: String, elf: File): Dwarf {
+            require(elf.length() in 1..64L * 1024 * 1024) { "Missing or oversized ELF for live inspection" }
             val proc = ProcessBuilder(executable, "--debug-info", elf.absolutePath).redirectErrorStream(true).start()
             try {
                 val result = CompletableFuture.supplyAsync {

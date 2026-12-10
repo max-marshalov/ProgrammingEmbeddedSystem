@@ -13,8 +13,13 @@ internal class TclProbe(port: Int, private val targetName: String) : RunningRead
         require(targetName.matches(Regex("[A-Za-z_][A-Za-z0-9_.-]{0,63}"))) { "Invalid OpenOCD target name" }
     }
     private val socket = Socket().apply {
-        connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 1000)
-        soTimeout = 500
+        try {
+            connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 1000)
+            soTimeout = 500
+        } catch (e: Exception) {
+            close()
+            throw e
+        }
     }
     private val input = socket.getInputStream().buffered()
     private val output = socket.getOutputStream()

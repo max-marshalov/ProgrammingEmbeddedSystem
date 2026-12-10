@@ -41,6 +41,7 @@ private data class Definition(val layers: List<Element>) {
         }
         require(indices.size.toLong() == count) { "SVD dimension/index mismatch on $name" }
         for ((i, index) in indices.withIndex()) {
+            require(index.length <= 64) { "Oversized SVD dimension index" }
             val label = if ("%s" in name) name.replace("%s", index) else "$name[$index]"
             block(label, Math.multiplyExact(i.toLong(), stride))
         }
@@ -101,6 +102,7 @@ internal class Peripherals(file: File, device: String) {
 
     private fun index(element: Element, parent: String) {
         val name = element.value("name").orEmpty()
+        require(name.length <= 128) { "Oversized SVD name" }
         val path = if (parent.isEmpty()) name else "$parent.$name"
         definitions[path] = element
         paths[element] = path

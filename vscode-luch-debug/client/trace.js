@@ -23,11 +23,13 @@ function traceUi(context,command,active,v=require('vscode')) {
     }),{dispose(){for(const state of sessions.values()) state.socket.destroy();sessions.clear();}});
     command('stopTrace',async()=>{
         const session=active();
-        if(sessions.get(session?.id)?.managed) {
-            await session.customRequest('luch.trace.stop');
-            sessions.get(session.id).managed=false;
-        }
-        stop(session);
+        const state=sessions.get(session?.id);
+        try {
+            if(state?.managed) {
+                await session.customRequest('luch.trace.stop');
+                state.managed=false;
+            }
+        } finally { state?.socket.destroy(); }
     });
     command('startTrace',async()=>{
         const session=active();

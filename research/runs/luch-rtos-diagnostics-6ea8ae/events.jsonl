@@ -9,3 +9,4 @@
 {"at": "2026-12-07T15:04:30.346931+00:00", "type": "step", "step": "15", "status": "done", "chapter": null}
 {"at": "2026-12-07T15:04:39.759817+00:00", "type": "step", "step": "16", "status": "running", "chapter": null}
 {"at": "2026-12-07T15:06:56.054651+00:00", "type": "step", "step": "16", "status": "done", "chapter": null}
+{"at": "2026-12-10T13:12:56.171801+00:00", "type": "finish", "passed": true, "failed_checks": []}

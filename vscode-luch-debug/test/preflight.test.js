@@ -30,7 +30,7 @@ test('rejects invalid policies and addresses before opening any tool',()=>{
 test('validates ARM ELF then checks versions and opens only a TCP handshake',async t=>{
     const dir=await fs.mkdtemp(path.join(os.tmpdir(),'luch-preflight-'));
     const file=path.join(dir,'demo.elf');
-    t.after(async()=>{await fs.unlink(file);await fs.rmdir(dir);});
+    t.after(()=>fs.rm(dir,{recursive:true,force:true}));
     const config={...profile(),gdbPath:process.execPath};
     await fs.writeFile(file,Buffer.alloc(52));
     await assert.rejects(preflight(config,dir,process.execPath),/ARM ELF/);

@@ -28,7 +28,10 @@ function memoryBrowser(context, command, active, getState, changed) {
             try {
                 const base=/^(0x[0-9a-f]{1,8}|\d{1,10})$/i.test(expression) ? Number(expression) :
                     Number((await session.customRequest('luch.memory.resolve',{symbol:expression})).address);
-                const address='0x'+(base+offset).toString(16);
+                const start=base+offset;
+                if (!Number.isSafeInteger(start) || start<0 || start>0xffffffff)
+                    throw Error('Address outside the 32-bit target address space.');
+                const address='0x'+start.toString(16);
                 const result=state.state==='HALTED'
                     ? await session.customRequest('readMemory',{memoryReference:address,count})
                     : await session.customRequest('luch.memory.readRunning',{address,count,generation:state.generation});

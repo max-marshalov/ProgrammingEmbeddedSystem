@@ -24,9 +24,11 @@ test('Trace view captures RTT from loopback through Connect Trace',async()=>{
         traceUi(context,(k,fn)=>commands[k]=fn,()=>session,api);
         await commands.startTrace();
         const deadline=Date.now()+2000;
-        while(!provider.getChildren()[0].label.includes('Disconnected') && Date.now()<deadline)
+        while(!provider.getChildren()[0]?.label.includes('Disconnected') && Date.now()<deadline)
             await new Promise(resolve=>setTimeout(resolve,10));
         const lines=provider.getChildren().map(row=>row.label);
+        assert.equal(lines.length,3,`Expected a status and two RTT rows: ${lines}`);
+        assert.match(lines[0],/Disconnected/);
         assert.match(lines[1],/Счётчик 15$/);
         assert.match(lines[2],/последняя строка$/);
     } finally {

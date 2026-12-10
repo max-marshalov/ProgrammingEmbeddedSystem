@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const readline = require('node:readline');
 async function within(p, message, ms=20000) {
     let timer;
@@ -32,10 +33,13 @@ exports.run=async function(){
         onDidSendMessage(m){events.push(m);wake();}
     };}});
     async function event(name) {
+        const deadline=Date.now()+20000;
         for(;;) {
             const n=events.findIndex(m=>m.type==='event' && m.event===name);
             if(n>=0) return events.splice(n,1)[0].body;
-            await within(new Promise(resolve=>{wake=resolve;}),'Timeout waiting for '+name);
+            const remaining=deadline-Date.now();
+            if(remaining<=0) throw Error('Timeout waiting for '+name);
+            await within(new Promise(resolve=>{wake=resolve;}),'Timeout waiting for '+name,remaining);
         }
     }
     let session;
@@ -58,7 +62,9 @@ exports.run=async function(){
         assert.equal((await session.customRequest('evaluate',{expression:'local',frameId:frame.id})).result,'1');
         await v.debug.stopDebugging(session);
         await event('terminated');
-        require('node:fs').writeFileSync(path.join(root,'vscode-luch-debug','.test-host','host-result.json'),
+        const resultDir=path.join(root,'vscode-luch-debug','.test-host');
+        await fs.mkdir(resultDir,{recursive:true});
+        await fs.writeFile(path.join(resultDir,'host-result.json'),
             JSON.stringify({vscode:v.version,adapter:session.type,line:frame.line,local:'1',extensionPath:ext.extensionPath,time:new Date().toISOString()}));
         console.log('PASS VS Code F5: native Kotlin adapter, external QEMU, Luch source breakpoint and local value');
     } finally {

@@ -45,7 +45,16 @@ async function document(folder, create = false) {
     }
     return v.workspace.openTextDocument(uri);
 }
+const saves = new Map();
 async function save(item, updated) {
+    const key = uriFor(item.folder).toString();
+    const previous = saves.get(key) || Promise.resolve();
+    const pending = previous.catch(()=>{}).then(()=>saveDocument(item, updated));
+    saves.set(key, pending);
+    try { return await pending; }
+    finally { if (saves.get(key) === pending) saves.delete(key); }
+}
+async function saveDocument(item, updated) {
     trusted();
     const doc = await document(item.folder, true);
     const old = doc.getText();
@@ -67,10 +76,12 @@ function profiles(context, command) {
     const list = async () => {
         const result = [];
         for (const folder of v.workspace.workspaceFolders || []) {
-            const doc = await document(folder);
-            if (doc) jsonc.read(doc.getText()).forEach((config, index) => {
-                if (config.type === 'luch') result.push({ folder, index, config });
-            });
+            try {
+                const doc = await document(folder);
+                if (doc) jsonc.read(doc.getText()).forEach((config, index) => {
+                    if (config.type === 'luch') result.push({ folder, index, config });
+                });
+            } catch (e) { console.warn(`${folder.name}/.vscode/launch.json: ${e.message}`); }
         }
         return result;
     };

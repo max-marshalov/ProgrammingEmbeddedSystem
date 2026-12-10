@@ -96,6 +96,7 @@ function targetViews(context, command, active, status, changed) {
             .map(reg=>registerItem(session,reg,favorites,cache));
         if(row.kind!=='sfr') return [];
         const {fields}=await session.customRequest('luch.sfr.describe',{id:row.reg.id});
+        if(active()?.id!==session.id) return [];
         const sample=cache.sfrValues.get(row.reg.id);
         return fields.map(field=>{
             const fieldItem=item(field.name,'field',session.id);

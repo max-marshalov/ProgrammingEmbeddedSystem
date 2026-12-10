@@ -65,13 +65,19 @@ def prepare_image(elf, binary, work, objcopy):
 
 
 def qmp_message(stream):
-    while True:
-        line = stream.readline()
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        line = stream.readline(65537)
         if not line:
             raise RuntimeError("QEMU closed its QMP channel during startup")
+        if len(line) > 65536:
+            raise RuntimeError("Oversized QMP message")
         message = json.loads(line)
+        if not isinstance(message, dict):
+            raise RuntimeError("Expected a QMP object")
         if "event" not in message:
             return message
+    raise TimeoutError("Timed out waiting for a QMP reply")
 
 
 def gdb_port(server, qemu):
@@ -98,7 +104,12 @@ def gdb_port(server, qemu):
             reply = qmp_message(stream)
             if "return" not in reply:
                 raise RuntimeError(f"QEMU rejected {command}: {reply}")
-        for device in reply["return"]:
+        devices = reply["return"]
+        if not isinstance(devices, list):
+            raise RuntimeError("Expected a device list from query-chardev")
+        for device in devices:
+            if not isinstance(device, dict) or not all(isinstance(device.get(k), str) for k in ("label", "filename")):
+                raise RuntimeError("Invalid device in query-chardev reply")
             if device["label"] == "luch-gdb":
                 endpoint = re.search(r"tcp:127\.0\.0\.1:(\d+)(?:,|$)", device["filename"])
                 if endpoint:
@@ -149,14 +160,13 @@ def run_debugger(args, snapshot, port):
         command.extend(["-x", str(Path(__file__).with_name("luch_rtos_gdb.py").resolve())])
     connect = f"target remote {HOST}:{port}"
     if args.batch:
-        # A failed -ex can be masked by a later successful -x in batch mode.
-        # A single sourced command file stops at the first GDB error.
-        batch_path = args.batch.resolve().as_posix()
-        if "\n" in batch_path or "\r" in batch_path:
-            raise ValueError("GDB command file path contains a newline")
+        # A failed connect aborts its command file but GDB still processes
+        # later -x arguments. Guard the user's script with an explicit exit.
         session = snapshot.with_name("session.gdb")
-        session.write_text(f"{connect}\nsource {batch_path}\n", encoding="utf-8")
-        command += [str(snapshot), "-x", str(session)]
+        session.write_text(f"set $luch_connected = 0\n{connect}\nset $luch_connected = 1\n", encoding="ascii")
+        guard = snapshot.with_name("require-connection.gdb")
+        guard.write_text("if !$luch_connected\n  quit 1\nend\n", encoding="ascii")
+        command += [str(snapshot), "-x", str(session), "-x", str(guard), "-x", str(args.batch.resolve())]
     else:
         command += [str(snapshot), "-ex", connect]
     with subprocess.Popen(command) as process:
@@ -210,7 +220,7 @@ def main(argv=None):
                 print(f"GDB server: {HOST}:{port}\nELF: {snapshot}", flush=True)
                 if args.rtos:
                     extension = Path(__file__).with_name("luch_rtos_gdb.py").resolve().as_posix()
-                    print(f"In the external GDB: source {extension}", flush=True)
+                    print(f"In the external GDB: python import runpy; runpy.run_path({ascii(extension)})", flush=True)
                 return process.wait()
             return run_debugger(args, snapshot, port)
 

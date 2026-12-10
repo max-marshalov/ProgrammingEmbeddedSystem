@@ -46,11 +46,13 @@ function activate(context) {
     own(output,changed,status,v.debug.registerDebugAdapterDescriptorFactory('luch',{
         createDebugAdapterDescriptor(s) {
             trusted();
+            const jar=v.Uri.joinPath(context.extensionUri,'adapter','target','luch-debug-adapter.jar').fsPath;
+            if (!require('node:fs').existsSync(jar)) throw Error('Luch debug adapter missing. Build vscode-luch-debug/adapter with Maven or reinstall the VSIX.');
             const key=lease(s);
             if(key && leases.has(key) && leases.get(key)!==s.id) throw Error('This GDB endpoint already has a Luch session.');
             if(key) leases.set(key,s.id);
             return new v.DebugAdapterExecutable(v.workspace.getConfiguration('luch.debug').get('javaPath','java'),
-                ['-jar',v.Uri.joinPath(context.extensionUri,'adapter','target','luch-debug-adapter.jar').fsPath]);
+                ['-jar',jar]);
         }
     }),v.debug.registerDebugConfigurationProvider('luch',{
         provideDebugConfigurations:()=>templates,

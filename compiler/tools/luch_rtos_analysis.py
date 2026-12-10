@@ -88,8 +88,10 @@ class Replay:
         self.threshold = capture.get("ready_threshold")
         if self.threshold is not None:
             word(self.threshold, "ready_threshold")
-        self.periods = {int(task): word(period, "period")
-                        for task, period in capture.get("periods", {}).items()}
+        periods = capture.get("periods", {})
+        if not isinstance(periods, dict):
+            raise ValueError("periods must be an object mapping task IDs to periods")
+        self.periods = {int(task): word(period, "period") for task, period in periods.items()}
 
     def finding(self, kind, **evidence):
         self.diagnostics.append(dict(kind=kind, tick=self.tick, seq=self.seq, **evidence))

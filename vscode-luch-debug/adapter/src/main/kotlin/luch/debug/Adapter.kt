@@ -5,6 +5,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.concurrent.thread
@@ -13,9 +14,10 @@ internal class Session(val dap: Dap) : AutoCloseable {
     val lock = ReentrantLock(true)
     @Volatile var state = "DISCONNECTED"
         private set
-    @Volatile var epoch = 0L
-        private set
-    var generation = 0
+    private val stops = AtomicLong()
+    val epoch get() = stops.get()
+    private val connectedHalt = CompletableFuture<Unit>()
+    @Volatile var generation = 0
         private set
     private var target: Target? = null
     private lateinit var config: Obj
@@ -68,7 +70,7 @@ internal class Session(val dap: Dap) : AutoCloseable {
                     finished = true
                     return
                 }
-                epoch++
+                stops.incrementAndGet()
                 val reason = when (why) {
                     "breakpoint-hit" -> "breakpoint"
                     "watchpoint-trigger", "read-watchpoint-trigger", "access-watchpoint-trigger" -> "data breakpoint"
@@ -80,6 +82,7 @@ internal class Session(val dap: Dap) : AutoCloseable {
                     "allThreadsStopped" to true, "hitBreakpointIds" to r.data.str("bkptno").toIntOrNull()?.let { listOf(it) })
                 lastStop = stop
                 state = "HALTED"
+                connectedHalt.complete(Unit)
                 val waiter = breakpointStop
                 // Only consume the SIGINT requested for this edit. A coincident
                 // breakpoint, exception, completed step or user pause stays visible.
@@ -142,7 +145,8 @@ internal class Session(val dap: Dap) : AutoCloseable {
         gdb.cmd("-file-exec-and-symbols " + miQuote(device.elf.absolutePath.replace('\\','/')))
         check(gdb.cmd("-file-list-exec-source-files").items("files").isNotEmpty()) { "No source debug information in ELF" }
         gdb.cmd("-target-select remote $address")
-        // GDB/MI reports *stopped before ^connected for the supported remote backends.
+        try { connectedHalt.get(5, TimeUnit.SECONDS) }
+        catch (_: TimeoutException) { error("Server did not confirm a halt on connect") }
         check(state == "HALTED") { "Server did not confirm a halt on connect" }
         generation++
         if (launched && device.kind == "openocd") {
@@ -286,7 +290,7 @@ internal class Session(val dap: Dap) : AutoCloseable {
             val frame = gdb.cmd("-stack-info-frame").child("frame")
             check(frame.has("addr")) { "Reset halt unconfirmed" }
             generation++
-            epoch++
+            stops.incrementAndGet()
             change("HALTED")
             dap.event("invalidated")
             if (run) control("continue")

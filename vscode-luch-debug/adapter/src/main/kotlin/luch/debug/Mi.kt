@@ -95,7 +95,10 @@ internal class Gdb(exe: String, cwd: File, private val event: (Record) -> Unit,
             try {
                 process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
                     for (line in lines) {
-                        val r = parseMi(line) ?: continue
+                        val r = try { parseMi(line) } catch (e: RuntimeException) {
+                            event(Record("", '&', "", Obj(), "Ignoring malformed GDB/MI record: ${e.javaClass.simpleName}\n"))
+                            continue
+                        } ?: continue
                         val p = pending
                         if (r.kind == '^' && p?.token == r.token) p.result.complete(r)
                         else {

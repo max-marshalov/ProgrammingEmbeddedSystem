@@ -68,10 +68,15 @@ class Tcl(unittest.TestCase):
                 self.assertEqual(1,len(commands))
 
     def test_forbidden_address_before_connect(self):
-        run=subprocess.run(["java","-jar",str(JAR),"--qualify-tcl","1","stm32f4x.cpu","0x40000000","1","100"],
-            text=True,capture_output=True,timeout=4)
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            run=subprocess.run(["java","-jar",str(JAR),"--qualify-tcl",str(server.getsockname()[1]),
+                "stm32f4x.cpu","0x40000000","1","100"],text=True,capture_output=True,timeout=4)
+            server.setblocking(False)
+            with self.assertRaises(BlockingIOError):
+                server.accept()
         self.assertNotEqual(0,run.returncode)
-        self.assertNotIn("ConnectException",run.stderr)
 
 
 class OpenOcdPolicy(unittest.TestCase):
@@ -95,7 +100,8 @@ class OpenOcdPolicy(unittest.TestCase):
     def test_flash_before_breakpoints_and_reset_generation(self):
         c=self.c
         c.call("launch",dict(self.config,flashOnLaunch=True,verifyFlash=True,resetMode="system"))
-        c.call("setFunctionBreakpoints",{"breakpoints":[{"name":"main"}]})
+        bp=c.call("setFunctionBreakpoints",{"breakpoints":[{"name":"main"}]})
+        self.assertTrue(bp["breakpoints"][0]["verified"])
         cmds = self.transcript.read_text().splitlines()
         resets = [i for i, cmd in enumerate(cmds) if "monitor reset halt" in cmd]
         self.assertEqual(2, len(resets))
@@ -109,10 +115,12 @@ class OpenOcdPolicy(unittest.TestCase):
         c.call("configurationDone")
         c.event("stopped")
         before=c.call("luch.getTargetState")
+        before_reset=len(self.transcript.read_text().splitlines())
         c.call("luch.target.reset",{"after":"halt"})
         after=c.call("luch.getTargetState")
         self.assertGreater(after["generation"],before["generation"])
         cmds=self.transcript.read_text()
+        self.assertIn('-interpreter-exec console "monitor reset halt"',cmds.splitlines()[before_reset:])
         self.assertNotIn("-exec-continue",cmds)
         c.call("disconnect")
 
@@ -129,19 +137,25 @@ class OpenOcdPolicy(unittest.TestCase):
                     gdbPort=port, configFiles=["board.cfg"], llvmBin=LLVM))
 
     def test_owned_server_released_on_stop_eof_and_failed_launch(self):
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
+        # Reserve the ephemeral number throughout the test. On Linux a
+        # non-listening reusable socket can share the bind with the fixture.
+        reservation = self.reserve_port()
+        port = reservation.getsockname()[1]
         cfg = self.managed(port)
         for action in ("disconnect", "terminate", "eof", "verify-failure"):
             with self.subTest(action=action):
                 client = Client()
                 try:
                     client.call("initialize", {})
+                    record = self.work / "openocd.json"
+                    record.unlink(missing_ok=True)
                     if action == "verify-failure":
                         (self.work / "mismatch").touch()
-                    client.call("launch", cfg, ok=action != "verify-failure")
-                    child = json.loads((self.work / "openocd.json").read_text())
+                        client.call("launch", dict(cfg, flashOnLaunch=True, verifyFlash=True),
+                                    ok=False, error_contains="MIS-MATCHED")
+                    else:
+                        client.call("launch", cfg)
+                    child = json.loads(record.read_text())
                     self.assertEqual(["-s", self.scripts, "-c", "set LUCH_STLINK_DAP 1", "-f", "board.cfg"], child["args"][:6])
                     if action != "verify-failure":
                         client.call("configurationDone")
@@ -154,9 +168,18 @@ class OpenOcdPolicy(unittest.TestCase):
                     with self.assertRaises(ProcessLookupError):
                         os.kill(child["pid"], 0)
                     with socket.socket() as probe:
+                        probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
                         probe.bind(("127.0.0.1", port))
+                        probe.listen()
                 finally:
                     client.close()
+
+    def reserve_port(self):
+        reservation = socket.socket()
+        self.addCleanup(reservation.close)
+        reservation.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        reservation.bind(("127.0.0.1", 0))
+        return reservation
 
     def test_busy_port_rejects_managed_and_survives_external_attach(self):
         with socket.socket() as existing:
@@ -225,7 +248,9 @@ class OpenOcdPolicy(unittest.TestCase):
         self.assertEqual("Precise data bus error",rows["CFSR[9]"])
         self.assertEqual("0x20000030",rows["BFAR"])
         self.assertNotIn("MMFAR",rows)
-        self.assertNotIn("0xe000ed34",self.transcript.read_text())
+        reads=[cmd for cmd in self.transcript.read_text().splitlines() if cmd.startswith("-data-read-memory")]
+        self.assertCountEqual([f"-data-read-memory-bytes {addr} 4" for addr in
+            ("0xe000ed28","0xe000ed2c","0xe000ed30","0xe000ed24","0xe000ed38")], reads)
         self.c.call("luch.trace.start",{"source":"rtt"},ok=False)
         self.assertNotIn("monitor rtt",self.transcript.read_text())
 
@@ -240,6 +265,7 @@ class OpenOcdPolicy(unittest.TestCase):
         request={"source":src,"breakpoints":[{"line":74}]}
         bp=c.call("setBreakpoints",request)["breakpoints"][0]
         self.assertTrue(bp["verified"])
+        self.assertEqual((74,"main.luch"),(bp["line"],bp["source"]["path"]))
         self.assertEqual("RUNNING",c.call("luch.getTargetState")["state"])
         self.assertEqual(bp,c.call("setBreakpoints",request)["breakpoints"][0])
         self.assertEqual(1,self.transcript.read_text().count("-exec-interrupt"))
@@ -295,6 +321,7 @@ class OpenOcdPolicy(unittest.TestCase):
         regs={reg["id"]:reg for reg in catalog["registers"]}
         self.assertEqual([],catalog["warnings"])
         self.assertEqual("",regs["GPIOD.ODR"]["reason"])
+        self.assertEqual("0x40020c14",regs["GPIOD.ODR"]["address"])
         self.assertEqual("",regs["GPIOA.ODR"]["reason"])
         self.assertEqual("0x40020c94",regs["GPIOD.BANK1.STATUS"]["address"])
         self.assertTrue(regs["GPIOD.BANK1.STATUS"]["reason"])
@@ -306,6 +333,7 @@ class OpenOcdPolicy(unittest.TestCase):
         self.assertEqual("0x00000001",c.call("luch.sfr.read",{"id":"GPIOD.ODR"})["value"])
         c.call("disconnect")
         cmds=self.transcript.read_text()
+        self.assertIn("-data-read-memory-bytes 0x40020c14 4",cmds.splitlines())
         self.assertNotIn("monitor reset",cmds)
         self.assertNotIn("-target-download",cmds)
 

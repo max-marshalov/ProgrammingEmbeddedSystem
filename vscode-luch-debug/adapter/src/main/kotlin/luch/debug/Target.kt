@@ -26,7 +26,7 @@ internal class Qmp(private val socket: Socket) : RunningReader {
     private val output = socket.getOutputStream().bufferedWriter()
     init {
         socket.soTimeout = 800
-        check(parseJson(input.readLine()).has("QMP")) { "Invalid QMP greeting" }
+        check(parseJson(input.readLine() ?: error("QMP disconnected before greeting")).has("QMP")) { "Invalid QMP greeting" }
         execute(obj("execute" to "qmp_capabilities"))
     }
     private fun execute(request: Obj): com.google.gson.JsonElement {
@@ -120,10 +120,13 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
             for ((key, option) in mapOf("executable" to "--qemu", "llvmBin" to "--llvm-bin", "bin" to "--bin"))
                 if (server.has(key)) args.addAll(listOf(option, server.str(key)))
             var address: String? = null
+            var image: File? = null
             launch(args, { line ->
                 if (line.startsWith("GDB server: ")) address = endpoint(line.substringAfter(": "))
+                if (line.startsWith("ELF: ")) image = File(line.removePrefix("ELF: "))
                 val actual = address
-                if (actual != null && line.startsWith("ELF: ")) ready.complete(actual to File(line.removePrefix("ELF: ")))
+                val file = image
+                if (actual != null && file != null) ready.complete(actual to file)
             }, { ready.completeExceptionally(IllegalStateException("QEMU launcher exited; see Target Log")) })
             val (port, snapshot) = ready.get(timeout.toLong(), TimeUnit.MILLISECONDS)
             elf = snapshot
@@ -205,7 +208,7 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
         check(process?.isAlive == true) { "OpenOCD failed to bind its port" }
         if (tclPort != null) {
             try {
-                tclReady.get(timeout.toLong(), TimeUnit.MILLISECONDS)
+                tclReady.get(minOf(timeout, 5000).toLong(), TimeUnit.MILLISECONDS)
                 reader = TclProbe(tclPort, "stm32f4x.cpu")
             } catch (e: Exception) {
                 readerError = "OpenOCD Tcl unavailable on port $tclPort (${e.javaClass.simpleName}). Pause to sample via GDB."
@@ -216,17 +219,18 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
     }
 
     private fun stopProcesses() {
-        reader?.close()
+        try { reader?.close() } catch (e: java.io.IOException) { log("Failed to close live reader: ${e.message}\n") }
         process?.let { child ->
             // Let the CLI reap QEMU and clean its private snapshot, including on Windows.
             child.descendants().use { children -> children.forEach { it.destroyForcibly() } }
             if (kind != "qemu" || !child.waitFor(2, TimeUnit.SECONDS)) child.destroy()
             if (!child.waitFor(2, TimeUnit.SECONDS)) child.destroyForcibly().waitFor()
         }
-        cliCopy?.delete()
     }
 
     override fun close() {
-        try { stopProcesses() } finally { lease?.close() }
+        try { stopProcesses() } finally {
+            try { cliCopy?.delete() } finally { lease?.close() }
+        }
     }
 }

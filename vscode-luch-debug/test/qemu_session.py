@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import queue
 import subprocess
+import sys
 import threading
 import time
 import statistics
@@ -69,8 +70,23 @@ class Client:
 
     def close(self):
         self.proc.stdin.close()
-        self.proc.wait(timeout=12)
-        self.proc.stdout.close()
+        try:
+            self.proc.wait(timeout=12)
+        except subprocess.TimeoutExpired:
+            self.proc.terminate()  # Give the JVM shutdown hook a chance to reap its server.
+            try:
+                self.proc.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                if sys.platform.startswith("linux"):
+                    from endurance import children
+                    for child in children(self.proc.pid):
+                        try: os.kill(int(child), 9)
+                        except ProcessLookupError: pass
+                self.proc.kill()
+                self.proc.wait(timeout=4)
+            raise
+        finally:
+            self.proc.stdout.close()
 
 
 class Qemu(unittest.TestCase):
@@ -110,7 +126,13 @@ class Qemu(unittest.TestCase):
         regs = {reg["name"]:reg["value"] for reg in c.call("luch.registers.list")["registers"]}
         state = c.call("luch.getTargetState")
         auth = dict(confirmed=True, generation=state["generation"], stopEpoch=state["stopEpoch"])
-        c.call("luch.registers.write", dict(auth, name="r4", value=regs["r4"]))
+        expected = int(regs["r4"], 0) ^ 1
+        try:
+            c.call("luch.registers.write", dict(auth, name="r4", value=hex(expected)))
+            actual = {r["name"]:r["value"] for r in c.call("luch.registers.list")["registers"]}
+            self.assertEqual(expected, int(actual["r4"], 0))
+        finally:
+            c.call("luch.registers.write", dict(auth, name="r4", value=regs["r4"]))
         c.call("luch.registers.write", dict(auth, name="pc", value="0x1"), ok=False)
         addr = c.call("luch.memory.resolve", {"symbol":"sample.values[1]"})["address"]
         value = c.call("readMemory", {"memoryReference":addr, "count":4})["data"]
@@ -122,7 +144,9 @@ class Qemu(unittest.TestCase):
         c.call("luch.memory.write", dict(auth, address=addr, hex="1d000000"))
         c.call("setBreakpoints", dict(bp, breakpoints=[]))
         c.call("stepOut")
-        c.event("stopped")
+        caller = c.call("stackTrace", {"threadId":c.event("stopped")["threadId"]})["stackFrames"][0]
+        self.assertEqual("main", caller["name"])
+        self.assertIn(caller["line"], (12,13))
         c.call("variables", {"variablesReference": scopes[0]["variablesReference"]}, ok=False)
         c.call("luch.live.setExpressions", {"revision": 1, "expressions": [
             "counter", "sample.values[1]", "sample.fraction", "sample.signed", "counter*2", "local", "increment()", "sample",
@@ -186,6 +210,7 @@ class Qemu(unittest.TestCase):
         self.assertNotEqual(start["instructionPointerReference"],step("next","instruction")["instructionPointerReference"])
         c.call("disconnect")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "uses Linux procfs to identify the owned QEMU")
     def test_lost_target_terminates_without_a_client_command(self):
         from endurance import children
         c = self.c
@@ -206,8 +231,9 @@ class Qemu(unittest.TestCase):
         self.assertFalse(any(Path("/proc",p).exists() for p in descendants))
 
     def test_reject_flash_on_attach(self):
-        self.config.update(haltOnAttach=True, flashOnLaunch=True, server={"kind": "openocd", "mode": "external"})
-        self.c.call("attach", self.config, ok=False)
+        self.config.update(haltOnAttach=True, flashOnLaunch=True, server={
+            "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333"})
+        self.c.call("attach", self.config, ok=False, error_contains="flash/reset/entry are forbidden")
 
     def test_control_latency_and_round_robin_under_budget(self):
         c=self.c

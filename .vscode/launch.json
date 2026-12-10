@@ -164,7 +164,7 @@
             "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
             "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
             "MIMode": "gdb",
-            "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
             "miDebuggerServerAddress": "127.0.0.1:3333",
             "launchCompleteCommand": "exec-continue",
             "stopAtEntry": false,
@@ -181,10 +181,13 @@
                 { "text": "set $sp = 0x20020000" },
                 { "text": "set $pc = Reset_Handler" }
             ],
-            "sourceFileMap": {
-                "/mnt/c/": { "editorPath": "C:/", "useForBreakpoints": false }
-            },
-            "avoidWindowsConsoleRedirection": true
+            "windows": {
+                "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+                "sourceFileMap": {
+                    "/mnt/c/": { "editorPath": "C:/", "useForBreakpoints": false }
+                },
+                "avoidWindowsConsoleRedirection": true
+            }
         }
     ]
 }

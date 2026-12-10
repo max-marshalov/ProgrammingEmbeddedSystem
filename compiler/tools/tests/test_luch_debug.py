@@ -42,6 +42,13 @@ class DebuggerTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("Luch GDB source-level checks passed.", result.stdout)
 
+    def test_batch_filename_is_one_argument(self):
+        script = self.work / "проверка; пробел.gdb"
+        script.write_text("echo batch script completed\\n\n", encoding="utf-8")
+        result = self.invoke("--batch", script)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("batch script completed", result.stdout)
+
     def test_image_mismatch_even_when_reset_vectors_match(self):
         damaged = self.work / "different.bin"
         data = bytearray(self.binary.read_bytes())

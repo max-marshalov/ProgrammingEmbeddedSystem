@@ -34,6 +34,10 @@ def codes(result):
 
 
 class AnalysisTest(unittest.TestCase):
+    def test_periods_requires_an_object(self):
+        with self.assertRaisesRegex(ValueError, "periods must be an object"):
+            analysis.analyze(capture(snapshot(), [], periods=[]))
+
     def test_elapsed_ticks_wrap_irq_nesting_and_outermost_critical(self):
         # Recover elapsed time through one wrap, attribute each interval once.
         data = capture(snapshot(0xfffffffe, 1, [task(1, 5, "RUNNING")]), [

@@ -68,6 +68,7 @@ function liveUi(context, command) {
     }
     async function edit(s, action, expression) {
         const item=s.items.find(r=>r.expression===expression);
+        if (action==='edit' && !item) return;
         let items=s.items.map(r=>({...r}));
         if (action==='add' || action==='edit') {
             const editor=v.window.activeTextEditor;
@@ -96,7 +97,7 @@ function liveUi(context, command) {
             items.find(r=>r.expression===expression).unit=unit;
         }
         if (items.length>128) throw Error('Up to 128 Live Expressions.');
-        if (active()!==s || (action === 'edit' && !item)) return;
+        if (active()!==s) return;
         s.items=items;
         await context.workspaceState.update(s.key,items);
         if(!['format','unit'].includes(action)) await submit(s);
@@ -119,7 +120,11 @@ function liveUi(context, command) {
         if(msg.action==='ready') {subscriptions(); return;}
         if(!s?.ready) return;
         if(['add','edit','toggle','remove','format','unit','expand'].includes(msg.action)) await edit(s,msg.action,msg.expression);
-        else if(msg.action==='clear') {s.history.clear();draw();}
+        else if(msg.action==='clear') {
+            s.history.clear();
+            for (const view of views) view.key=undefined;
+            draw();
+        }
         else if(msg.action==='csv') await csv(s);
         else if(msg.action==='plot') tab(true);
         else if(msg.action==='memory' && s.rows.get(msg.expression)?.address)
@@ -139,8 +144,10 @@ function liveUi(context, command) {
         web.html=page(web,media,plot?'plot':'expressions',plot?['plot.js','live.js']:['live.js']);
         const msg=web.onDidReceiveMessage(data=>{
             const s=active();
-            if (!visible() || !data || (data.action!=='ready' &&
-                (!s || s.session.id!==data.sessionId || s.revision!==data.revision))) return;
+            if (!visible() || !data) return;
+            if (data.action!=='ready' && (!s || s.session.id!==data.sessionId)) return;
+            if (['edit','toggle','remove','format','unit','expand','memory'].includes(data.action) &&
+                s.revision!==data.revision) return;
             if(data.action==='ready') view.key=undefined;
             message(data).catch(e=>v.window.showErrorMessage(e.message));
         });
@@ -178,13 +185,14 @@ function liveUi(context, command) {
         const s=stateFor(session);
         try {
             const info=await session.customRequest('luch.getTargetState');
-            if (states.has(session.id) && !s.ready) updateState(s,info);
+            if (states.has(session.id) && !s.ready) {updateState(s,info);draw();}
         } catch(e) {s.reason=e.message;draw();}
     }),v.debug.onDidChangeActiveDebugSession(subscriptions),v.debug.onDidTerminateDebugSession(session=>{
         states.delete(session.id);draw();
     }),v.debug.onDidReceiveDebugSessionCustomEvent(e=>{
         if(e.session.type!=='luch') return;
-        const s=stateFor(e.session), b=e.body;
+        const s=states.get(e.session.id), b=e.body;
+        if (!s) return;
         if(e.event==='luch.target.state') {
             updateState(s,b);
         } else if(e.event==='luch.live.samples' && b.revision===s.revision && b.generation===s.generation && b.stopEpoch===s.epoch && b.state===s.state) {

@@ -9,9 +9,9 @@
     "15",
     "16"
   ],
-  "status": "running",
+  "status": "done",
   "started_at": "2026-12-07T14:58:10.267010+00:00",
-  "updated_at": "2026-12-07T15:06:56.067396+00:00",
+  "updated_at": "2026-12-10T13:12:56.171801+00:00",
   "budget_usd": null,
   "blocked_on": null,
   "steps": {
@@ -52,5 +52,10 @@
     "register": "survey",
     "inference_depth": "standard",
     "domain_notes": "Use primary manuals and upstream implementation. Distinguish the existing QEMU observation, a manufactured fixture, and actual scheduling."
+  },
+  "verify": {
+    "passed": true,
+    "at": "2026-12-10T13:12:56.171801+00:00",
+    "failed_checks": []
   }
 }

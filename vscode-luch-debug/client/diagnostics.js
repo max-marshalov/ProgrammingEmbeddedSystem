@@ -23,7 +23,7 @@ function diagnostics(context, active, status, changed) {
                 const key=[session.id,info.generation,info.stopEpoch].join(':');
                 if(key!==stamp) {
                     stamp=key;
-                    pending=session.customRequest(request).then(render,e=>[field(e.message)]);
+                    pending=session.customRequest(request).then(render).catch(e=>[field(e.message)]);
                 }
                 const rows=await pending;
                 return active()?.id===session.id && status(session)?.state==='HALTED' && status(session)?.stopEpoch===info.stopEpoch ? rows : [];

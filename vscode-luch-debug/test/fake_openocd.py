@@ -21,7 +21,12 @@ def tcl(port):
                     data.extend(b)
                 if not b:
                     return
-                assert re.fullmatch(rb"stm32f4x\.cpu read_memory 0x2[0-9a-f]{7} 8 4", data), data
+                expected = rb"stm32f4x\.cpu read_memory 0x2[0-9a-f]{7} 8 4"
+                if not re.fullmatch(expected, data):
+                    message = f"Expected {expected!r}, received {bytes(data)!r}"
+                    print(message, flush=True)
+                    peer.sendall(message.encode() + b"\x1a")
+                    return
                 samples += 1
                 peer.sendall(f"0x{samples & 255:02x} 0x00 0x00 0x00\x1a".encode())
 
@@ -37,6 +42,7 @@ if tcl_port:
         worker.join()
         sys.exit(0)
 with socket.socket() as listener:
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("127.0.0.1", port))
     listener.listen()
     Path("openocd.json").write_text(json.dumps({"pid": os.getpid(), "args": sys.argv[1:]}))

@@ -14,10 +14,22 @@ exports.run = async function () {
     const bp=new v.SourceBreakpoint(new v.Location(source,new v.Position(6,0)));
     const loopBreakpoint=new v.SourceBreakpoint(new v.Location(source,new v.Position(12,0)));
     const stops=[], samples=[], requests=new Set();
+    const memoryRequests=new Map();
+    let resolvedAddress, memoryData;
     let session;
     const tracker=v.debug.registerDebugAdapterTrackerFactory('luch',{createDebugAdapterTracker(s){
         session=s;
-        return {onWillReceiveMessage(m){if(m.type==='request') requests.add(m.command);},onDidSendMessage(m){
+        return {onWillReceiveMessage(m){
+            if(m.type!=='request') return;
+            requests.add(m.command);
+            if(m.command==='luch.memory.resolve' || m.command==='readMemory') memoryRequests.set(m.seq,m.arguments);
+        },onDidSendMessage(m){
+            if(m.type==='response' && memoryRequests.has(m.request_seq)) {
+                const args=memoryRequests.get(m.request_seq);
+                memoryRequests.delete(m.request_seq);
+                if(m.success && args.symbol==='sample.values[1]') resolvedAddress=m.body.address;
+                if(m.success && resolvedAddress && args.memoryReference===resolvedAddress) memoryData=m.body.data;
+            }
             if(m.event==='stopped') stops.push(m.body);
             if(m.event==='luch.live.samples' && m.body.state==='RUNNING' && m.body.revision===100)
                 samples.push(m.body.rows[0].value);
@@ -54,6 +66,11 @@ exports.run = async function () {
         assert.equal(frame.line,7);
         assert.equal((await session.customRequest('evaluate',{expression:'local',frameId:frame.id})).result,'1');
         await v.commands.executeCommand('luch.debug.memory','sample.values[1]');
+        const memoryDeadline=Date.now()+10000;
+        while (!memoryData && Date.now()<memoryDeadline)
+            await new Promise(resolve=>setTimeout(resolve,30));
+        assert.ok(memoryData,'Memory view did not read the selected symbol');
+        assert.equal(Buffer.from(memoryData,'base64').readUInt32LE(0),29);
         v.debug.removeBreakpoints([bp]);
         // Wait until VS Code has applied its breakpoint change before continuing.
         await session.customRequest('setBreakpoints',{source:{path:source.fsPath},breakpoints:[]});
@@ -68,7 +85,9 @@ exports.run = async function () {
         assert.equal(hit.reason,'breakpoint');
         const loopFrame=await stack(hit);
         assert.equal(loopFrame.line,13);
-        await fs.writeFile(path.join(root,'vscode-luch-debug','.test-host','managed-'+process.platform+'-result.json'),
+        const resultDir=path.join(root,'vscode-luch-debug','.test-host');
+        await fs.mkdir(resultDir,{recursive:true});
+        await fs.writeFile(path.join(resultDir,'managed-'+process.platform+'-result.json'),
             JSON.stringify({vscode:v.version,extension:extension.extensionPath,entry:'main',line:frame.line,local:'1',counter:samples.slice(0,2),runningBreakpointLine:loopFrame.line,qmp:true,time:new Date().toISOString()}));
     } finally {
         try {
