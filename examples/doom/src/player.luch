@@ -35,6 +35,7 @@ static MOVE_DX: i32 = 0;
 static MOVE_DY: i32 = 0;
 static FIRE_EVENT: bool = false;
 static MOVE_EVENT: bool = false;
+static FIRE_COOLDOWN: u8 = 0u8;
 
 pub fn take_fire_event() -> bool {
     let v: bool = FIRE_EVENT;
@@ -74,6 +75,7 @@ pub fn spawn(map_index: u32) -> bool {
             SECRETS = 0u32;
             RADIUS_NOW = 16;
             P.ready = true;
+            FIRE_COOLDOWN = 0u8;
             specials.init();
             PZ = map.floor_height(sector_at(PX, PY));
             return true;
@@ -138,6 +140,7 @@ fn fallback_weapon() -> u8 {
 pub fn switch_weapon(w: u8) -> bool {
     if !has_weapon(w) { return false; }
     P.weapon = w;
+    FIRE_COOLDOWN = 0u8;
     return true;
 }
 
@@ -354,24 +357,47 @@ pub fn move(forward: i32, strafe: i32) -> bool {
     return moved;
 }
 
+// One gameplay shot per weapon animation. The values match the fire-step
+// durations in weapon.luch, so a held trigger cannot outrun the animation.
+fn fire_period(id: u8) -> u8 {
+    if id == 2u8 { return 18u8; }
+    if id == 3u8 { return 2u8; }
+    if id == 4u8 { return 9u8; }
+    if id == 5u8 { return 3u8; }
+    if id == 6u8 { return 20u8; }
+    if id == 7u8 { return 4u8; }
+    return 9u8;
+}
+
 pub fn fire() -> bool {
-    FIRE_EVENT = true;
+    if FIRE_COOLDOWN > 0u8 { return false; }
     if !P.ready { return false; }
-    if P.weapon == 7u8 { return actors.melee(PX, PY, P.angle, 20); }
+    FIRE_EVENT = true;
+    if P.weapon == 7u8 {
+        let hit: bool = actors.melee(PX, PY, P.angle, 20);
+        FIRE_COOLDOWN = fire_period(7u8);
+        return hit;
+    }
     if weapon_ammo(P.weapon) <= 0 {
         let next: u8 = fallback_weapon();
         if next == 0u8 { return false; }
         P.weapon = next;
     }
-    if P.weapon == 7u8 { return actors.melee(PX, PY, P.angle, 20); }
+    if P.weapon == 7u8 {
+        let hit: bool = actors.melee(PX, PY, P.angle, 20);
+        FIRE_COOLDOWN = fire_period(7u8);
+        return hit;
+    }
     if P.weapon == 4u8 {
         ROCKETS = ROCKETS - 1;
         actors.spawn_player_projectile(1u8, PX, PY, P.angle);
+        FIRE_COOLDOWN = fire_period(4u8);
         return true;
     }
     if P.weapon == 5u8 {
         CELLS = CELLS - 1;
         actors.spawn_player_projectile(2u8, PX, PY, P.angle);
+        FIRE_COOLDOWN = fire_period(5u8);
         return true;
     }
     if P.weapon == 2u8 { SHELLS = SHELLS - 1; }
@@ -381,10 +407,13 @@ pub fn fire() -> bool {
     let damage: i32 = 10;
     if P.weapon == 2u8 { damage = 35; }
     else if P.weapon == 3u8 { damage = 15; }
-    return actors.fire(PX, PY, P.angle, damage);
+    let hit: bool = actors.fire(PX, PY, P.angle, damage);
+    FIRE_COOLDOWN = fire_period(P.weapon);
+    return hit;
 }
 
 pub fn tick() {
+    if FIRE_COOLDOWN > 0u8 { FIRE_COOLDOWN = FIRE_COOLDOWN - 1u8; }
     let sec: u32 = sector_at(PX, PY);
     specials.update(sec);
     PZ = map.floor_height(sec);
