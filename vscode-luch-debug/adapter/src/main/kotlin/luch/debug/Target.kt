@@ -219,7 +219,6 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
     }
 
     private fun stopProcesses() {
-        try { reader?.close() } catch (e: java.io.IOException) { log("Failed to close live reader: ${e.message}\n") }
         process?.let { child ->
             // Let the CLI reap QEMU and clean its private snapshot, including on Windows.
             child.descendants().use { children -> children.forEach { it.destroyForcibly() } }
@@ -229,8 +228,14 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
     }
 
     override fun close() {
-        try { stopProcesses() } finally {
-            try { cliCopy?.delete() } finally { lease?.close() }
+        try {
+            reader?.close()
+        } catch (e: Exception) {
+            log("Failed to close live reader: ${e.message}\n")
+        } finally {
+            try { stopProcesses() } finally {
+                try { cliCopy?.delete() } finally { lease?.close() }
+            }
         }
     }
 }

@@ -51,11 +51,11 @@ internal class Session(val dap: Dap) : AutoCloseable {
     fun publishStatus() {
         dap.event("luch.target.state", status())
     }
-    private fun change(next: String) {
+    @Synchronized private fun change(next: String) {
         state = next
         publishStatus()
     }
-    private fun event(r: Record) {
+    @Synchronized private fun event(r: Record) {
         if (closing) return
         when {
             r.kind in "~@&" -> log(r.text)
@@ -103,6 +103,28 @@ internal class Session(val dap: Dap) : AutoCloseable {
         }
     }
 
+    private fun awaitInitialHalt() {
+        try {
+            connectedHalt.get(5, TimeUnit.SECONDS)
+        } catch (_: TimeoutException) {
+            // Some remote stubs acknowledge the connection without a stop
+            // notification. A connection alone does not authorize flashing.
+            if (state == "CONNECTING") confirmInitialStop(gdb.cmd("-thread-info"))
+        }
+        check(state == "HALTED") { "Server did not confirm a halt on connect" }
+    }
+
+    @Synchronized private fun confirmInitialStop(info: Obj) {
+        // A newer async record takes precedence over the thread snapshot.
+        if (state != "CONNECTING") return
+        val threads = info.items("threads").map { it.asJsonObject }
+        if (threads.isEmpty() || threads.any { it.str("state") != "stopped" }) return
+        val id = info.str("current-thread-id", threads.first().str("id"))
+        if ((id.toIntOrNull() ?: 0) > 0 && threads.any { it.str("id") == id }) {
+            event(Record("", '*', "stopped", obj("thread-id" to id)))
+        }
+    }
+
     fun toEditor(path: String): String {
         val source = config.child("sourceFileMap").entrySet().sortedByDescending { it.key.length }
             .firstOrNull { path.startsWith(it.key) } ?: return path
@@ -145,9 +167,7 @@ internal class Session(val dap: Dap) : AutoCloseable {
         gdb.cmd("-file-exec-and-symbols " + miQuote(device.elf.absolutePath.replace('\\','/')))
         check(gdb.cmd("-file-list-exec-source-files").items("files").isNotEmpty()) { "No source debug information in ELF" }
         gdb.cmd("-target-select remote $address")
-        try { connectedHalt.get(5, TimeUnit.SECONDS) }
-        catch (_: TimeoutException) { error("Server did not confirm a halt on connect") }
-        check(state == "HALTED") { "Server did not confirm a halt on connect" }
+        awaitInitialHalt()
         generation++
         if (launched && device.kind == "openocd") {
             val reset = args.has("resetMode")

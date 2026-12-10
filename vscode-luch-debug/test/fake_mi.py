@@ -19,10 +19,15 @@ for line in sys.stdin:
         result += ',files=[{file="main.luch"}]'
     elif command.startswith("-target-select"):
         print(token + "^connected", flush=True)
+        if Path("connect-thread-state").exists():
+            continue
         # Backends can confirm the connection before the first stop record.
         time.sleep(0.05)
         print('*stopped,reason="signal-received",thread-id="1"',flush=True)
         continue
+    elif command == "-thread-info" and Path("connect-thread-state").exists():
+        state = Path("connect-thread-state").read_text().strip()
+        result += f',threads=[{{id="7",state="{state}"}}],current-thread-id="7"'
     elif command == "-target-download":
         print(token + '+download,{section=".isr_vector",section-size="392",total-size="32421"}', flush=True)
         print(token + '+download,{section=".isr_vector",section-sent="392",section-size="392",total-sent="392",total-size="32421"}', flush=True)

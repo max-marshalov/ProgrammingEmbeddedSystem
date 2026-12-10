@@ -96,7 +96,8 @@ internal class Gdb(exe: String, cwd: File, private val event: (Record) -> Unit,
                 process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
                     for (line in lines) {
                         val r = try { parseMi(line) } catch (e: RuntimeException) {
-                            event(Record("", '&', "", Obj(), "Ignoring malformed GDB/MI record: ${e.javaClass.simpleName}\n"))
+                            val preview = gson.toJson(line.take(160))
+                            event(Record("", '&', "", Obj(), "Ignoring malformed GDB/MI record (${e.javaClass.simpleName}): $preview\n"))
                             continue
                         } ?: continue
                         val p = pending

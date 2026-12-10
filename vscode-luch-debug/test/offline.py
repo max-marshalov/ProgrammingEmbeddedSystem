@@ -97,6 +97,24 @@ class OpenOcdPolicy(unittest.TestCase):
         self.addCleanup(self.c.close)
         self.c.call("initialize",{"adapterID":"luch"})
 
+    def test_attach_without_async_stop_checks_thread_state(self):
+        (self.work / "connect-thread-state").write_text("stopped")
+        self.c.call("attach", dict(self.config, haltOnAttach=True))
+        self.c.call("configurationDone")
+        stop = self.c.event("stopped")
+        self.assertEqual(7, stop["threadId"])
+        self.assertTrue(stop["allThreadsStopped"])
+        self.assertEqual("HALTED", self.c.call("luch.getTargetState")["state"])
+        self.c.call("disconnect")
+
+    def test_connect_alone_does_not_authorize_flash(self):
+        (self.work / "connect-thread-state").write_text("running")
+        self.c.call("launch", dict(self.config, flashOnLaunch=True), ok=False,
+                    error_contains="Server did not confirm a halt")
+        commands = self.transcript.read_text()
+        self.assertIn("-thread-info", commands)
+        self.assertNotIn("-target-download", commands)
+
     def test_flash_before_breakpoints_and_reset_generation(self):
         c=self.c
         c.call("launch",dict(self.config,flashOnLaunch=True,verifyFlash=True,resetMode="system"))

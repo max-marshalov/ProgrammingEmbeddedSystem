@@ -28,7 +28,6 @@ def run(cycles, seconds, report):
     record()
     for index in range(cycles):
         client = Client()
-        owned = set()
         try:
             client.call("initialize", {"adapterID": "luch"})
             client.call("launch", dict(program=str(ELF), cwd=str(ROOT),
