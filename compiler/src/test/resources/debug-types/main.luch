@@ -1,0 +1,23 @@
+enum Mode { Idle, Ready = 17u8 }
+struct Packet { prefix: u8, data: u32[2], mode: Mode }
+static saved: Packet = Packet { prefix: 3, data: [23, 29], mode: Mode::Ready };
+static sink: u32 = 0;
+
+fn inspect(rows: ref [Packet], first: ref Packet) {
+    let long: u32 = 31;
+    let auto: u32 = 13;
+    let value: u32 = 7;
+    {
+        let value: u32 = value + 1; // INNER_INIT
+        sink = value; // INNER_VALUE
+        let value: u32 = value + 2; // REBIND_INIT
+        sink = value; // REBIND_VALUE
+    }
+    sink = value; // OUTER_VALUE
+}
+
+fn main() {
+    let p: Packet = Packet { prefix: 3, data: [23, 29], mode: Mode::Ready };
+    let a: Packet[2] = [p, p];
+    inspect(ref a[..], ref p);
+}

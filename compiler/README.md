@@ -81,11 +81,135 @@ CLI не передаётся. Импорт ищется сначала отно
 проверки в QEMU для `examples/main.luch` и установка необходимых инструментов
 приведены в разделе сборки ниже. Режим эмуляции не доказывает работу на плате.
 
+### Отладка по строкам Luch в QEMU
+
+Ключ `-g` добавляет DWARF 4 для исходников Luch. При сборке прошивки он также
+переключает пользовательский код на `-O0`. Для сеанса нужны Python 3, LLVM 23.1,
+`qemu-system-arm` с моделью `netduinoplus2` и ARM-совместимый GDB. В Ubuntu / WSL
+это `gdb-multiarch`. Сборка и запуск из каталога `compiler/`:
+
+```bash
+export LUCH_LLVM_BIN=/usr/lib/llvm-23/bin
+sh mvnw -Dkotlin.compiler.daemon=false package
+java -jar target/compiler-0.1.0-SNAPSHOT.jar src/test/resources/debugger/main.luch \
+    --profile qemu -g --llvm-bin "$LUCH_LLVM_BIN" -o target/debugger.bin
+python3 tools/luch_debug.py target/debugger.elf
+```
+
+Для готового пакета используйте `luch` вместо `java -jar …`. Скрипт входит в
+Linux-пакет как `lib/app/luch_debug.py`, в Windows-пакет как `app/luch_debug.py`.
+Укажите ELF и сохраните рядом одноимённый BIN. При запуске скрипт сверяет байты
+образа с ELF, загружает прошивку и подключает GDB к остановленному ядру.
+Команды для примера выше:
+
+```gdb
+break calc.luch:18
+continue
+print arg
+step
+break calc.luch:8
+continue
+info locals
+backtrace 3
+next
+finish
+quit
+```
+
+На строке 18 `arg` равен 3. После входа в `leaf` на строке 8 видны
+`signed_value = -4`, `fraction = 1.5` и `count = 3`. GDB показывает поля
+структур, индексы массивов, варианты enum и ссылки. У среза доступны поля
+`data` и `length`. Для выражений GDB использует синтаксис C. Локальную
+переменную с именем `long` можно прочитать через `info locals` или
+`python print(gdb.selected_frame().read_var('long'))`. При переносе исходников
+задайте `set substitute-path "/старый/корень" "/новый/корень"` перед установкой
+точек. Для одноимённых файлов укажите каталог в точке останова.
+
+Пакетный сценарий выполняет шаги и проверяет значения автоматически:
+
+```bash
+python3 tools/luch_debug.py target/debugger.elf --batch src/test/resources/debugger/session.gdb
+```
+
+Для клиента GDB/MI2 передайте `--mi`. Для редактора, который запускает собственный
+GDB, используйте `--serve 3334`. Скрипт напечатает адрес `127.0.0.1:3334` и
+путь к копии ELF для текущего сеанса. В конфигурации редактора укажите этот ELF
+в качестве программы, `gdb-multiarch` в качестве отладчика и напечатанный адрес
+в качестве удалённой цели. После отладки завершите сервер через Ctrl+C.
+Пути к программам можно задать через `--gdb`, `--qemu` и `--llvm-bin`.
+
+#### VS Code
+
+Откройте корень репозитория в VS Code с расширением Microsoft C/C++.
+Соберите пример выше в `compiler/target/debugger.bin`. В терминале WSL из
+каталога `compiler/` запустите сервер и оставьте его работать:
+
+```bash
+python3 tools/luch_debug.py target/debugger.elf --llvm-bin /usr/lib/llvm-23/bin --serve 3334
+```
+
+Откройте `compiler/src/test/resources/debugger/calc.luch`, поставьте точку на
+строке 8 и нажмите F5 с конфигурацией **Luch в QEMU**. Добавьте `count` и
+`enabled` в Watch. В момент останова их значения — 3 и `true`. После F10
+исполнение остановится на строке 10, а `enabled` станет `false`.
+Для другого примера соберите его в ту же пару ELF/BIN перед запуском сервера.
+При пересборке завершите сеанс и заново запустите сервер: VS Code открывает
+ELF из `target/`, а QEMU исполняет снимок, взятый при запуске сервера.
+
+В Linux и окне Remote – WSL используется `/usr/bin/gdb-multiarch`. Для
+нативного окна Windows конфигурация задаёт GDB из MSYS2 UCRT64 и переводит
+пути исходников с `/mnt/c/` на `C:/`. Если рабочая копия или GDB расположены
+на другом диске, поправьте `sourceFileMap` или `miDebuggerPath`. Настройка
+рабочей области разрешает ставить точки в файлах `.luch`.
+[Конфигурация проекта](../.vscode/launch.json) · [Параметры адаптера Microsoft](https://code.visualstudio.com/docs/cpp/launch-json-reference)
+
+#### Диагностика ОСРВ на Луче
+
+При остановке в GDB можно посмотреть задачи и владельцев мьютексов. Если порт включил запись, отладчик также покажет, кто занимал CPU между двумя переключениями и когда задача пропустила срок. Демонстрацию можно запустить из `compiler/` в Linux или WSL.
+
+```bash
+mkdir -p target/rtos-diagnostics
+cp src/test/resources/rtos-diagnostics/main.luch runtime/rtos_debug.luch target/rtos-diagnostics/
+java -jar target/compiler-0.1.0-SNAPSHOT.jar target/rtos-diagnostics/main.luch \
+    --profile qemu -g --runtime runtime --llvm-bin /usr/lib/llvm-23/bin -o target/rtos-diagnostics/demo.bin
+python3 tools/luch_debug.py target/rtos-diagnostics/demo.elf --llvm-bin /usr/lib/llvm-23/bin --rtos
+```
+
+```gdb
+break fixture_done
+continue
+rtos tasks
+rtos resources
+rtos diagnose
+rtos stats ready=4
+rtos trace dump target/rtos-diagnostics/trace.json
+```
+
+В демонстрации задача 3 ждёт мьютекс 21, которым владеет задача 1. В интервале от тика 7 до тика 9 исполняется задача 2. Затем задача 1 блокируется на мьютексе 22, которым владеет задача 3. Команда `rtos diagnose` показывает участников инверсии, пропуск срока активации 71 и цикл ожидания. `rtos timeline` показывает интервалы задач и ISR. `rtos context 1` читает пример сохранённого кадра. После завершения сеанса ту же выгрузку можно исследовать автономно.
+
+```bash
+python3 tools/luch_rtos_analysis.py target/rtos-diagnostics/trace.json
+python3 tools/luch_rtos_analysis.py target/rtos-diagnostics/trace.json --at-seq 7
+```
+
+Для VS Code запустите из `compiler/` сервер для собранного образа.
+
+```bash
+python3 tools/luch_debug.py target/rtos-diagnostics/demo.elf --llvm-bin /usr/lib/llvm-23/bin --serve 3334
+```
+
+Откройте **тот файл, из которого собрали пример**, `compiler/target/rtos-diagnostics/main.luch`. Поставьте точку слева от строки вызова `fixture_done();` в `main`, выберите **ОСРВ Луча в QEMU** и нажмите F5. На остановке введите `-exec rtos diagnose` в **Debug Console**. Там же работают `-exec rtos tasks` и `-exec rtos resources`. Для своего проекта укажите путь к его ELF в конфигурации и в команде запуска сервера.
+
+Для подключения своего ядра положите `rtos_debug.luch` рядом с корневым исходником, добавьте `import rtos_debug as diag;` и вызовите `diag.init` до запуска планировщика. Публикуйте состоявшиеся переключения, изменения приоритета, ожидания и переходы владения ресурсами. Для записи из GDB выполните `rtos trace start` и продолжите программу до следующей точки. Порт также может начать запись сам через `diag.start(tick)`. Перед терминальной остановкой он может вызвать `diag.freeze()`, после чего `rtos crash FILE` сохранит доступные регистры, фрагменты стеков и историю. Времена в примере заданы в тиках тестового сценария.
+
+Форматы событий, порядок вызовов из ядра, поддерживаемый кадр Cortex-M и условия достоверности описаны в [контракте порта](../specs/2026-12-07-luch-rtos-diagnostics.md). [Программа со всеми вызовами](src/test/resources/rtos-diagnostics/main.luch)
+
 ### Параметры и диагностика
 
 | Аргумент | Значение |
 |---|---|
 | `<source.luch>` | Первый аргумент: путь к корневому файлу. |
+| `-g` | Добавляет отладочные сведения Luch в IR или ELF. Для прошивки выбирает `-O0` вместо обычного `-Os`. |
 | `-o <путь>` | Обязательный результат: `.ll` для IR или `.bin` для прошивки; прошивка также создаёт соседний `.elf`. |
 | `--profile host` / `qemu` / `flash` | Профиль cfg; для `.bin` обязателен `flash` или `qemu`, для `.ll` по умолчанию `host`. |
 | `--feature <имя>` | Включает cfg-признак; флаг можно повторять. Имя сравнивается точно. |
@@ -267,7 +391,7 @@ fn demo_only() {}
 импортированных модулей —
 [R-CFG-2](../specs/2026-11-25-cfg-imported-modules.md).
 
-Строки, прочие встроенные средства, полная стандартная библиотека и отладочная информация для кода Луча пока не реализованы. Профиль `clab` ещё не реализован: ему необходимы трасса и протокол завершения сервиса. Ограничения глубины входа пока нет: достаточно вложенная программа может переполнить стек. Успешная сборка ARM-образа не подтверждает его работу на физическом устройстве; обращение к неверным или зарезервированным адресам не всегда обнаруживается аппаратурой.
+Строки, прочие встроенные средства и полная стандартная библиотека пока не реализованы. Профиль `clab` ещё не реализован: ему необходимы трасса и протокол завершения сервиса. Ограничения глубины входа пока нет: достаточно вложенная программа может переполнить стек. Успешная сборка ARM-образа не подтверждает его работу на физическом устройстве; обращение к неверным или зарезервированным адресам не всегда обнаруживается аппаратурой.
 
 Источники: `docs/language_spec.md`, `docs/requirements.md`, `docs/toolchain.md`; план — `specs/2026-11-10-language-base.md`.
 

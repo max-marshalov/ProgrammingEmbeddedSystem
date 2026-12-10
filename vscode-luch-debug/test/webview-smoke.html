@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luch webview smoke test</title>
+<link rel="stylesheet" href="../media/debug.css">
+<style>
+body { --vscode-font-family: "Segoe UI",sans-serif; --vscode-editor-font-family: Consolas,monospace;
+--vscode-foreground:#cccccc; --vscode-descriptionForeground:#9d9d9d; --vscode-panel-border:#383838;
+--vscode-button-background:#0078d4; --vscode-button-foreground:white; --vscode-button-secondaryBackground:#363638;
+--vscode-button-secondaryForeground:#eee; --vscode-input-background:#313131; --vscode-dropdown-background:#313131;
+--vscode-focusBorder:#007fd4; --vscode-charts-green:#89d185; --vscode-charts-yellow:#cca700;
+background:#181818; }
+body.light {background:#fff; --vscode-foreground:#292929; --vscode-descriptionForeground:#515151;
+--vscode-input-background:#fff; --vscode-dropdown-background:#fff; --vscode-input-border:#999; --vscode-panel-border:#ccc;
+--vscode-button-secondaryBackground:#e4e4e4; --vscode-button-secondaryForeground:#222; --vscode-charts-yellow:#7d5700;}
+body.hc {background:black; --vscode-foreground:white; --vscode-contrastBorder:white; --vscode-focusBorder:yellow;}
+main[class] {max-width:var(--test-width,300px);}
+</style>
+<main></main>
+<script>
+'use strict';
+const args=new URLSearchParams(location.search);
+const kind=args.get('view')||'expressions', surface=document.querySelector('main');
+surface.className=kind; document.body.className=args.get('theme')||'dark';
+document.body.style.setProperty('--test-width',(Number(args.get('width'))||300)+'px');
+const messages=[]; window.acquireVsCodeApi=()=>({postMessage:m=>messages.push(m)});
+const deliver=data=>window.dispatchEvent(new MessageEvent('message',{data}));
+function assert(ok,label) {if(!ok) throw Error(label);}
+async function run(){
+    for(const file of kind==='plot'?['plot','live']:[kind==='expressions'?'live':kind]){
+        const script=document.createElement('script');script.src='../media/'+file+'.js';
+        await new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;document.body.append(script);});
+    }
+    const model={sessionId:'demo',revision:1,state:'HALTED',plot:kind==='plot',
+        rows:[['debug_ticks','u32','4'],['debug_value','i32','5'],['debug_enabled','bool','true']].map(([expression,type,value],index)=>
+            ({expression,type,value,address:'0x2000000'+index*2,enabled:true,quality:'HALTED',format:'decimal'}))};
+    if(kind==='expressions'){
+        deliver(model);
+        const first=surface.querySelector('.readout');first.click();first.focus();
+        model.rows[0].value='5';deliver(model);
+        assert(document.activeElement===first && first.getAttribute('aria-expanded')==='true','focus or details lost on sample');
+        assert(first.querySelector('output').textContent==='5','stale value');
+        const detail=surface.querySelector('.reading-details dl');
+        assert(detail.querySelector('dt').textContent==='Value' && detail.querySelector('dd').textContent==='5','missing or stale expanded value');
+        surface.querySelector('.reading-details button').click();
+        assert(messages.at(-1).action==='edit' && messages.at(-1).sessionId==='demo','action routed to incorrect session');
+        const search=surface.querySelector('input[type=search]');search.value='ticks';search.oninput();
+        assert(surface.querySelectorAll('article:not([hidden])').length===1,'filter');
+        search.value='';search.oninput();
+    }else if(kind==='profile'){
+        deliver({config:{name:'F4 Discovery (ST-Link)',request:'launch',program:'build/f4discovery-debugger.elf',server:{kind:'openocd',mode:'external'}}});
+        const tabs=surface.querySelectorAll('nav button');tabs[2].click();
+        assert(tabs[2].getAttribute('aria-pressed')==='true','section navigation');
+        tabs[0].click();surface.querySelector('footer button').click();
+        assert(messages.at(-1).config.program==='build/f4discovery-debugger.elf','profile apply');
+    }else if(kind==='memory'){
+        deliver({page:true,expression:'debug_trace',offset:0,count:32,address:'0x20000000',bytes:[2,0,0,0,3,0,0,0],state:'HALTED',time:0});
+        assert(surface.querySelector('table').textContent.includes('??'),'unknown bytes');
+        assert(!surface.querySelector('.write-form').hidden,'halted write form');
+    }else{
+        deliver({...model,state:'RUNNING',firstSeq:1,reset:true,samples:[{seq:1,time:50,state:'RUNNING',values:{debug_ticks:4}}]});
+        assert(surface.querySelector('canvas') && surface.querySelector('.charts').textContent.includes('Min 4'),'plot');
+    }
+    assert(surface.scrollWidth<=surface.clientWidth+1,'horizontal overflow: '+surface.scrollWidth+' > '+surface.clientWidth);
+    document.documentElement.dataset.result='pass';
+}
+run().catch(e=>{document.documentElement.dataset.result='fail';document.body.append(e.message);});
+</script></html>

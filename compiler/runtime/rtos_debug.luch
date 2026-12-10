@@ -1,0 +1,311 @@
+// Single-core Cortex-M HALT recorder. Import this optional module in the kernel.
+// All protocol fields are unsigned 32-bit words. ID 0 means no task or resource.
+pub const TASK_CREATE: u32 = 1;
+pub const TASK_DELETE: u32 = 2;
+pub const READY: u32 = 3;
+pub const SWITCH: u32 = 4;
+pub const BLOCK: u32 = 5;
+pub const WAKE: u32 = 6;
+pub const PRIORITY_CHANGE: u32 = 7;
+pub const MUTEX_WAIT: u32 = 8;
+pub const MUTEX_LOCK: u32 = 9;
+pub const MUTEX_UNLOCK: u32 = 10;
+pub const ISR_ENTER: u32 = 11;
+pub const ISR_EXIT: u32 = 12;
+pub const JOB_RELEASE: u32 = 13;
+pub const JOB_COMPLETE: u32 = 14;
+pub const SNAPSHOT: u32 = 15;
+pub const TRACE_LOSS: u32 = 16;
+pub const CRITICAL_ENTER: u32 = 17;
+pub const CRITICAL_EXIT: u32 = 18;
+pub const RESOURCE_CREATE: u32 = 19;
+pub const RESOURCE_DELETE: u32 = 20;
+
+const MAGIC: u32 = 0x4c525453;
+const SLOTS: u32 = 8;
+const RECORDS: u32 = 64;
+
+struct Task {
+    id: u32, state: u32, base_priority: u32, priority: u32,
+    wait: u32, wait_kind: u32, timeout: u32,
+    stack_low: u32, stack_high: u32, saved_sp: u32, context_format: u32
+}
+struct Resource { id: u32, owner: u32 }
+struct Event { seq: u32, tick: u32, kind: u32, object_id: u32, arg0: u32, arg1: u32, cpu: u32 }
+struct Recorder {
+    magic: u32, version: u32, busy: u32, enabled: u32, frozen: u32, state_valid: u32,
+    clock_hz: u32, clock_domain: u32, build_id: u32, tick: u32, current: u32,
+    head: u32, count: u32, lost: u32, next_seq: u32, isr_depth: u32, critical_depth: u32,
+    tasks: Task[SLOTS], resources: Resource[SLOTS], isrs: u32[SLOTS],
+    base_tick: u32, base_current: u32, base_isr_depth: u32, base_critical_depth: u32,
+    base_tasks: Task[SLOTS], base_resources: Resource[SLOTS], base_isrs: u32[SLOTS],
+    events: Event[RECORDS]
+}
+const EMPTY_TASK: Task = Task { id: 0, state: 0, base_priority: 0, priority: 0,
+    wait: 0, wait_kind: 0, timeout: 0, stack_low: 0, stack_high: 0, saved_sp: 0, context_format: 0 };
+const EMPTY_RESOURCE: Resource = Resource { id: 0, owner: 0 };
+const EMPTY_EVENT: Event = Event { seq: 0, tick: 0, kind: 0, object_id: 0, arg0: 0, arg1: 0, cpu: 0 };
+static LUCH_RTOS: Recorder = Recorder {
+    magic: 0, version: 0, busy: 0, enabled: 0, frozen: 0, state_valid: 0, clock_hz: 0,
+    clock_domain: 0, build_id: 0, tick: 0, current: 0, head: 0, count: 0, lost: 0, next_seq: 0,
+    isr_depth: 0, critical_depth: 0, tasks: [EMPTY_TASK; SLOTS], resources: [EMPTY_RESOURCE; SLOTS],
+    isrs: [0; SLOTS], base_tick: 0, base_current: 0, base_isr_depth: 0, base_critical_depth: 0,
+    base_tasks: [EMPTY_TASK; SLOTS], base_resources: [EMPTY_RESOURCE; SLOTS], base_isrs: [0; SLOTS],
+    events: [EMPTY_EVENT; RECORDS]
+};
+static last_task_id: u32 = 0;
+static last_resource_id: u32 = 0;
+static clock_seen: bool = false;
+
+// GDB may stop even inside @critical. Publish complete transactions between barriers.
+fn begin_write() { LUCH_RTOS.busy = 1; @dmb(); }
+fn end_write() { @dmb(); LUCH_RTOS.busy = 0; }
+
+pub fn init(hz: u32, build: u32, domain: u32) -> bool {
+    @critical {
+        if hz == 0 || build == 0 || domain == 0 || LUCH_RTOS.magic != 0 { return false; }
+        begin_write();
+        LUCH_RTOS.version = 1;
+        LUCH_RTOS.clock_hz = hz;
+        LUCH_RTOS.clock_domain = domain;
+        LUCH_RTOS.build_id = build;
+        LUCH_RTOS.state_valid = 1;
+        LUCH_RTOS.magic = MAGIC;
+        end_write();
+    }
+    return true;
+}
+
+fn task_slot(id: u32) -> u32 {
+    for (let i: u32 = 0; i < SLOTS; i = i + 1) {
+        if LUCH_RTOS.tasks[i].id == id { return i; }
+    }
+    return SLOTS;
+}
+fn resource_slot(id: u32) -> u32 {
+    for (let i: u32 = 0; i < SLOTS; i = i + 1) {
+        if LUCH_RTOS.resources[i].id == id { return i; }
+    }
+    return SLOTS;
+}
+
+fn append(tick: u32, kind: u32, id: u32, a: u32, b: u32) {
+    if LUCH_RTOS.enabled != 1 { return; }
+    LUCH_RTOS.events[LUCH_RTOS.head] = Event { seq: LUCH_RTOS.next_seq, tick: tick,
+        kind: kind, object_id: id, arg0: a, arg1: b, cpu: 0 };
+    LUCH_RTOS.next_seq = LUCH_RTOS.next_seq + 1;
+    LUCH_RTOS.head = (LUCH_RTOS.head + 1) % RECORDS;
+    if LUCH_RTOS.count < RECORDS { LUCH_RTOS.count = LUCH_RTOS.count + 1; }
+    else { LUCH_RTOS.lost = LUCH_RTOS.lost +| 1; }
+}
+
+fn copy_baseline(tick: u32) {
+    LUCH_RTOS.head = 0;
+    LUCH_RTOS.count = 0;
+    LUCH_RTOS.lost = 0;
+    LUCH_RTOS.base_tick = tick;
+    LUCH_RTOS.base_current = LUCH_RTOS.current;
+    LUCH_RTOS.base_tasks = LUCH_RTOS.tasks;
+    LUCH_RTOS.base_resources = LUCH_RTOS.resources;
+    LUCH_RTOS.base_isrs = LUCH_RTOS.isrs;
+    LUCH_RTOS.base_isr_depth = LUCH_RTOS.isr_depth;
+    LUCH_RTOS.base_critical_depth = LUCH_RTOS.critical_depth;
+    LUCH_RTOS.enabled = 1;
+    append(tick, SNAPSHOT, 0, 0, 0);
+}
+
+pub fn start(tick: u32) -> bool {
+    @critical {
+        if LUCH_RTOS.state_valid != 1 || LUCH_RTOS.frozen != 0 { return false; }
+        begin_write();
+        LUCH_RTOS.tick = tick;
+        clock_seen = true;
+        copy_baseline(tick);
+        end_write();
+    }
+    return true;
+}
+pub fn checkpoint(tick: u32) -> bool { return start(tick); }
+pub fn stop() { @critical { LUCH_RTOS.enabled = 0; } }
+
+// A terminal notification from the port: it may be called even from a fault.
+// Preserve a nonzero busy if the fault interrupted a transaction.
+pub fn freeze() {
+    @critical {
+        LUCH_RTOS.enabled = 0;
+        @dmb();
+        LUCH_RTOS.frozen = 1;
+    }
+}
+
+fn ready(slot: u32) {
+    LUCH_RTOS.tasks[slot].state = 1;
+    LUCH_RTOS.tasks[slot].wait = 0;
+    LUCH_RTOS.tasks[slot].wait_kind = 0;
+    LUCH_RTOS.tasks[slot].timeout = 0;
+}
+
+fn switch_task(incoming: u32, outgoing: u32) -> bool {
+    if outgoing != LUCH_RTOS.current { return false; }
+    let dest: u32 = task_slot(incoming);
+    if incoming != 0 {
+        if dest == SLOTS || LUCH_RTOS.tasks[dest].state == 3 { return false; }
+    }
+    if outgoing != 0 {
+        let src: u32 = task_slot(outgoing);
+        if src == SLOTS { return false; }
+        if LUCH_RTOS.tasks[src].state == 2 { ready(src); }
+    }
+    LUCH_RTOS.current = incoming;
+    if incoming != 0 { LUCH_RTOS.tasks[dest].state = 2; }
+    return true;
+}
+
+// ID tokens increase on creation (separately for tasks/resources) for this boot.
+// Record hooks after committed kernel transitions while still holding its lock.
+fn update(kind: u32, id: u32, a: u32, b: u32) -> bool {
+    if kind == SWITCH { return switch_task(id, a); }
+    if kind == CRITICAL_ENTER {
+        if LUCH_RTOS.critical_depth == 0xffffffff { return false; }
+        LUCH_RTOS.critical_depth = LUCH_RTOS.critical_depth + 1;
+        return true;
+    }
+    if kind == CRITICAL_EXIT {
+        if LUCH_RTOS.critical_depth == 0 { return false; }
+        LUCH_RTOS.critical_depth = LUCH_RTOS.critical_depth - 1;
+        return true;
+    }
+    if id == 0 { return false; }
+    if kind == ISR_ENTER {
+        if LUCH_RTOS.isr_depth == SLOTS { return false; }
+        LUCH_RTOS.isrs[LUCH_RTOS.isr_depth] = id;
+        LUCH_RTOS.isr_depth = LUCH_RTOS.isr_depth + 1;
+        return true;
+    }
+    if kind == ISR_EXIT {
+        if LUCH_RTOS.isr_depth == 0 || LUCH_RTOS.isrs[LUCH_RTOS.isr_depth - 1] != id { return false; }
+        LUCH_RTOS.isr_depth = LUCH_RTOS.isr_depth - 1;
+        return true;
+    }
+    if kind == RESOURCE_CREATE {
+        let slot: u32 = resource_slot(0);
+        if id <= last_resource_id || slot == SLOTS { return false; }
+        LUCH_RTOS.resources[slot] = Resource { id: id, owner: 0 };
+        last_resource_id = id;
+        return true;
+    }
+    if kind == RESOURCE_DELETE {
+        let slot: u32 = resource_slot(id);
+        if slot == SLOTS || LUCH_RTOS.resources[slot].owner != 0 { return false; }
+        for (let i: u32 = 0; i < SLOTS; i = i + 1) {
+            if LUCH_RTOS.tasks[i].wait_kind == MUTEX_WAIT && LUCH_RTOS.tasks[i].wait == id { return false; }
+        }
+        LUCH_RTOS.resources[slot] = EMPTY_RESOURCE;
+        return true;
+    }
+    if kind == TASK_CREATE {
+        let slot: u32 = task_slot(0);
+        if id <= last_task_id || slot == SLOTS { return false; }
+        LUCH_RTOS.tasks[slot] = EMPTY_TASK;
+        LUCH_RTOS.tasks[slot].id = id;
+        LUCH_RTOS.tasks[slot].state = 1;
+        LUCH_RTOS.tasks[slot].base_priority = a;
+        LUCH_RTOS.tasks[slot].priority = a;
+        last_task_id = id;
+        return true;
+    }
+
+    let slot: u32 = task_slot(id);
+    if slot == SLOTS { return false; }
+    switch kind {
+        TASK_DELETE => {
+            if id == LUCH_RTOS.current { return false; }
+            for (let i: u32 = 0; i < SLOTS; i = i + 1) {
+                if LUCH_RTOS.resources[i].owner == id { return false; }
+            }
+            LUCH_RTOS.tasks[slot] = EMPTY_TASK;
+        }
+        READY | WAKE => { ready(slot); }
+        PRIORITY_CHANGE => { LUCH_RTOS.tasks[slot].priority = a; }
+        MUTEX_WAIT | BLOCK => {
+            if kind == MUTEX_WAIT && (a == 0 || resource_slot(a) == SLOTS) { return false; }
+            LUCH_RTOS.tasks[slot].state = 3;
+            LUCH_RTOS.tasks[slot].wait = a;
+            LUCH_RTOS.tasks[slot].wait_kind = kind;
+            LUCH_RTOS.tasks[slot].timeout = b;
+        }
+        MUTEX_LOCK | MUTEX_UNLOCK => {
+            let res: u32 = resource_slot(a);
+            if a == 0 || res == SLOTS { return false; }
+            if kind == MUTEX_LOCK {
+                if LUCH_RTOS.resources[res].owner != 0 { return false; }
+                LUCH_RTOS.resources[res].owner = id;
+                if LUCH_RTOS.tasks[slot].wait_kind == MUTEX_WAIT && LUCH_RTOS.tasks[slot].wait == a {
+                    ready(slot);
+                    if id == LUCH_RTOS.current { LUCH_RTOS.tasks[slot].state = 2; }
+                }
+            } else {
+                if LUCH_RTOS.resources[res].owner != id { return false; }
+                LUCH_RTOS.resources[res].owner = 0;
+            }
+        }
+        JOB_RELEASE | JOB_COMPLETE => { return true; }
+        _ => { return false; }
+    }
+    return true;
+}
+
+pub fn event(tick: u32, kind: u32, object_id: u32, arg0: u32, arg1: u32) -> bool {
+    @critical {
+        if LUCH_RTOS.state_valid != 1 || LUCH_RTOS.frozen != 0 { return false; }
+        begin_write();
+        if LUCH_RTOS.enabled == 2 {
+            // A GDB start request takes effect before the next observed transition.
+            copy_baseline(tick);
+        } else if clock_seen && (tick - LUCH_RTOS.tick) >= 0x80000000 {
+            // The unsigned half-range contract cannot order or time this interval.
+            if LUCH_RTOS.enabled == 1 { LUCH_RTOS.lost = LUCH_RTOS.lost +| 1; }
+            append(tick, TRACE_LOSS, 0, 1, 0);
+        }
+        clock_seen = true;
+        LUCH_RTOS.tick = tick;
+        if kind == TRACE_LOSS {
+            if LUCH_RTOS.enabled == 1 { LUCH_RTOS.lost = LUCH_RTOS.lost +| 1; }
+            append(tick, TRACE_LOSS, object_id, arg0, arg1);
+        } else if update(kind, object_id, arg0, arg1) {
+            append(tick, kind, object_id, arg0, arg1);
+        } else {
+            // A dropped state transition invalidates the mirror for the rest of this boot.
+            LUCH_RTOS.state_valid = 0;
+            LUCH_RTOS.lost = LUCH_RTOS.lost +| 1;
+            append(tick, TRACE_LOSS, object_id, kind, 0);
+            end_write();
+            return false;
+        }
+        end_write();
+    }
+    return true;
+}
+
+// The port configures a free-running 32-bit up-counter and declares its frequency/domain.
+pub fn event_from_timer(counter_address: u32, kind: u32, id: u32, a: u32, b: u32) -> bool {
+    @critical { return event(@read_volatile_u32(counter_address), kind, id, a, b); }
+}
+
+// Publish stack bounds and a saved context only after the port has committed the frame.
+// Format 1: r4-r11, EXC_RETURN, basic hardware frame. Format 0: opaque.
+pub fn context(id: u32, low: u32, high: u32, saved_sp: u32, format: u32) -> bool {
+    @critical {
+        if LUCH_RTOS.state_valid != 1 || LUCH_RTOS.frozen != 0 || id == 0 || low >= high { return false; }
+        let slot: u32 = task_slot(id);
+        if slot == SLOTS || format > 1 { return false; }
+        if saved_sp != 0 && (saved_sp < low || saved_sp >= high || (saved_sp & 3) != 0) { return false; }
+        begin_write();
+        LUCH_RTOS.tasks[slot].stack_low = low;
+        LUCH_RTOS.tasks[slot].stack_high = high;
+        LUCH_RTOS.tasks[slot].saved_sp = saved_sp;
+        LUCH_RTOS.tasks[slot].context_format = format;
+        end_write();
+    }
+    return true;
+}

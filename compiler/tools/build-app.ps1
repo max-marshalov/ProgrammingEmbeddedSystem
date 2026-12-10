@@ -19,6 +19,8 @@ try {
     & .\mvnw.cmd -B -ntp verify '-Dkotlin.compiler.daemon=false'
     if ($LASTEXITCODE -ne 0) { throw "Maven verify failed ($LASTEXITCODE)." }
     Copy-Item -LiteralPath 'target/compiler-0.1.0-SNAPSHOT.jar' -Destination $staging
+    Copy-Item -LiteralPath 'tools/luch_debug.py' -Destination $staging
+    Copy-Item -LiteralPath 'tools/luch_rtos_gdb.py', 'tools/luch_rtos_analysis.py' -Destination $staging
     Copy-Item -LiteralPath 'runtime' -Destination (Join-Path $staging 'runtime') -Recurse
     & $jpackage --type app-image --name luch --app-version 0.1.0 --win-console --dest $outputPath `
         --input $staging --main-jar compiler-0.1.0-SNAPSHOT.jar --main-class luch.Main

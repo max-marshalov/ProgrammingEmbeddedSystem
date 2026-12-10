@@ -1,0 +1,61 @@
+{
+  "manifest_version": 1,
+  "vault_tag": "luch-debugger-main-aab96f",
+  "profile": "light",
+  "profile_steps": [
+    "1",
+    "2",
+    "10",
+    "15",
+    "16"
+  ],
+  "status": "done",
+  "started_at": "2026-12-07T12:01:15.785704+00:00",
+  "updated_at": "2026-12-07T12:13:06.053892+00:00",
+  "budget_usd": null,
+  "blocked_on": null,
+  "steps": {
+    "1": {
+      "status": "done",
+      "started_at": "2026-12-07T12:01:19.548760+00:00",
+      "finished_at": "2026-12-07T12:02:09.861278+00:00"
+    },
+    "2": {
+      "status": "done",
+      "started_at": "2026-12-07T12:02:10.597976+00:00",
+      "finished_at": "2026-12-07T12:08:17.909759+00:00"
+    },
+    "10": {
+      "status": "done",
+      "started_at": "2026-12-07T12:08:18.743066+00:00",
+      "finished_at": "2026-12-07T12:09:49.522757+00:00"
+    },
+    "15": {
+      "status": "done",
+      "started_at": "2026-12-07T12:09:50.323768+00:00",
+      "finished_at": "2026-12-07T12:11:52.170633+00:00"
+    },
+    "16": {
+      "status": "done",
+      "started_at": "2026-12-07T12:11:52.973277+00:00",
+      "finished_at": "2026-12-07T12:13:04.214626+00:00"
+    }
+  },
+  "chapters": {},
+  "spend": {
+    "estimated_usd": 0.0,
+    "sources_fetched": 0,
+    "notes_written": 0,
+    "agents_spawned": 0
+  },
+  "levers": {
+    "register": "analyze",
+    "inference_depth": "standard",
+    "domain_notes": "Use project source and official LLVM, GDB, QEMU, Arm and OpenOCD manuals. Distinguish current observation, historical measurement and proposed acceptance."
+  },
+  "verify": {
+    "passed": true,
+    "at": "2026-12-07T12:13:06.043160+00:00",
+    "failed_checks": []
+  }
+}

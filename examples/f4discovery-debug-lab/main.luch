@@ -1,0 +1,74 @@
+// The build stages the project's ABI v1 recorder under build/.
+import build.rtos_debug as diag;
+
+struct Signal { signed_value: i32, level: float, high: bool }
+static counter: u32 = 0;
+static signal: Signal = Signal { signed_value: 0, level: -4.0, high: false };
+static history: i32[8] = [0; 8];
+static scratch: u32[4] = [0x11223344, 0x55667788, 0, 0];
+static fault_request: u32 = 0;
+static owner: u32 = 0;
+static initialized: bool = false;
+
+fn check(ok: bool) { if !ok { @trap(); } }
+
+fn event(kind: u32, task: u32, argument: u32) {
+    check(diag.event(counter, kind, task, argument, 0));
+}
+
+fn main() {
+    check(diag.init(4, 0x46344C42, 1));
+    event(diag.TASK_CREATE, 1, 2);
+    event(diag.TASK_CREATE, 2, 1);
+    event(diag.RESOURCE_CREATE, 1, 0);
+    check(diag.start(0));
+}
+
+fn register_stack(task: u32, low: u32, high: u32) {
+    check(diag.context(task, low, high, 0, 0));
+}
+
+fn demo_ready() { initialized = true; }
+
+fn acquire(task: u32) {
+    check(owner == 0);
+    owner = task;
+    event(diag.MUTEX_LOCK, task, 1);
+}
+
+fn release(task: u32) {
+    check(owner == task);
+    owner = 0;
+    event(diag.MUTEX_UNLOCK, task, 1);
+}
+
+fn store_sample(value: i32) {
+    let slot: u32 = (counter - 1u32) & 7u32;
+    history[slot] = value; // Break here to inspect slot, value and the producer's stack.
+}
+
+fn producer() {
+    counter = counter + 1u32;
+    event(diag.SWITCH, 1, 0);
+    acquire(1);
+    signal.signed_value = ((counter & 15u32) as i32) - 8;
+    if (counter & 15u32) == 0 { signal.level = -4.0; }
+    else { signal.level = signal.level + 0.5; }
+    signal.high = (counter & 1u32) != 0;
+    store_sample(signal.signed_value);
+    release(1);
+    event(diag.SWITCH, 0, 1);
+}
+
+fn display() {
+    event(diag.SWITCH, 2, 0);
+    acquire(2);
+    // PD12 toggles on every completed sample. PD13..15 show the other low bits.
+    let leds: u32 = (counter & 15u32) << 12;
+    @write_volatile_u32(0x40020C18, ((0xF000u32 ^ leds) << 16) | leds);
+    release(2);
+    event(diag.SWITCH, 0, 2);
+}
+
+fn sample_number() -> u32 { return counter; }
+fn fault_requested() -> u32 { return @read_volatile_u32(@addr_of(fault_request)); }
