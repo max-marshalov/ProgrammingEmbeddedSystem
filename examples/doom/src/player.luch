@@ -33,6 +33,20 @@ static PZ: i32 = 0;
 static SECRETS: u32 = 0u32;
 static MOVE_DX: i32 = 0;
 static MOVE_DY: i32 = 0;
+static FIRE_EVENT: bool = false;
+static MOVE_EVENT: bool = false;
+
+pub fn take_fire_event() -> bool {
+    let v: bool = FIRE_EVENT;
+    FIRE_EVENT = false;
+    return v;
+}
+
+pub fn take_move_event() -> bool {
+    let v: bool = MOVE_EVENT;
+    MOVE_EVENT = false;
+    return v;
+}
 
 fn abs32(v: i32) -> i32 { if v < 0 { return -v; } return v; }
 fn min32(a: i32, b: i32) -> i32 { if a < b { return a; } return b; }
@@ -334,12 +348,14 @@ pub fn move(forward: i32, strafe: i32) -> bool {
     if by { PY = PY - MOVE_DY; } else if MOVE_DY != 0 { moved = true; }
     if moved {
         PZ = map.floor_height(sector_at(PX, PY));
+        MOVE_EVENT = true;
         specials.cross(oldx >> 16, oldy >> 16, PX >> 16, PY >> 16);
     }
     return moved;
 }
 
 pub fn fire() -> bool {
+    FIRE_EVENT = true;
     if !P.ready { return false; }
     if P.weapon == 7u8 { return actors.melee(PX, PY, P.angle, 20); }
     if weapon_ammo(P.weapon) <= 0 {
@@ -424,6 +440,7 @@ pub fn use_line(li: u32) -> bool {
 }
 
 pub fn fire_line(li: u32) -> bool {
+    FIRE_EVENT = true;
     if !P.ready || li >= map.line_count() { return false; }
     let l: map.Line = map.line(li);
     let px: i32 = PX >> 16;
