@@ -1,0 +1,87 @@
+{
+  "sub_questions": [
+    "Как сторонние системы читают состояние задач, записывают и выгружают события?",
+    "Как они восстанавливают состояние и диагностируют нарушения?",
+    "Какие механизмы подходят для первого проверяемого расширения Луча?"
+  ],
+  "entities": [
+    {
+      "name": "Zephyr",
+      "type": "implementation",
+      "required_fields": [
+        "механизм",
+        "граница применения"
+      ]
+    },
+    {
+      "name": "FreeRTOS",
+      "type": "implementation",
+      "required_fields": [
+        "механизм",
+        "граница применения"
+      ]
+    },
+    {
+      "name": "OpenOCD",
+      "type": "implementation",
+      "required_fields": [
+        "механизм",
+        "граница применения"
+      ]
+    },
+    {
+      "name": "GDB",
+      "type": "implementation",
+      "required_fields": [
+        "механизм",
+        "граница применения"
+      ]
+    },
+    {
+      "name": "SEGGER SystemView",
+      "type": "implementation",
+      "required_fields": [
+        "механизм",
+        "граница применения"
+      ]
+    },
+    {
+      "name": "ОСРВ на Луче",
+      "type": "implementation",
+      "required_fields": [
+        "механизм",
+        "граница применения"
+      ]
+    }
+  ],
+  "required_formats": [
+    "сравнение и реализация"
+  ],
+  "required_sections": [],
+  "required_section_headings": [
+    "## Сбор событий и доступ к ядру",
+    "## Интерпретация и посмертный анализ",
+    "## Выбор для Луча"
+  ],
+  "time_horizons": [],
+  "time_periods": [],
+  "scope_conditions": [
+    "HALT on QEMU Cortex-M4F",
+    "own RTOS",
+    "physical LIVE depends on transport",
+    "user source docs/debugger/GDB_RTOS_diagnostics.md"
+  ],
+  "pipeline_tier": "light",
+  "response_format": "short",
+  "citation_style": "inline",
+  "levers": {
+    "register": "survey",
+    "register_confidence": "high",
+    "domain_notes": "Use primary manuals and upstream implementation. Distinguish the existing QEMU observation, a manufactured fixture, and actual scheduling.",
+    "inference_depth": "standard",
+    "rationale": {
+      "register": "Bounded comparison of known mechanisms from the brief.",
+      "inference_depth": "Direct evidence in upstream code."
+    }
+  }
+}

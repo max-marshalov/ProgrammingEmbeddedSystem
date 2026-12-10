@@ -27,3 +27,6 @@
 
 # Generated Doom firmware, combined images and local ELF artifacts.
 /examples/doom/build/
+
+# Optional project-local Windows LLVM toolchain for the VS Code firmware build.
+/.tools/llvm-23.1/

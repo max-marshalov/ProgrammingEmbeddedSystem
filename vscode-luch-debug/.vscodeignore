@@ -1,0 +1,11 @@
+**/.git/**
+.test-host/**
+.gitignore
+.vscodeignore
+test/**
+adapter/src/**
+adapter/pom.xml
+adapter/target/**
+!adapter/target/luch-debug-adapter.jar
+**/*.vsix
+package-lock.json

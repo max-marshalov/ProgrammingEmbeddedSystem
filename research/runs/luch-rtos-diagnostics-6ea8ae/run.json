@@ -1,0 +1,61 @@
+{
+  "manifest_version": 1,
+  "vault_tag": "luch-rtos-diagnostics-6ea8ae",
+  "profile": "light",
+  "profile_steps": [
+    "1",
+    "2",
+    "10",
+    "15",
+    "16"
+  ],
+  "status": "done",
+  "started_at": "2026-12-07T14:58:10.267010+00:00",
+  "updated_at": "2026-12-10T13:12:56.171801+00:00",
+  "budget_usd": null,
+  "blocked_on": null,
+  "steps": {
+    "1": {
+      "status": "done",
+      "started_at": "2026-12-07T14:58:11.680064+00:00",
+      "finished_at": "2026-12-07T14:58:58.391464+00:00"
+    },
+    "2": {
+      "status": "done",
+      "started_at": "2026-12-07T14:58:59.644650+00:00",
+      "finished_at": "2026-12-07T15:01:59.176043+00:00"
+    },
+    "10": {
+      "status": "done",
+      "started_at": "2026-12-07T15:02:00.408189+00:00",
+      "finished_at": "2026-12-07T15:02:02.096606+00:00"
+    },
+    "15": {
+      "status": "done",
+      "started_at": "2026-12-07T15:02:20.496870+00:00",
+      "finished_at": "2026-12-07T15:04:30.345134+00:00"
+    },
+    "16": {
+      "status": "done",
+      "started_at": "2026-12-07T15:04:39.757934+00:00",
+      "finished_at": "2026-12-07T15:06:56.052189+00:00"
+    }
+  },
+  "chapters": {},
+  "spend": {
+    "estimated_usd": 0.0,
+    "sources_fetched": 0,
+    "notes_written": 0,
+    "agents_spawned": 0
+  },
+  "levers": {
+    "register": "survey",
+    "inference_depth": "standard",
+    "domain_notes": "Use primary manuals and upstream implementation. Distinguish the existing QEMU observation, a manufactured fixture, and actual scheduling."
+  },
+  "verify": {
+    "passed": true,
+    "at": "2026-12-10T13:12:56.171801+00:00",
+    "failed_checks": []
+  }
+}

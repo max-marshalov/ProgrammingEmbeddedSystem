@@ -46,4 +46,35 @@ class ModuleCliTest {
         val result = run("// луч 😀\r\n\r\npub fn bad() {\r\n  let x: u8 = ;\r\n}")
         assertTrue(result.contains("${temp.resolve("bad.luch")}:4:15:"), result)
     }
+
+    @Test fun `debug flag composes with profiles and features and release stays opt in`() {
+        val main = Files.writeString(temp.resolve("main.luch"), """
+            #[cfg(feature = "screen")] fn visible() {}
+            #[cfg(profile = "flash")] fn omitted() {}
+            fn main() { visible(); }
+        """.trimIndent())
+        val out = temp.resolve("debug.ll")
+        val command = arrayOf(main.toString(), "--feature", "screen", "-o", out.toString(), "--profile", "qemu")
+        assertEquals(0, Main.run(command + "-g"))
+        val ir = Files.readString(out)
+        assertTrue(ir.contains("!DICompileUnit"))
+        assertTrue(ir.contains("name: \"visible\""))
+        assertFalse(ir.contains("omitted"))
+        assertEquals(2, Main.run(command + arrayOf("-g", "-g")))
+        assertEquals(ir, Files.readString(out))
+        assertEquals(0, Main.run(command))
+        assertFalse(Files.readString(out).contains("!DICompileUnit"))
+    }
+
+    @Test fun `debug compiler resolves an imported module when root exists only in memory`() {
+        val root = temp.resolve("never-written.luch")
+        Files.writeString(temp.resolve("calc.luch"), "pub fn answer() -> u32 { return 7; }")
+        val source = "import calc; fn result() -> u32 { return calc.answer(); }"
+        val result = assertInstanceOf(CompileResult.Success::class.java,
+            Compiler.compile(root.toString(), source.toByteArray(), CfgConfig.HOST, debug = true))
+        assertTrue(result.llvmIr.contains("never-written.luch"))
+        assertTrue(result.llvmIr.contains("calc.luch"))
+        assertTrue(result.llvmIr.contains("name: \"answer\""))
+        assertFalse(Files.exists(root))
+    }
 }

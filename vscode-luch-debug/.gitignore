@@ -1,0 +1,5 @@
+adapter/target/
+node_modules/
+*.vsix
+.test-host/
+__pycache__/

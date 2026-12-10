@@ -1,0 +1,193 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Luch · QEMU (Live Expressions)",
+            "type": "luch",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/luch-live-demo.elf",
+            "preLaunchTask": "Luch: Build QEMU live fixture",
+            "server": { "kind": "qemu", "mode": "managed" },
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch · Attach to QEMU",
+            "type": "luch",
+            "request": "attach",
+            "program": "${workspaceFolder}/compiler/target/debugger.elf",
+            "server": { "kind": "qemu", "mode": "external", "gdbAddress": "127.0.0.1:3334" },
+            "haltOnAttach": true
+        },
+        {
+            "name": "Luch · SDK-1.1M (FT2232 JTAG)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F427VIT6",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/sdk1-debug.elf",
+            "preLaunchTask": "Luch: Build SDK-1.1M debug firmware",
+            "server": {
+                "kind": "openocd",
+                "mode": "managed",
+                "configFiles": ["experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg"]
+            },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch · Attach to SDK-1.1M",
+            "type": "luch",
+            "request": "attach",
+            "device": "STM32F427VIT6",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/sdk1-debug.elf",
+            "server": { "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333" },
+            "haltOnAttach": true
+        },
+        {
+            "name": "Luch · Attach to F4 Discovery",
+            "type": "luch",
+            "request": "attach",
+            "device": "STM32F407VG",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "server": { "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333" },
+            "haltOnAttach": true
+        },
+        {
+            "name": "Luch в QEMU",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/compiler/target/debugger.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerServerAddress": "127.0.0.1:3334",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "windows": {
+                "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+                "sourceFileMap": { "/mnt/c/": "C:/" },
+                "avoidWindowsConsoleRedirection": true
+            }
+        },
+        {
+            "name": "ОСРВ Луча в QEMU",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/compiler/target/rtos-diagnostics/demo.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Load Luch RTOS diagnostics",
+                    "text": "source ${workspaceFolder}/compiler/tools/luch_rtos_gdb.py",
+                    "ignoreFailures": false
+                }
+            ],
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerServerAddress": "127.0.0.1:3334",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "windows": {
+                "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+                "sourceFileMap": { "/mnt/c/": "C:/" },
+                "avoidWindowsConsoleRedirection": true
+            }
+        },
+        {
+            "name": "Luch · F4 Discovery (ST-Link)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "server": { "kind": "openocd", "mode": "managed", "configFiles": ["openocd.cfg"] },
+            "live": { "transport": "openocd-tcl", "intervalMs": 200 },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch · F4 Discovery Debug Lab",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debug-lab",
+            "program": "${workspaceFolder}/examples/f4discovery-debug-lab/build/debug-lab.elf",
+            "preLaunchTask": "Luch: Build F4 Discovery Debug Lab",
+            "server": { "kind": "openocd", "mode": "managed", "configFiles": ["../f4discovery-debugger/openocd.cfg"] },
+            "live": { "transport": "openocd-tcl", "intervalMs": 200 },
+            "flashOnLaunch": true,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "demo_ready"
+        },
+        {
+            "name": "Luch · Attach to F4 Discovery Debug Lab",
+            "type": "luch",
+            "request": "attach",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debug-lab",
+            "program": "${workspaceFolder}/examples/f4discovery-debug-lab/build/debug-lab.elf",
+            "server": { "kind": "openocd", "mode": "external", "gdbAddress": "127.0.0.1:3333" },
+            "haltOnAttach": true
+        },
+        {
+            "name": "Luch · F4 Discovery (ST-Link Live SRAM)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "server": { "kind": "openocd", "mode": "managed", "configFiles": ["openocd.cfg"] },
+            "live": { "transport": "openocd-tcl", "intervalMs": 200 },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "resetMode": "system",
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "Luch на STM32F4Discovery",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "cwd": "${workspaceFolder}/examples/f4discovery-debugger",
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerServerAddress": "127.0.0.1:3333",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "setupCommands": [
+                { "text": "set pagination off" },
+                { "text": "set confirm off" },
+                { "text": "set breakpoint pending off" },
+                { "text": "set backtrace past-main on" },
+                { "text": "set backtrace past-entry on" }
+            ],
+            "postRemoteConnectCommands": [
+                { "text": "compare-sections" },
+                { "text": "set $sp = 0x20020000" },
+                { "text": "set $pc = Reset_Handler" }
+            ],
+            "windows": {
+                "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb-multiarch.exe",
+                "sourceFileMap": {
+                    "/mnt/c/": { "editorPath": "C:/", "useForBreakpoints": false }
+                },
+                "avoidWindowsConsoleRedirection": true
+            }
+        }
+    ]
+}
