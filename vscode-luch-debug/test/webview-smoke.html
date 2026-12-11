@@ -46,6 +46,44 @@ async function run(){
         const search=surface.querySelector('input[type=search]');search.value='ticks';search.oninput();
         assert(surface.querySelectorAll('article:not([hidden])').length===1,'filter');
         search.value='';search.oninput();
+    }else if(kind==='rtos'){
+        const tasks=['Idle','Sampler','Worker','Sensor','Logger','Control','Monitor','Console'].map((name,i)=>({name,id:i+1}));
+        const frame=window.rtosSmokeFrame||{snapshot:{tasks,ticks:'2000'},hz:1000,intervals:[
+            {start:'0',end:'1000',load:24,rate:30,shares:{1:76,2:8,3:6,4:2,5:4,6:1,7:1,8:2}},
+            {start:'1000',end:'2000',load:74,rate:30,shares:{1:26,2:8,3:56,4:2,5:4,6:1,7:1,8:2}}]};
+        deliver({...frame,type:'display',state:'Replay',offline:true,end:true});
+        Array.from(surface.querySelectorAll('.rt-tabs button')).find(b=>b.textContent==='Dashboard').click();
+        const cards=()=>Array.from(surface.querySelectorAll('.rt-chart'));
+        const titles=()=>cards().map(c=>c.querySelector('h3').textContent);
+        const names=frame.snapshot.tasks.map(t=>t.name+' #'+t.id);
+        assert(JSON.stringify(titles().slice(3))===JSON.stringify(names),'individual task chart titles');
+        const last=frame.intervals.at(-1);
+        for(const [i,t] of frame.snapshot.tasks.entries()){
+            const card=cards()[3+i], canvas=card.querySelector('canvas'), ctx=canvas.getContext('2d');
+            assert(card.querySelector('b').textContent===last.shares[t.id].toFixed(1)+'%','task share '+t.id);
+            assert(canvas.width===Math.round(canvas.clientWidth*devicePixelRatio),'chart scale '+t.id);
+            const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+            assert(pixels.some((v,j)=>j%4===0 && pixels[j+3] &&
+                Math.max(Math.abs(v-pixels[j+1]),Math.abs(v-pixels[j+2]))>30),'task curve '+t.id);
+        }
+        const bottomCard=cards().at(-1);
+        for(const portion of [1,.5,0]){
+            surface.scrollTop=(surface.scrollHeight-surface.clientHeight)*portion;
+            const position=surface.scrollTop;
+            if(portion===1) assert(bottomCard.getBoundingClientRect().bottom<=surface.getBoundingClientRect().bottom,'last task reachable');
+            for(let i=1;i<=5;i++){
+                const ticks=String(BigInt(frame.snapshot.ticks)+BigInt(i));
+                const shares={...last.shares,[frame.snapshot.tasks.at(-1).id]:i};
+                deliver({...frame,type:'display',state:'Running',snapshot:{...frame.snapshot,ticks},
+                    intervals:[...frame.intervals,{...last,start:last.end,end:ticks,shares}]});
+                assert(surface.scrollTop===position && bottomCard===cards().at(-1),'live sample disturbed scroll');
+                assert(bottomCard.querySelector('b').textContent===i.toFixed(1)+'%','last chart stopped updating');
+            }
+        }
+        const filter=surface.querySelector('input[type=search]');
+        filter.value='worker';filter.oninput();
+        assert(titles().join('|')==='System load|Context assignments|Time by task|Worker #3','filter task charts');
+        filter.value='';filter.oninput();
     }else if(kind==='profile'){
         deliver({config:{name:'F4 Discovery (ST-Link)',request:'launch',program:'build/f4discovery-debugger.elf',server:{kind:'openocd',mode:'external'}}});
         const tabs=surface.querySelectorAll('nav button');tabs[2].click();

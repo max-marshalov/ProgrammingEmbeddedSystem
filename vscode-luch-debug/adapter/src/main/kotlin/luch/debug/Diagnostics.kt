@@ -70,7 +70,6 @@ internal class Diagnostics(private val read: (Long, Int) -> ByteArray) {
                 rtosLoaded = true
             } finally { Files.deleteIfExists(script) }
         }
-        fun snapshot(kind: String) = JsonParser.parseString(gdb.console("rtos $kind")).asJsonArray
-        return obj("tasks" to snapshot("tasks"), "resources" to snapshot("resources"))
+        return JsonParser.parseString(gdb.console("rtos snapshot")).asJsonObject
     }
 }

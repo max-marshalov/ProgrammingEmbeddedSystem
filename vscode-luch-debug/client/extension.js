@@ -116,6 +116,7 @@ function activate(context) {
     }));
     targetViews(context,command,active,s=>states.get(s?.id),changed);
     require('./diagnostics').diagnostics(context,active,s=>states.get(s?.id),changed);
+    require('./rtos-view').rtosView(context,active,s=>states.get(s?.id),changed);
     require('./trace').traceUi(context,command,active);
     command('refresh',async()=>{ const s=session();states.set(s.id,await s.customRequest('luch.getTargetState'));refresh(); });
     command('log',()=>output.show());

@@ -1,4 +1,30 @@
 * { box-sizing: border-box; }
+.rtos { padding: 8px 14px; height: 100vh; overflow-y: auto; scrollbar-gutter: stable; }
+.rt-toolbar, .rt-tabs, .rt-timeline-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.rt-toolbar strong { font-weight: 600; }
+.rt-toolbar .rt-meta { margin-right: auto; }
+.rt-tabs { border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+.rt-tabs button { background: transparent; color: inherit; border-radius: 0; }
+.rt-tabs button[aria-pressed=true] { border-bottom: 2px solid var(--vscode-focusBorder); }
+.rt-tabs input { margin-left: auto; }
+.rt-meta { color: var(--subtle); }
+.rt-notice { margin-bottom: 6px; color: var(--vscode-editorWarning-foreground); }
+.rtos section { overflow-x: auto; }
+.rtos table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rtos td, .rtos th { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.rtos th button { background: transparent; border: 0; color: inherit; font: inherit; padding: 0; }
+.rt-current { background: var(--vscode-list-inactiveSelectionBackground); }
+.rtos canvas { width: 100%; display: block; cursor: crosshair; touch-action: pan-y; }
+.rt-footer { margin-top: 9px; font-size: .92em; }
+.rt-dashboard { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.rt-chart { min-width: 0; padding: 10px 12px; border: 1px solid var(--vscode-panel-border,currentColor); border-radius: 4px; background: var(--vscode-editor-background); }
+.rt-chart-wide { grid-column: 1/-1; }
+@media (max-width: 640px) { .rt-dashboard { grid-template-columns: minmax(0,1fr); } }
+.rt-chart h3 { margin: 0 0 8px; font-size: 1em; }
+.rt-chart canvas { height: 124px; cursor: default; }
+.rt-chart ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 7px 0 0; }
+.rt-chart li { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.rt-swatch { width: 14px; height: 3px; }
 [hidden] { display: none !important; }
 body {
     color: var(--vscode-foreground);

@@ -70,6 +70,8 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
     var elf = File(config.str("program")).let { if (it.isAbsolute) it else File(cwd, it.path) }
     var reader: RunningReader? = null
         private set
+    var rtosPort: Int? = null
+        private set
     var readerError: String? = null
         private set
     private var process: Process? = null
@@ -88,6 +90,10 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
         if (config.has("resetMode")) require(config.str("resetMode") == "system") { "Unsupported reset mode" }
         if (mode == "external") {
             val address = endpoint(server.str("gdbAddress"))
+            if (server.has("rtosTclPort")) {
+                require(kind == "openocd" && server.has("rtosTarget"))
+                rtosPort = server.num("rtosTclPort").also { require(it in 1..65535) }
+            }
             lease = TargetLease.acquire(address, config.str("targetId"))
             return address
         }
@@ -178,8 +184,9 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
             require(speed in 1..50000)
             args.addAll(listOf("-c", "adapter speed $speed"))
         }
-        val tclPort = if (config.child("live").str("transport") == "openocd-tcl") {
-            require(config.str("device") == "STM32F407VG") { "Tcl live sampling requires STM32F407VG" }
+        val expressionsTcl = config.child("live").str("transport") == "openocd-tcl"
+        if (expressionsTcl) require(config.str("device") == "STM32F407VG") { "Tcl live sampling requires STM32F407VG" }
+        val tclPort = if (expressionsTcl || server.has("rtosTarget")) {
             ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
         } else null
         args.addAll(listOf("-c", "bindto 127.0.0.1; gdb_port $port; tcl_port ${tclPort ?: "disabled"}; telnet_port disabled"))
@@ -209,7 +216,8 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
         if (tclPort != null) {
             try {
                 tclReady.get(minOf(timeout, 5000).toLong(), TimeUnit.MILLISECONDS)
-                reader = TclProbe(tclPort, "stm32f4x.cpu")
+                if (server.has("rtosTarget")) rtosPort = tclPort
+                if (expressionsTcl) reader = TclProbe(tclPort, "stm32f4x.cpu")
             } catch (e: Exception) {
                 readerError = "OpenOCD Tcl unavailable on port $tclPort (${e.javaClass.simpleName}). Pause to sample via GDB."
                 log("$readerError\n")

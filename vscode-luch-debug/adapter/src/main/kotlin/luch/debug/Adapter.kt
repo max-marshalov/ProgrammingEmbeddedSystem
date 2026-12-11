@@ -47,7 +47,8 @@ internal class Session(val dap: Dap) : AutoCloseable {
     }
     private fun status() = obj("state" to state, "generation" to generation, "stopEpoch" to epoch,
         "ownership" to target?.mode, "target" to target?.kind, "runningRead" to (live?.runningAvailable == true),
-        "liveReason" to live?.reason, "ready" to (live != null && !closing))
+        "liveReason" to live?.reason, "ready" to (live != null && !closing),
+        "rtosPort" to target?.rtosPort, "elf" to target?.elf?.absolutePath)
     fun publishStatus() {
         dap.event("luch.target.state", status())
     }

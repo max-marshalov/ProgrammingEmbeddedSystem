@@ -31,11 +31,6 @@ function diagnostics(context, active, status, changed) {
         }));
     }
     register('luch.fault','luch.fault.snapshot',result=>result.rows.map(r=>field(r.name,r.value)));
-    register('luch.rtos','luch.rtos.snapshot',result=>{
-        const rows=result.tasks.map(t=>field('Task '+t.id,t.state+' · priority '+t.priority,
-            Object.entries(t).map(([k,val])=>field(k,['saved_sp','stack_low','stack_high'].includes(k)?'0x'+val.toString(16):val))));
-        for(const resource of result.resources) rows.push(field('Resource '+resource.id,'Owner '+resource.owner));
-        return rows.length?rows:[field('No registered tasks or resources')];
-    });
+
 }
 module.exports={diagnostics};
