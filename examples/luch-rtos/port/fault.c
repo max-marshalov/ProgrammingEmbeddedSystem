@@ -46,6 +46,10 @@ static void capture_frame(uint32_t ret, uintptr_t msp, uintptr_t psp,
 }
 
 void rtos_record_fault(uint32_t ret, uintptr_t msp, uintptr_t psp, enum exception exception) {
+#ifdef RTOS_LIVE
+    extern void rtos_live_fault(void);
+    rtos_live_fault();
+#endif
     uint32_t cfsr = SCB_WORD(0xe000ed28u), hfsr = SCB_WORD(0xe000ed2cu);
     uint32_t task = rtos_id;
     rtos_fault.magic = 0;

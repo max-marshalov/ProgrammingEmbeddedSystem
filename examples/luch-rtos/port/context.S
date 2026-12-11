@@ -26,6 +26,9 @@ rtos_stamp: .space 4
 .global __wrap_luch_main
 .thumb_func
 __wrap_luch_main:
+#ifdef RTOS_LIVE
+    bl rtos_live_init
+#endif
     /* A debugger can restart the SRAM image over a live timer. */
     ldr r0, =SYSTICK
     movs r1, #0
@@ -203,6 +206,12 @@ rt_select:
     ldr r1, =rtos_id
     ldr r3, [r1]                /* outgoing ID (0 during SVC launch) */
     str r0, [r1]
+#ifdef RTOS_LIVE
+    push {r0,r3}
+    mov r1,r3
+    bl rtos_live_switch
+    pop {r0,r3}
+#endif
     ldr r2, =rtos_sp
     ldr r1, [r2, r0, lsl #2]
     ldmia r1!, {r4-r11,lr}
@@ -234,7 +243,14 @@ rt_select:
 .global __luch_irq_15
 .thumb_func
 __luch_irq_15:
+#ifdef RTOS_LIVE
+    push {r4,lr}
+    bl luch_rtos_tick
+    bl rtos_live_tick
+    pop {r4,pc}
+#else
     b luch_rtos_tick
+#endif
 .thumb_func
 rt_idle:
     wfi
@@ -250,6 +266,11 @@ rt_bad_entry:
     movs r0, #3
 rt_panic:
     cpsid i
+#ifdef RTOS_LIVE
+    push {r0,lr}
+    bl rtos_live_fault
+    pop {r0,lr}
+#endif
     ldr r1, =rtos_status
     ldr r1, [r1]
     str r0, [r1, #16]

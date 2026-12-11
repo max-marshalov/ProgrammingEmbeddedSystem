@@ -2,6 +2,42 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Luch: Build F4 Discovery RTOS viewer",
+            "type": "process",
+            "command": "bash",
+            "args": ["examples/luch-rtos/build.sh", "f4discovery", "--viewer"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "windows": {
+                "command": "C:/msys64/usr/bin/bash.exe",
+                "options": {
+                    "cwd": "${workspaceFolder}",
+                    "env": {
+                        "LUCH_LLVM_BIN": "${workspaceFolder}/.tools/llvm-23.1/bin",
+                        "PATH": "C:\\msys64\\ucrt64\\bin;C:\\msys64\\usr\\bin;${env:PATH}"
+                    }
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Luch: Build SDK1 RTOS selftest",
+            "type": "process",
+            "command": "bash",
+            "args": ["examples/luch-rtos/build.sh", "sdk1", "--selftest-debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "windows": {
+                "command": "C:/msys64/usr/bin/bash.exe",
+                "options": {
+                    "cwd": "${workspaceFolder}",
+                    "env": {
+                        "LUCH_LLVM_BIN": "${workspaceFolder}/.tools/llvm-23.1/bin",
+                        "PATH": "C:\\msys64\\ucrt64\\bin;C:\\msys64\\usr\\bin;${env:PATH}"
+                    }
+                }
+            },
+            "problemMatcher": []
+        },
+        {
             "label": "Luch: Build SDK-1.1M debug firmware",
             "type": "process",
             "command": "java",

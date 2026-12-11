@@ -2,6 +2,8 @@
 // ID zero is the null link. IDs are allocated once, before start.
 import config;
 import port_hw;
+#[cfg(feature = "rtos_viewer")]
+import build.rtos_debug as diag;
 pub const MAX_TASKS: u32 = config.MAX_TASKS;
 pub const MAX_SEMAPHORES: u32 = config.MAX_SEMAPHORES;
 pub const MAX_MUTEXES: u32 = config.MAX_MUTEXES;
@@ -43,6 +45,36 @@ static counts: u32[MAX_SEMAPHORES+1] = [0; MAX_SEMAPHORES+1];
 static limits: u32[MAX_SEMAPHORES+1] = [0; MAX_SEMAPHORES+1];
 static locks: u32 = 0;
 static owners: u32[MAX_MUTEXES+1] = [0; MAX_MUTEXES+1];
+
+// Event numbers in the LUCH_RTOS v1 ABI. The measurement build elides record().
+const TASK_CREATE: u32 = 1;
+const SWITCH: u32 = 4;
+const BLOCK: u32 = 5;
+const WAKE: u32 = 6;
+const PRIORITY_CHANGE: u32 = 7;
+const MUTEX_WAIT: u32 = 8;
+const MUTEX_LOCK: u32 = 9;
+const MUTEX_UNLOCK: u32 = 10;
+const RESOURCE_CREATE: u32 = 19;
+
+#[cfg(feature = "rtos_viewer")]
+fn live_hook(kind: u32, id: u32, arg: u32, detail: u32) { @dmb(); }
+#[cfg(feature = "discovery_viewer")]
+const VIEWER_BUILD: u32 = 0x46343037; // F407
+#[cfg(not(feature = "discovery_viewer"))]
+const VIEWER_BUILD: u32 = 0x53444b31; // SDK1
+#[cfg(feature = "rtos_viewer")]
+fn record(kind: u32, id: u32, arg: u32, timeout: u32) {
+    if kind == TASK_CREATE && id == 1 {
+        diag.init(1000, VIEWER_BUILD, 1);
+    }
+    diag.event(clock, kind, id, arg, timeout);
+    if kind == BLOCK || kind == MUTEX_WAIT {
+        live_hook(tasks[id].kind + 32, id, tasks[id].object_id, timeout);
+    } else { live_hook(kind, id, arg, timeout); }
+}
+#[cfg(not(feature = "rtos_viewer"))]
+fn record(kind: u32, id: u32, arg: u32, timeout: u32) {}
 
 pub fn current() -> u32 { @critical { return active; } }
 pub fn now() -> u32 { @critical { return clock; } }
@@ -96,6 +128,7 @@ pub fn init() -> bool {
     @critical {
         if total != 0 || MAX_TASKS == 0 || MAX_TASKS > config.PORT_TASK_SLOTS { return false; }
         total = 1; append_ready(1);
+        record(TASK_CREATE, 1, tasks[1].base, 0);
         return true;
     }
 }
@@ -105,16 +138,24 @@ pub fn task_create(priority: u32) -> u32 {
         total = total + 1;
         tasks[total].base = priority; tasks[total].priority = priority;
         append_ready(total);
+        record(TASK_CREATE, total, priority, 0);
         return total;
     }
 }
 pub fn start() -> u32 {
     @critical {
         if !config_open() { return 0; }
-        begun = true; active = highest(); return active;
+        begun = true; active = highest();
+        record(SWITCH, active, 0, 0);
+        return active;
     }
 }
-pub fn select_next() -> u32 { @critical { active = highest(); return active; } }
+pub fn select_next() -> u32 { @critical {
+    let outgoing: u32 = active;
+    active = highest();
+    record(SWITCH, active, outgoing, 0);
+    return active;
+} }
 pub fn schedule() {
     if begun && highest() != active { @write_volatile_u32(ICSR, 0x10000000); @dsb(); }
 }
@@ -152,6 +193,7 @@ fn recompute() {
         if next_priority[i] != tasks[i].priority {
             if tasks[i].kind == 0 { remove_ready(i); }
             tasks[i].priority = next_priority[i];
+            record(PRIORITY_CHANGE, i, tasks[i].priority, 0);
             if tasks[i].kind == 0 { append_ready(i); }
         }
     }
@@ -181,6 +223,10 @@ pub fn wait_begin(kind: u32, obj: u32, timeout: u32, donate_to: u32) -> u32 {
     tasks[active].wait_prev = wait_tail; tasks[active].wait_next = 0;
     if wait_tail == 0 { wait_head = active; } else { tasks[wait_tail].wait_next = active; }
     wait_tail = active;
+    let duration: u32 = timeout;
+    if timeout == FOREVER { duration = 0; }
+    if kind == MUTEX { record(MUTEX_WAIT, active, obj, duration); }
+    else { record(BLOCK, active, kind, duration); }
     if donate_to != 0 { recompute(); }
     schedule(); return PENDING;
 }
@@ -194,6 +240,7 @@ pub fn wait_complete(id: u32, kind: u32, obj: u32, value: u32) -> bool {
     tasks[id].object_id = 0; tasks[id].outcome = value;
     tasks[id].wait_prev = 0; tasks[id].wait_next = 0;
     append_ready(id);
+    record(WAKE, id, value, obj);
     if dependency != 0 { recompute(); }
     schedule(); return true;
 }
@@ -258,7 +305,9 @@ pub fn sem_give_from_isr(sem: u32) -> u32 { @critical {
 } }
 pub fn mutex_create() -> u32 { @critical {
     if !config_open() || locks == MAX_MUTEXES { return 0; }
-    locks = locks + 1; return locks;
+    locks = locks + 1;
+    record(RESOURCE_CREATE, locks, 0, 0);
+    return locks;
 } }
 pub fn owns_mutex(id: u32) -> bool {
     if id == 0 { return false; }
@@ -270,7 +319,11 @@ pub fn mutex_lock(m: u32, timeout: u32) -> u32 {
     if !task_context() || (mask != 0 && timeout != 0) { return finish(mask,id,CONTEXT); }
     if m == 0 || m > locks || !valid_timeout(timeout) { return finish(mask,id,INVALID); }
     if owners[m] == id { return finish(mask,id,BUSY); }
-    if owners[m] == 0 { owners[m] = id; return finish(mask,id,OK); }
+    if owners[m] == 0 {
+        owners[m] = id;
+        record(MUTEX_LOCK, id, m, 0);
+        return finish(mask,id,OK);
+    }
     return finish(mask,id,wait_begin(MUTEX,m,timeout,owners[m]));
 }
 pub fn mutex_unlock(m: u32) -> u32 { @critical {
@@ -278,11 +331,13 @@ pub fn mutex_unlock(m: u32) -> u32 { @critical {
     if m == 0 || m > locks || owners[m] != active { return INVALID; }
     let next_owner: u32 = waiter(MUTEX,m);
     owners[m] = next_owner;
+    record(MUTEX_UNLOCK, active, m, 0);
     if next_owner != 0 {
         for (let i: u32 = wait_head; i != 0; i = tasks[i].wait_next) {
             if i != next_owner && waiting(i,MUTEX,m) { tasks[i].donor_target = next_owner; }
         }
         wait_complete(next_owner,MUTEX,m,OK);
+        record(MUTEX_LOCK, next_owner, m, 0);
     }
     return OK;
 } }

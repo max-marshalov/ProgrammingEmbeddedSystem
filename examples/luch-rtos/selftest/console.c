@@ -1,6 +1,7 @@
 /* Native entry points for the terminal and register fixture. All scheduler
  * and object operations are in selftest.luch, linked against the normal OS. */
 #include <stdint.h>
+#include "task_names.h"
 
 typedef uint32_t word;
 extern word luch_timers(void), luch_fifo(void), luch_preempted(void), luch_idle_check(void);
@@ -146,17 +147,18 @@ static void console(void) {
         text("> ");
     }
 }
-void luch_rtos_entry(word task) {
+void luch_rtos_entry(enum LuchRtosTaskName task) {
     switch (task) {
-    case 2: console(); break;
-    case 3: luch_peer_task(); break;
-    case 4: luch_donor_task(); break;
-    case 5:
+    case Idle: break; /* The port dispatches Idle directly in assembly. */
+    case Console: console(); break;
+    case Peer: luch_peer_task(); break;
+    case Donor: luch_donor_task(); break;
+    case Owner:
         if (!luch_owner_gate_wait())
             luch_owner_task(probe_registers(0x5500, &owner_started, &release_owner));
         break;
-    case 6: luch_worker_task(); break;
-    case 7: luch_telemetry_task(); break;
-    case 8: luch_medium_task(); break;
+    case Worker: luch_worker_task(); break;
+    case Telemetry: luch_telemetry_task(); break;
+    case Medium: luch_medium_task(); break;
     }
 }
