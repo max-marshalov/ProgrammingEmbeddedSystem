@@ -17,7 +17,8 @@ internal object ModuleResolver {
             .fold(message) { text, (internal, source) -> text.replace(internal, source) }
     }
 
-    fun resolve(file: String, program: Program, config: CfgConfig): Resolution = Loader(file, program, config).run()
+    fun resolve(file: String, program: Program, config: CfgConfig, sourceMaps: MutableMap<String, SourceMap>? = null): Resolution =
+        Loader(file, program, config, sourceMaps).run()
 
     private data class Member(val public: Boolean, val kind: String, val span: SourceSpan)
     private class Module(val id: String, val file: String, val source: Program, val root: Boolean = false) {
@@ -26,7 +27,8 @@ internal object ModuleResolver {
         val directory: Path = Path.of(file).toAbsolutePath().normalize().parent
     }
 
-    private class Loader(file: String, source: Program, private val config: CfgConfig) {
+    private class Loader(file: String, source: Program, private val config: CfgConfig,
+                         private val sourceMaps: MutableMap<String, SourceMap>?) {
         private val rootDirectory = Path.of(file).toAbsolutePath().normalize().parent
         private val root = Module(Path.of(file).fileName.toString().removeSuffix(".luch"), file, source, true)
         private val modules = linkedMapOf(root.id to root)
@@ -120,7 +122,7 @@ internal object ModuleResolver {
                     error("MISSING_MODULE", declaration.span, "Cannot read module '${declaration.module}': ${e.message}")
                     continue
                 }
-                val parsed = when (val result = Frontend.parse(path.toString(), bytes)) {
+                val parsed = when (val result = Frontend.parse(path.toString(), bytes, sourceMaps)) {
                     is ParseResult.Failure -> {
                         failed.add(canonical)
                         loadFailed = true

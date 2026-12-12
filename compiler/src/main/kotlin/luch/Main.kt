@@ -15,22 +15,24 @@ object Main {
     }
 
     internal fun run(args: Array<String>): Int {
-        if (args.size == 3 && args[1] == "-o") {
-            return emitIr(Path.of(args[0]), Path.of(args[2]), CfgConfig.HOST)
-        }
-        if (args.isEmpty() || args.size % 2 != 1) return usage()
+        if (args.isEmpty()) return usage()
         val options = mutableMapOf<String, String>()
         val features = mutableListOf<String>()
+        var debug = false
         var index = 1
         while (index < args.size) {
-            val key = args[index]
+            val key = args[index++]
+            if (key == "-g") {
+                if (debug) return usage()
+                debug = true
+                continue
+            }
             if (key !in setOf("--profile", "--feature", "--llvm-bin", "--runtime", "-o")) return usage()
-            val value = args.getOrNull(index + 1) ?: return usage()
+            val value = args.getOrNull(index++) ?: return usage()
             if (key == "--feature") {
                 if (value.isEmpty() || value.startsWith('-')) return usage()
                 features += value
             } else if (options.putIfAbsent(key, value) != null) return usage()
-            index += 2
         }
         val outputName = options["-o"] ?: return usage()
         val source = Path.of(args[0])
@@ -38,7 +40,7 @@ object Main {
             if (options.containsKey("--llvm-bin") || options.containsKey("--runtime")) return usage()
             val profile = options["--profile"] ?: "host"
             if (profile !in setOf("host", "qemu", "flash")) return usage()
-            emitIr(source, Path.of(outputName), CfgConfig.forProfile(profile, features.toSet()))
+            emitIr(source, Path.of(outputName), CfgConfig.forProfile(profile, features.toSet()), debug)
         } else {
             if (!outputName.endsWith(".bin")) {
                 System.err.println("Output must have the .ll or .bin extension")
@@ -49,21 +51,17 @@ object Main {
                 "qemu" -> FirmwareProfile.QEMU
                 else -> return usage()
             }
-            emitFirmware(source, Path.of(outputName), profile, options, features.toSet())
+            emitFirmware(source, Path.of(outputName), profile, options, features.toSet(), debug)
         }
     }
 
-    private fun emitIr(source: Path, output: Path, config: CfgConfig): Int {
-        if (!output.fileName.toString().endsWith(".ll")) {
-            System.err.println("LLVM IR output must have the .ll extension; use --profile to build firmware")
-            return 2
-        }
+    private fun emitIr(source: Path, output: Path, config: CfgConfig, debug: Boolean): Int {
         if (sameFile(source, output)) {
             System.err.println("Source and output must be different files")
             return 2
         }
         val bytes = read(source) ?: return 2
-        return when (val result = Compiler.compile(source.toString(), bytes, config)) {
+        return when (val result = Compiler.compile(source.toString(), bytes, config, debug)) {
             is CompileResult.Failure -> { report(result, bytes, source); 1 }
             is CompileResult.Success -> {
                 try { ArtifactPublisher.publishIr(output, result.llvmIr) } catch (e: IOException) {
@@ -77,7 +75,7 @@ object Main {
 
     private fun emitFirmware(
         source: Path, binary: Path, profile: FirmwareProfile,
-        options: Map<String, String>, features: Set<String>,
+        options: Map<String, String>, features: Set<String>, debug: Boolean,
     ): Int {
         val elf = binary.resolveSibling(binary.fileName.toString().removeSuffix(".bin") + ".elf")
         if (sameFile(source, binary) || sameFile(source, elf) || sameFile(binary, elf)) {
@@ -86,12 +84,12 @@ object Main {
         }
         val bytes = read(source) ?: return 2
         val result = when (val compiled = Compiler.compileProgram(
-            source.toString(), bytes, CfgConfig.forProfile(profile.fileName, features),
+            source.toString(), bytes, CfgConfig.forProfile(profile.fileName, features), debug,
         )) {
             is CompileResult.Failure -> { report(compiled, bytes, source); return 1 }
             is CompileResult.Success -> FirmwareBuilder.build(
                 compiled.llvmIr, profile, runtimeDirectory(options["--runtime"], applicationDirectory(), Path.of("")),
-                options["--llvm-bin"]?.let(Path::of)
+                options["--llvm-bin"]?.let(Path::of), debug
             )
         }
         return when (result) {
@@ -125,8 +123,8 @@ object Main {
     }
 
     private fun usage(): Int {
-        System.err.println("Usage: luch <source.luch> -o <output.ll> [--profile <host|qemu|flash>] [--feature <name>]...")
-        System.err.println("       luch <main.luch> --profile <flash|qemu> [--feature <name>]... [--llvm-bin <dir>] [--runtime <dir>] -o <output.bin>")
+        System.err.println("Usage: luch <source.luch> [-g] -o <output.ll> [--profile <host|qemu|flash>] [--feature <name>]...")
+        System.err.println("       luch <main.luch> [-g] --profile <flash|qemu> [--feature <name>]... [--llvm-bin <dir>] [--runtime <dir>] -o <output.bin>")
         return 2
     }
 

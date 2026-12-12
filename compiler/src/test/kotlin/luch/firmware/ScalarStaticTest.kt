@@ -22,6 +22,9 @@ class ScalarStaticTest {
         fn fail(zero: i32) { let x: i32 = 1 / zero; }
         fn main() {
             if INIT != 42u32 || ZERO != 0u32 || !FLAG { fail(0); }
+            if @read_volatile_u8(@addr_of(FLAG)) != 1u8 { fail(0); }
+            @write_volatile_u8(@addr_of(FLAG), 0u8);
+            if FLAG { fail(0); }
             update(); update();
             if INIT != 44u32 || ZERO != 4u32 { fail(0); }
             let INIT: u32 = INIT + 10u32;

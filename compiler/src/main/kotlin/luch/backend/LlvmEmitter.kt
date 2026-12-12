@@ -4,6 +4,7 @@ import luch.checker.CheckedProgram
 import luch.checker.BuiltinKind
 import luch.checker.BuiltinSignatures
 import luch.frontend.Expression
+import luch.frontend.DebugSources
 import luch.frontend.FunctionDecl
 import luch.frontend.Statement
 import luch.semantics.StructValue
@@ -15,19 +16,22 @@ import luch.semantics.FloatValue
 import luch.semantics.IntValue
 import luch.semantics.ScalarType
 import luch.semantics.ScalarValue
+import luch.semantics.SourceSpan
 import luch.semantics.UnaryOp
 import java.util.IdentityHashMap
 
 /** Генерация выполняется только после успешной семантической проверки. */
 object LlvmEmitter {
-    fun emit(program: CheckedProgram): String = Emitter(program).emit()
+    fun emit(program: CheckedProgram): String = emit(program, null)
+    internal fun emit(program: CheckedProgram, debug: DebugSources?): String =
+        Emitter(program, debug?.let { DebugMetadata(program, it) }).emit()
 }
 
 private data class Value(val type: ScalarType, val operand: String)
 private data class Slot(val type: ScalarType, val pointer: String)
 private data class LoopTargets(val continueAt: String, val breakAt: String, val criticalDepth: Int)
 
-private class Emitter(private val checked: CheckedProgram) {
+private class Emitter(private val checked: CheckedProgram, private val debug: DebugMetadata?) {
     private val output = StringBuilder()
     private val functions = checked.program.functions.associateBy { it.name }
     private val globals = checked.program.statics.associate { it.name to Slot(resolvedType(it.type), "@luch.static.${it.name}") }
@@ -40,6 +44,8 @@ private class Emitter(private val checked: CheckedProgram) {
     private var nextLabel = 0
     private var currentLabel = ""
     private var terminated = false
+    private var debugScope = ""
+    private var currentSpan: SourceSpan? = null
 
     fun emit(): String {
         output.append("; LLVM IR для проверенного скалярного подмножества Луча\n")
@@ -54,10 +60,18 @@ private class Emitter(private val checked: CheckedProgram) {
         for (declaration in checked.program.statics) {
             val value = constant(checked.constants.getValue(declaration.initializer))
             val alignment = if (declaration.atomic) ", align 4" else ""
-            output.append("@luch.static.${declaration.name} = internal global ${irType(declaration.type)} ${value.operand}$alignment\n")
+            val symbol = "luch.static.${declaration.name}"
+            val debugInfo = debug?.global(declaration).orEmpty()
+            output.append("@$symbol = internal global ${irType(declaration.type)} ${value.operand}$alignment$debugInfo\n")
+        }
+        if (debug != null && checked.program.statics.isNotEmpty()) {
+            // A debugger can be the only consumer of an application status/counter.
+            val retained = checked.program.statics.joinToString(", ") { "ptr @luch.static.${it.name}" }
+            output.append("@llvm.used = appending global [${checked.program.statics.size} x ptr] [$retained], section \"llvm.metadata\"\n")
         }
         if (checked.program.statics.isNotEmpty()) output.append('\n')
         for (function in checked.program.functions) emitFunction(function)
+        debug?.writeTo(output)
         return output.toString()
     }
 
@@ -71,7 +85,11 @@ private class Emitter(private val checked: CheckedProgram) {
         criticalMasks.clear()
         val args = function.parameters.mapIndexed { i, p -> "${irType(p.type)} %arg$i" }.joinToString(", ")
         val symbol = checked.interruptVectors[function.name]?.let { "__luch_irq_$it" } ?: "luch_${function.name}"
-        output.append("define ${returnType(function.returnType)} @$symbol($args) {\n")
+        val debugInfo = if (debug == null) "" else {
+            debugScope = debug.function(function)
+            " noinline optnone !dbg $debugScope"
+        }
+        output.append("define ${returnType(function.returnType)} @$symbol($args)$debugInfo {\n")
         label("entry")
         val allocationPosition = output.length
         scopes.addLast(mutableMapOf())
@@ -80,11 +98,16 @@ private class Emitter(private val checked: CheckedProgram) {
             line("$pointer = alloca ${irType(param.type)}")
             line("store ${irType(param.type)} %arg$i, ptr $pointer")
             scopes.last()[param.name] = Slot(resolvedType(param.type), pointer)
+            if (debug != null) output.append(debug.declare(param.name, param.type, param.nameSpan, debugScope, pointer, i + 1))
         }
         collectSlots(function.body)
         emitBlock(function.body, newScope = false)
         if (!terminated) {
-            if (function.returnType == null) terminate("ret void") else terminate("unreachable")
+            val exit = if (function.returnType == null) "ret void" else "unreachable"
+            if (debug == null) terminate(exit) else {
+                val body = function.body.span
+                withSpan(SourceSpan(body.file, maxOf(body.start, body.end - 1), body.end)) { terminate(exit) }
+            }
         }
         scopes.removeLast()
         output.append("}\n\n")
@@ -116,15 +139,22 @@ private class Emitter(private val checked: CheckedProgram) {
     }
 
     private fun emitBlock(block: Statement.Block, newScope: Boolean = true) {
-        if (newScope) scopes.addLast(mutableMapOf())
+        val parent = debugScope
+        if (newScope) {
+            scopes.addLast(mutableMapOf())
+            if (debug != null) debugScope = debug.block(parent, block.span)
+        }
         for (statement in block.statements) {
             if (terminated) break
             emitStatement(statement)
         }
-        if (newScope) scopes.removeLast()
+        if (newScope) {
+            scopes.removeLast()
+            debugScope = parent
+        }
     }
 
-    private fun emitStatement(statement: Statement) {
+    private fun emitStatement(statement: Statement): Unit = withSpan(statement.span) {
         when (statement) {
             is Statement.Block -> emitBlock(statement)
             is Statement.Let -> {
@@ -133,6 +163,11 @@ private class Emitter(private val checked: CheckedProgram) {
                 val slot = slots.getValue(statement)
                 line("store ${irType(slot.type)} ${value.operand}, ptr ${slot.pointer}")
                 scopes.last()[statement.name] = slot
+                if (debug != null) {
+                    // This binding is visible only after its initializer, including in its own block.
+                    debugScope = debug.block(debugScope, statement.nameSpan)
+                    output.append(debug.declare(statement.name, slot.type, statement.nameSpan, debugScope, slot.pointer))
+                }
             }
             is Statement.Assign -> {
                 val slot = lookup(statement.name)
@@ -249,9 +284,11 @@ private class Emitter(private val checked: CheckedProgram) {
     }
 
     private fun emitFor(statement: Statement.For) {
+        val parent = debugScope
+        if (debug != null) debugScope = debug.block(parent, statement.span)
         scopes.addLast(mutableMapOf())
         statement.initializer?.let(::emitStatement)
-        if (terminated) { scopes.removeLast(); return }
+        if (terminated) { scopes.removeLast(); debugScope = parent; return }
         val condLabel = freshLabel("for_cond")
         val bodyLabel = freshLabel("for_body")
         val stepLabel = freshLabel("for_step")
@@ -272,13 +309,14 @@ private class Emitter(private val checked: CheckedProgram) {
         if (!terminated) terminate("br label %$condLabel")
         label(endLabel)
         scopes.removeLast()
+        debugScope = parent
     }
 
-    private fun expression(expr: Expression): Value? {
+    private fun expression(expr: Expression): Value? = withSpan(expr.span) {
         // Сюда входят ссылки на const: они становятся immediate без создания storage.
         // Чтения let/static и вызовы семантическая фаза не сворачивает.
-        checked.constants[expr]?.let { return constant(it) }
-        return when (expr) {
+        checked.constants[expr]?.let { return@withSpan constant(it) }
+        when (expr) {
         is Expression.Borrow -> {
             val target = checked.expressionTypes.getValue(expr.operand)
             if (target is ScalarType.Slice) Value(checked.expressionTypes.getValue(expr), sliceView(expr.operand).descriptor)
@@ -853,7 +891,22 @@ private class Emitter(private val checked: CheckedProgram) {
     private fun returnType(type: ScalarType?): String = type?.let(::irType) ?: "void"
     private fun register(): String = "%v${nextRegister++}"
     private fun freshLabel(prefix: String): String = "${prefix}_${nextLabel++}"
-    private fun line(text: String) { check(!terminated); output.append("  ").append(text).append('\n') }
+    private inline fun <T> withSpan(span: SourceSpan, emit: () -> T): T {
+        if (debug == null) return emit()
+        val previous = currentSpan
+        currentSpan = span
+        val result = emit()
+        currentSpan = previous
+        return result
+    }
+
+    private fun line(text: String) {
+        check(!terminated)
+        output.append("  ").append(text)
+        val span = currentSpan
+        if (debug != null && span != null) output.append(", !dbg ").append(debug.location(debugScope, span))
+        output.append('\n')
+    }
     private fun terminate(text: String) { line(text); terminated = true }
     private fun label(name: String) { currentLabel = name; terminated = false; output.append(name).append(":\n") }
 }

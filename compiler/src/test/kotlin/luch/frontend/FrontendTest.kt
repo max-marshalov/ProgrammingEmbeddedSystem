@@ -59,6 +59,20 @@ class FrontendTest {
         assertEquals(SourceSpan("test.luch", expectedStart - 9, expectedStart - 8), decl.nameSpan)
     }
 
+    @Test fun `maps debug positions to one based code points from parsed bytes`() {
+        val firstLine = "/*😀ё*/ fn f() {"
+        val secondLine = "  /*😀*/ let value: u8 = 7;"
+        val source = "\uFEFF$firstLine\r\n$secondLine\r\n}"
+        val maps = mutableMapOf<String, SourceMap>()
+        val parsed = Frontend.parse("in-memory.luch", source.toByteArray(), maps) as ParseResult.Success
+        val positions = DebugSources("in-memory.luch", maps, emptyMap(), 32)
+        val function = parsed.program.functions.single()
+        val local = function.body.statements.single() as Statement.Let
+        assertEquals(1 to 11, positions.position(function.nameSpan))
+        assertEquals(2 to 13, positions.position(local.nameSpan))
+        assertEquals(2 to 25, positions.position(local.initializer.span))
+    }
+
     @Test fun `all precedence boundaries and equal priority operators associate left`() {
         val source = "fn f() { 1 || 2 && 3 == 4 + 5 * 6 as i32; 1 - 2 | 3 ^ 4; }"
         val stmts = parse(source).functions.single().body.statements

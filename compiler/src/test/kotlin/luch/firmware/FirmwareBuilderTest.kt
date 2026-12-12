@@ -12,6 +12,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 
 class FirmwareBuilderTest {
     @TempDir lateinit var temp: Path
@@ -31,6 +32,40 @@ class FirmwareBuilderTest {
         val failure = assertInstanceOf(FirmwareResult.Failure::class.java, result)
         assertEquals(FirmwareError.MISSING_TOOL, failure.code)
         assertTrue(failure.message.contains("clang"))
+    }
+
+    @Test fun `garbage collected runtime ranges verify in the published ELF for each optimization mode`() {
+        val directory = System.getenv("LUCH_LLVM_BIN")?.let(Path::of)
+        assumeTrue(directory != null && llvm23Available(directory), "Set LUCH_LLVM_BIN to LLVM 23.1")
+        val suffix = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) ".exe" else ""
+        val dump = requireNotNull(directory).resolve("llvm-dwarfdump$suffix")
+        assumeTrue(Files.isRegularFile(dump), "llvm-dwarfdump is unavailable")
+        val ir = """
+            define void @luch_main() {
+              %x = alloca i32
+              store i32 7, ptr %x
+              store i32 8, ptr %x
+              ret void
+            }
+        """.trimIndent()
+        val elf = temp.resolve("firmware.elf")
+        val log = temp.resolve("verify.log")
+        for (profile in FirmwareProfile.entries) {
+            val binaries = listOf(false, true).map { debug ->
+                val built = FirmwareBuilder.build(ir, profile, Path.of("runtime"), directory, debug)
+                val image = assertInstanceOf(FirmwareResult.Success::class.java, built, built.toString())
+                Files.write(elf, image.elf)
+                val process = ProcessBuilder(dump.toString(), "--verify", elf.toString())
+                    .redirectErrorStream(true).redirectOutput(log.toFile()).start()
+                if (!process.waitFor(30, TimeUnit.SECONDS)) {
+                    process.destroyForcibly()
+                    error("llvm-dwarfdump timed out")
+                }
+                assertEquals(0, process.exitValue(), Files.readString(log))
+                image.binary
+            }
+            assertTrue(binaries[1].size > binaries[0].size, "-O0 must preserve the fixture's stores on $profile")
+        }
     }
 
     @Test fun `optimized aggregate stores link with runtime memory helpers`() {

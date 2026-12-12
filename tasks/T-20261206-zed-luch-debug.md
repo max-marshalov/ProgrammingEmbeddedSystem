@@ -1,8 +1,8 @@
 # T-20261206-zed-luch-debug — Задел отладки GDB/DAP, включая TCP
 
-- **Status:** backlog
+- **Status:** in-progress
 - **Spec:** R-ZED-1
-- **Blocked by:** T-20261206-zed-luch-tasks
+- **Pending verification:** Zed, ARM GDB DAP and QEMU
 - **Model:** opencode/deepseek-v4.1-flash-free
 
 ## Goal
@@ -51,3 +51,14 @@
 - Проверка на физической плате без стенда.
 - Поддержка `str`/полного DWARF-выражений Luch сверх того, что даёт GDB.
 - LSP.
+
+## Реализация и проверка
+
+Два сценария в `.zed/tasks.json` запускают сборку с `-g` и QEMU через
+`compiler/tools/luch_zed.py`. После сообщения о готовности профиль
+`Luch: attach to QEMU (TCP)` подключает GDB к `127.0.0.1:3333`.
+Процесс QEMU завершается через Ctrl+C в терминале задачи. Поддержка
+удалённого адреса описана в `.zed/README.md`.
+
+Прошли проверки публикации ELF после запуска сервера и сохранения ELF
+при занятом порте. Сеанс в Zed остаётся проверить с ARM GDB DAP и QEMU.

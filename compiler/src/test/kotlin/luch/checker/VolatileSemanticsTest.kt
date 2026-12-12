@@ -100,11 +100,15 @@ class VolatileSemanticsTest {
         runQemu("""
             fn fail() { let zero: i32 = 0; let x: i32 = 1 / zero; }
             fn bad() -> bool {
-                let address: u32 = 0x20008001;
+                let address: u32 = @read_volatile_u32(0x20008010);
                 return @read_volatile_u32(address) == 0u32;
             }
             fn both(a: bool) -> bool { return a && bad(); }
-            fn main() { let result: bool = both(true); fail(); }
+            fn main() {
+                @write_volatile_u32(0x20008010, 0x20008001);
+                let result: bool = both(true);
+                fail();
+            }
         """.trimIndent(), "4", "0")
     }
 
