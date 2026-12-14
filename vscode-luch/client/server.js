@@ -84,7 +84,7 @@ function runLuchCheck(sourcePath, sourceBytes, workspaceFolders, uri) {
     try {
       const jar = findCompilerJar(workspaceFolders);
       if (!jar) {
-        if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('JAR компилятора Luch не найден. Укажите luch.compilerJar в настройках.'); }
+        if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('Luch compiler JAR not found. Set luch.compilerJar in settings.'); }
         resolve([]); return;
       }
       let tmpFile = uniqueTmpName(path.dirname(sourcePath), '.luch');
@@ -111,7 +111,7 @@ function runLuchCheck(sourcePath, sourceBytes, workspaceFolders, uri) {
         try { fs.unlinkSync(tmpOutput); } catch (_) {}
         if (activeByUri.get(uri) === proc) activeByUri.delete(uri);
         if (spawnError) {
-          const message = `Не удалось запустить java для компилятора Luch: ${spawnError.message}`;
+          const message = `Failed to start java for the Luch compiler: ${spawnError.message}`;
           if (!reportedJavaFailure) {
             reportedJavaFailure = true;
             connection.console.error(message);

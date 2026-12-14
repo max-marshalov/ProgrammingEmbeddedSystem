@@ -86,6 +86,8 @@
   Диалог сохранения на Linux/Electron 42 дублирует `.ll`/`.bin`; это
   ограничение платформы (`dialog.showSaveDialog` с `filters`), воспроизведено
   вне расширения; нормативное описание добавлено в R-VSCODE-1.
+  Пользовательские сообщения плагина и описания настроек переведены на
+  английский.
 - 2026-12-08: review round по PR #21 (request changes от sergoops) — CI
   перенесён в корень `.github/workflows/vscode-luch-ci.yml` (сборка JAR
   через `mvn package -DskipTests`, синтаксис через `set -e`, `npm ci`);

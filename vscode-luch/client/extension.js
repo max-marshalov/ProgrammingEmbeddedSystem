@@ -14,7 +14,7 @@ let client;
 let output;
 
 /**
- * Активация расширения VS Code
+ * VS Code extension activation
  */
 function activate(context) {
   console.log('[Luch Extension] activating');
@@ -23,7 +23,7 @@ function activate(context) {
   execFile('java', ['-version'], { timeout: 5000 }, (error) => {
     if (error) {
       output.appendLine(`[startup] Java not found: ${error.message}`);
-      vscode.window.showWarningMessage('Java не найден. Укажите путь к компилятору Luch.', 'Открыть настройки').then((choice) => {
+      vscode.window.showWarningMessage('Java not found. Set the path to the Luch compiler.', 'Open Settings').then((choice) => {
         if (choice) vscode.commands.executeCommand('workbench.action.openSettings', 'luch.compilerJar');
       });
     } else {
@@ -31,7 +31,7 @@ function activate(context) {
     }
   });
 
-  // Путь к серверному скрипту
+  // Path to the server script
   const serverModule = context.asAbsolutePath(
     path.join('client', 'server.js')
   );
@@ -72,7 +72,7 @@ function activate(context) {
     vscode.window.showErrorMessage(`Luch language server failed to start: ${err.message}`);
   });
 
-  // --- Команды сборки ---
+  // --- Build commands ---
 
   context.subscriptions.push(
     vscode.commands.registerCommand('vscode-luch.buildIR', async () => {
@@ -90,7 +90,7 @@ function activate(context) {
     vscode.commands.registerCommand('vscode-luch.checkFile', async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor || editor.document.languageId !== 'luch') {
-        vscode.window.showInformationMessage('Откройте файл .luch для проверки.');
+        vscode.window.showInformationMessage('Open a .luch file to check it.');
         return;
       }
       await client.sendRequest('workspace/executeCommand', {
@@ -115,12 +115,12 @@ function deactivate() {
 }
 
 /**
- * Запуск команды сборки через JAR компилятора
+ * Run a build command via the compiler JAR
  */
 async function runBuildCommand(mode) {
   const workspaceFolder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
   if (!workspaceFolder) {
-    vscode.window.showErrorMessage('Нет открытой рабочей папки (workspace).');
+    vscode.window.showErrorMessage('No workspace folder is open.');
     return;
   }
 
@@ -132,27 +132,27 @@ async function runBuildCommand(mode) {
 
   if (!compilerJar || !fs.existsSync(compilerJar)) {
     vscode.window.showErrorMessage(
-      'JAR компилятора luch не найден. Укажите luch.compilerJar в настройках или соберите проект (./mvnw package в compiler/).'
+      'Luch compiler JAR not found. Set luch.compilerJar in settings or build the project (./mvnw package in compiler/).'
     );
     return;
   }
 
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== 'luch') {
-    vscode.window.showInformationMessage('Откройте файл .luch для сборки.');
+    vscode.window.showInformationMessage('Open a .luch file to build.');
     return;
   }
 
   const sourceFile = editor.document.uri.fsPath;
 
-  // Выбираем выходной файл
+  // Choose the output file
   const defaultOut = mode === 'ir'
     ? sourceFile.replace(/\.luch$/, '.ll')
     : sourceFile.replace(/\.luch$/, '.bin');
 
   const outputFile = await vscode.window.showSaveDialog({
     defaultUri: vscode.Uri.file(defaultOut),
-    saveLabel: mode === 'ir' ? 'Сохранить LLVM IR как' : 'Сохранить прошивку как',
+    saveLabel: mode === 'ir' ? 'Save LLVM IR as' : 'Save Firmware as',
     filters: mode === 'ir'
       ? { 'LLVM IR': ['ll'] }
       : { 'Firmware binary': ['bin'] }
@@ -162,7 +162,7 @@ async function runBuildCommand(mode) {
 
   const outputPath = outputFile.fsPath;
 
-  // Аргументы компилятора
+  // Compiler arguments
   let args;
   if (mode === 'ir') {
     if (!outputPath.endsWith('.ll')) {
@@ -185,7 +185,7 @@ async function runBuildCommand(mode) {
     args.push('-o', outputPath);
   }
 
-  // Запуск в терминале VS Code (видно пользователю)
+  // Run in the VS Code terminal (visible to the user)
   const terminalName = `Luch Build (${path.basename(sourceFile)} → ${mode === 'ir' ? 'IR' : 'Firmware'})`;
   const terminal = vscode.window.createTerminal({
     name: terminalName,
@@ -199,12 +199,12 @@ async function runBuildCommand(mode) {
   terminal.show();
 
   vscode.window.showInformationMessage(
-    `Luch: запущена сборка ${mode === 'ir' ? 'LLVM IR' : 'прошивки'}. См. терминал "${terminalName}".`
+    `Luch: ${mode === 'ir' ? 'LLVM IR' : 'firmware'} build started. See terminal "${terminalName}".`
   );
 }
 
 /**
- * Поиск JAR компилятора в workspace
+ * Find the compiler JAR in the workspace
  */
 function findCompilerJar(workspaceRoot) {
   const candidates = [

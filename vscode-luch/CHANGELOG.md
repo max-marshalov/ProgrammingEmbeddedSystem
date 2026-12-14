@@ -9,7 +9,10 @@
   открытые документы без правки.
 - Ошибка запуска `java` (например, отсутствует в `PATH`) один раз за сессию
   показывается пользователю как ошибка LSP и дублируется в Output channel
-  `Luch`; повторные проверки сообщение не повторяют.
+ `Luch`; повторные проверки сообщение не повторяют.
+
+### Changed
+- User-facing messages and setting descriptions translated to English.
 
 ### Known limitations
 - На Linux (VS Code 1.138.0 / Electron 42) диалог сохранения с фильтром
