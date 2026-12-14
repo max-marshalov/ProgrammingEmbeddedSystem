@@ -156,18 +156,35 @@ async function checkMissingJava() {
   }
 }
 
+// Minimal slow compiler-jar fixture: SlowJava.java writes `java-started` next to
+// args[0], sleeps 1s, prints a parseable diagnostic for args[0] and exits 1.
+// Built with: javac --release 8 SlowJava.java && jar cfm slow-java.jar manifest.mf SlowJava.class
+const slowJavaJarBase64 = [
+  'UEsDBAoAAAgAAGucjl0AAAAAAAAAAAAAAAAJAAQATUVUQS1JTkYv/soAAFBLAwQUAAgICABrnI5dAAAAAAAAAAAAAAAAFAAA',
+  'AE1FVEEtSU5GL01BTklGRVNULk1G803My0xLLS7RDUstKs7Mz7NSMNQz4OXyTczM03XOSSwutlIIzskv90osS+Tlci5KTSxJ',
+  'TdF1qrRSMDLVM9Az1TNU0HAsSs5Q8MnMK63Q5OXi5QIAUEsHCJCa3U9UAAAAUgAAAFBLAwQUAAgICABrnI5dAAAAAAAAAAAA',
+  'AAAADgAAAFNsb3dKYXZhLmNsYXNzdZPrThNRFIW/TaedMgyC5eYFtIBKy62CeGsRBQSENEAoQZEYM7QnOKSdNtPh4mPpj5ZI',
+  '4gP4JD6FMTPIzcD5dc7Za6+1zt77/Prz4ycwwZJBAyEdzSRMRGjdtfatVNFydlIr27sq7wmRSduxvSkhlEhu6EQFMwDZ5dS8',
+  'XVQGOoaf3SR0JLLn+TnPtZ2dTHLDRzSb3KBFaN5R3qrlKsfzc4XWRDJ7kS0T5eY/gZGqZ7meKvjpbb5Au9CfuIy+Tq7TpItb',
+  'QnPeVZanltXBiVwokfwYJlih3wbd9OjcM7lP/NLT17+4yioI4WpRqYqgJZaSG4300a/zwOQhjy7Bc1+rnioJIeW6QseZxVXX',
+  'dryc5yqrlNFJCF3/253Zs4sF5RoMEIoyJES35tbWVtY+xf2rEZNRUkLEqlSUUxBGrqpv9hrSTJQxYSA9lh5Lx3Oby+vTHz4H',
+  '5Ol40fJUPF8uVeyicuPKdcuBhScmEzwVol75hEloP+3PRUmD57zQeWmS9rvedsV7Bb3in4qOQR+TJq+YEjR1aHt+ORf9SXoj',
+  'RHPF8sGStW8J2my5oISWrO2o5b3StnLXrW2/Z1rJsh2hM7F1VbcFY+4wryqeXXaqOgundgLUWUQwcuU9N69OxqD5VHbUx9LL',
+  'axqCoWhA/H+AMA30IAgQHqwj3wBhBoKwv29klrc0BNAqWkCxcIy+ORgar9OY9bdDNcxYa51YjY737dw+4u53eo8Z2KyTjA3W',
+  'GB4MjdcYjj2uMVxjvMYz7YjMudgdIv6w0oRGN2H6iDCDzjxR5gANYR7hXeB+8S9QSwcIzkrn2VoCAADZAwAAUEsBAgoACgAA',
+  'CAAAa5yOXQAAAAAAAAAAAAAAAAkABAAAAAAAAAAAAAAAAAAAAE1FVEEtSU5GL/7KAABQSwECFAAUAAgICABrnI5dkJrdT1QA',
+  'AABSAAAAFAAAAAAAAAAAAAAAAAArAAAATUVUQS1JTkYvTUFOSUZFU1QuTUZQSwECFAAUAAgICABrnI5dzkrn2VoCAADZAwAA',
+  'DgAAAAAAAAAAAAAAAADBAAAAU2xvd0phdmEuY2xhc3NQSwUGAAAAAAMAAwC5AAAAVwMAAAAA'
+].join('');
+
 async function checkInFlightSuppression() {
-  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-slow-java-'));
   const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-inflight-test-'));
   const marker = path.join(projectDir, 'java-started');
-  const scriptPath = path.join(binDir, 'java');
-  fs.writeFileSync(scriptPath, '#!/bin/sh\ntouch "$FAKE_JAVA_MARKER"\nsleep 1\necho "late compiler error" >&2\nexit 1\n', { mode: 0o755 });
-  const jarPath = path.join(projectDir, 'dummy.jar');
-  fs.writeFileSync(jarPath, '');
+  const jarPath = path.join(projectDir, 'slow-java.jar');
+  fs.writeFileSync(jarPath, Buffer.from(slowJavaJarBase64, 'base64'));
   const uri = pathToFileURL(path.join(projectDir, 'slow.luch')).href;
   const slowClient = new LspClient({
-    config: { ...defaultConfig, compilerJar: jarPath },
-    env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, FAKE_JAVA_MARKER: marker }
+    config: { ...defaultConfig, compilerJar: jarPath }
   });
   try {
     await slowClient.request('initialize', { processId: process.pid, rootUri: null, capabilities: {}, workspaceFolders: null });
@@ -189,7 +206,6 @@ async function checkInFlightSuppression() {
     record('in-flight check scenario', error);
   } finally {
     await slowClient.stop();
-    try { fs.rmSync(binDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
     try { fs.rmSync(projectDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
   }
 }
