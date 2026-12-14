@@ -1,0 +1,21 @@
+{
+  "title": "Isolated display for VS Code extension tests",
+  "slug": "isolated-display-for-vs-code-extension-tests",
+  "created": "2026-12-14T15:58:26Z",
+  "updated": "2026-12-14T15:58:26Z",
+  "tags": [
+    "arch",
+    "debugger",
+    "electron",
+    "gamescope",
+    "linux",
+    "local-probe",
+    "luch",
+    "sway",
+    "vscode",
+    "wayland",
+    "xvfb"
+  ],
+  "source_count": 0,
+  "finding_count": 4
+}
