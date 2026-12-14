@@ -19,14 +19,19 @@ if (!fs.existsSync(jar)) {
 }
 
 const serverPath = path.join(scriptDir, '..', 'client', 'server.js');
-const config = { compilerJar: jar, llvmBin: '', runtimeDir: '', profile: 'flash', diagnosticEnabled: true };
+const defaultConfig = { compilerJar: jar, llvmBin: '', runtimeDir: '', profile: 'flash', diagnosticEnabled: true };
 
 class LspClient {
-  constructor() {
+  constructor(options = {}) {
+    this.config = options.config || defaultConfig;
     this.nextId = 1;
     this.pending = new Map();
     this.notificationHandlers = [];
-    this.child = fork(serverPath, ['--node-ipc'], { stdio: ['inherit', 'inherit', 'inherit', 'ipc'] });
+    this.serverRequests = [];
+    this.diagnosticsEvents = [];
+    const forkOptions = { stdio: ['inherit', 'inherit', 'inherit', 'ipc'] };
+    if (options.env) forkOptions.env = options.env;
+    this.child = fork(serverPath, ['--node-ipc'], forkOptions);
     this.child.on('message', (msg) => this.onMessage(msg));
     this.child.on('exit', (code) => {
       for (const { reject, timer } of this.pending.values()) {
@@ -40,9 +45,10 @@ class LspClient {
   onMessage(msg) {
     if (msg.id !== undefined && msg.method) {
       if (msg.method === 'workspace/configuration') {
-        const result = msg.params.items.map((item) => (item.section === 'luch' ? config : null));
+        const result = msg.params.items.map((item) => (item.section === 'luch' ? this.config : null));
         this.send({ jsonrpc: '2.0', id: msg.id, result });
       } else {
+        this.serverRequests.push(msg);
         this.send({ jsonrpc: '2.0', id: msg.id, result: null });
       }
       return;
@@ -56,6 +62,7 @@ class LspClient {
       else pending.resolve(msg.result);
       return;
     }
+    if (msg.method === 'textDocument/publishDiagnostics') this.diagnosticsEvents.push(msg.params);
     for (const handler of [...this.notificationHandlers]) handler(msg);
   }
 
@@ -118,6 +125,75 @@ function record(name, error) {
   else { passed++; results.push(`[OK] ${name}`); }
 }
 
+async function checkMissingJava() {
+  const emptyPath = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-empty-path-'));
+  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-nojava-test-'));
+  const jarPath = path.join(projectDir, 'dummy.jar');
+  fs.writeFileSync(jarPath, '');
+  const uri = pathToFileURL(path.join(projectDir, 'bad.luch')).href;
+  const noJavaClient = new LspClient({
+    config: { ...defaultConfig, compilerJar: jarPath },
+    env: { ...process.env, PATH: emptyPath }
+  });
+  try {
+    await noJavaClient.request('initialize', { processId: process.pid, rootUri: null, capabilities: {}, workspaceFolders: null });
+    noJavaClient.notify('initialized', {});
+    noJavaClient.openLuch(uri, 'fn main() {\n    let x: u8 = ;\n}\n');
+    const firstDiags = await noJavaClient.waitForDiagnostics(uri);
+    record('missing java: check completes with no diagnostics', firstDiags.length === 0 ? null : new Error(`expected 0 diagnostics, got ${JSON.stringify(firstDiags)}`));
+    const errors = () => noJavaClient.serverRequests.filter((r) => r.method === 'window/showMessageRequest' && r.params.type === 1 && /java/i.test(r.params.message));
+    record('missing java: error reported to the user', errors().length === 1 ? null : new Error(`expected one error message, got ${JSON.stringify(noJavaClient.serverRequests)}`));
+    const secondPromise = noJavaClient.waitForDiagnostics(uri);
+    await noJavaClient.request('workspace/executeCommand', { command: 'vscode-luch.checkFile', arguments: [{ textDocument: { uri } }] });
+    await secondPromise;
+    record('missing java: error is not repeated in the session', errors().length === 1 ? null : new Error(`expected still one error message, got ${errors().length}`));
+  } catch (error) {
+    record('missing java scenario', error);
+  } finally {
+    await noJavaClient.stop();
+    try { fs.rmSync(emptyPath, { recursive: true, force: true }); } catch (_) { /* best effort */ }
+    try { fs.rmSync(projectDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
+  }
+}
+
+async function checkInFlightSuppression() {
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-slow-java-'));
+  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-inflight-test-'));
+  const marker = path.join(projectDir, 'java-started');
+  const scriptPath = path.join(binDir, 'java');
+  fs.writeFileSync(scriptPath, '#!/bin/sh\ntouch "$FAKE_JAVA_MARKER"\nsleep 1\necho "late compiler error" >&2\nexit 1\n', { mode: 0o755 });
+  const jarPath = path.join(projectDir, 'dummy.jar');
+  fs.writeFileSync(jarPath, '');
+  const uri = pathToFileURL(path.join(projectDir, 'slow.luch')).href;
+  const slowClient = new LspClient({
+    config: { ...defaultConfig, compilerJar: jarPath },
+    env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, FAKE_JAVA_MARKER: marker }
+  });
+  try {
+    await slowClient.request('initialize', { processId: process.pid, rootUri: null, capabilities: {}, workspaceFolders: null });
+    slowClient.notify('initialized', {});
+    slowClient.openLuch(uri, 'fn main() {\n    let x: u8 = ;\n}\n');
+    const startedAt = Date.now();
+    while (!fs.existsSync(marker) && Date.now() - startedAt < 5000) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    if (!fs.existsSync(marker)) throw new Error('fake java did not start');
+    const clearedPromise = slowClient.waitForDiagnostics(uri);
+    slowClient.notify('workspace/didChangeConfiguration', { settings: { luch: { ...defaultConfig, diagnosticEnabled: false } } });
+    const cleared = await clearedPromise;
+    record('in-flight check: disabling clears diagnostics immediately', cleared.length === 0 ? null : new Error(`expected empty diagnostics, got ${JSON.stringify(cleared)}`));
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    const nonEmpty = slowClient.diagnosticsEvents.filter((event) => event.uri === uri && event.diagnostics.length > 0);
+    record('in-flight check: stale result is not published after disabling', nonEmpty.length === 0 ? null : new Error(`stale diagnostics published: ${JSON.stringify(nonEmpty)}`));
+  } catch (error) {
+    record('in-flight check scenario', error);
+  } finally {
+    await slowClient.stop();
+    try { fs.rmSync(binDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
+    try { fs.rmSync(projectDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
+  }
+}
+
 async function main() {
   const client = new LspClient();
   const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luch-lsp-test-'));
@@ -156,12 +232,25 @@ async function main() {
     const syntax = syntaxDiags[0];
     record('syntax error: SYNTAX_ERROR code', syntax && syntax.code === 'SYNTAX_ERROR' ? null : new Error(`expected SYNTAX_ERROR, got ${JSON.stringify(syntaxDiags)}`));
     record('syntax error: LSP Error severity', syntax && syntax.severity === 1 ? null : new Error(`expected severity 1, got ${JSON.stringify(syntaxDiags)}`));
+
+    const clearedPromise = client.waitForDiagnostics(mainUri);
+    client.notify('workspace/didChangeConfiguration', { settings: { luch: { ...defaultConfig, diagnosticEnabled: false } } });
+    const clearedDiags = await clearedPromise;
+    record('diagnosticEnabled=false clears published diagnostics without editing', clearedDiags.length === 0 ? null : new Error(`expected empty diagnostics, got ${JSON.stringify(clearedDiags)}`));
+
+    const restoredPromise = client.waitForDiagnostics(mainUri);
+    client.notify('workspace/didChangeConfiguration', { settings: { luch: { ...defaultConfig, diagnosticEnabled: true } } });
+    const restoredDiags = await restoredPromise;
+    record('diagnosticEnabled=true revalidates open documents without editing', restoredDiags.length > 0 && restoredDiags[0].code === 'SYNTAX_ERROR' ? null : new Error(`expected SYNTAX_ERROR diagnostics, got ${JSON.stringify(restoredDiags)}`));
   } catch (error) {
     record('scenario run', error);
   } finally {
     await client.stop();
     try { fs.rmSync(projectDir, { recursive: true, force: true }); } catch (_) { /* best effort */ }
   }
+
+  await checkMissingJava();
+  await checkInFlightSuppression();
 
   for (const line of results) console.log(line);
   console.log(`\nPassed: ${passed}, Failed: ${failed}`);

@@ -43,7 +43,7 @@ npm install
 | `luch.llvmBin` | (пусто) | Директория с инструментами LLVM |
 | `luch.runtimeDir` | (пусто) | Директория runtime компилятора |
 | `luch.profile` | `flash` | Профиль прошивки: `flash` или `qemu` |
-| `luch.diagnosticEnabled` | `true` | Показ ошибок в Problems |
+| `luch.diagnosticEnabled` | `true` | Показ ошибок в Problems; выключение немедленно убирает диагностики, включение перепроверяет открытые файлы |
 
 ## Команды
 
@@ -55,6 +55,22 @@ npm install
 | `Luch: Show Output Log` | Открыть канал вывода Luch |
 
 Команды доступны через Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
+
+Если `java` недоступна в `PATH`, сервер один раз за сессию показывает ошибку
+запуска компилятора и дублирует её в Output channel `Luch` (команда
+`Luch: Show Output Log`); повторные проверки сообщение не повторяют.
+
+### Ограничение диалога сохранения (Linux/Electron)
+
+В VS Code 1.138.0 (Electron 42, Linux) нативный диалог сохранения с фильтром
+`LLVM IR` (`.ll`) или `Firmware binary` (`.bin`) добавляет расширение к имени:
+принятие предложенного `main.ll` даёт `main.ll.ll`, `main.bin` —
+`main.bin.bin`. Если ввести в поле имени имя без расширения (`main`), диалог
+вернёт `main.ll` / `main.bin`. Ограничение воспроизводится прямым вызовом
+Electron `dialog.showSaveDialog` с `filters` и не связано с логикой
+расширения; подробности — в
+`specs/2026-12-08-vscode-luch-behavior.md`. Чтобы получить обычное имя,
+введите имя без расширения или переименуйте файл после сохранения.
 
 ## Тестирование
 
