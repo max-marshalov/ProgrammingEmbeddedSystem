@@ -1,0 +1,5 @@
+fn main() {
+    let count: u32 = 7;
+    count = 8;
+    count = 9;
+}

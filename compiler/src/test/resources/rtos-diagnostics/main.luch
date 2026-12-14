@@ -1,0 +1,63 @@
+// Deterministic hook driver for the HALT recorder. Ticks are test inputs.
+import rtos_debug as diag;
+
+static phase: u32 = 0;
+static clock_sample: u32 = 0;
+// Port-format test frame in real guest RAM (r4-r11, EXC_RETURN, basic frame).
+static suspended_frame: u32[20] = [0; 20];
+
+fn require_ok(ok: bool) { if !ok { @trap(); } }
+fn hook(tick: u32, kind: u32, id: u32, a: u32, b: u32) {
+    require_ok(diag.event(tick, kind, id, a, b));
+}
+fn fixture_ready() { phase = 1; }
+fn fixture_done() { phase = 2; }
+fn fixture_gap() { phase = 3; }
+fn fixture_resynced() { phase = 4; }
+fn fixture_frozen() { phase = 5; }
+
+fn main() {
+    require_ok(diag.init(1000, 0x4c554348, 1));
+    hook(1, diag.TASK_CREATE, 1, 1, 0);
+    hook(1, diag.TASK_CREATE, 2, 2, 0);
+    hook(1, diag.TASK_CREATE, 3, 3, 0);
+    hook(1, diag.RESOURCE_CREATE, 21, 0, 0);
+    hook(1, diag.RESOURCE_CREATE, 22, 0, 0);
+    suspended_frame[8] = 0xfffffffd;
+    suspended_frame[14] = 0x20000080;
+    suspended_frame[15] = 0x20000084;
+    suspended_frame[16] = 0x01000000;
+    let low: u32 = @addr_of(suspended_frame[0]);
+    require_ok(diag.context(1, low, low + 80, low, 1));
+    fixture_ready();
+    require_ok(diag.start(1));
+    hook(2, diag.SWITCH, 1, 0, 0);
+    hook(3, diag.MUTEX_LOCK, 1, 21, 0);
+    hook(4, diag.SWITCH, 3, 1, 0);
+    hook(5, diag.MUTEX_LOCK, 3, 22, 0);
+    hook(6, diag.MUTEX_WAIT, 3, 21, 0);
+    hook(7, diag.SWITCH, 2, 3, 0);
+    hook(8, diag.JOB_RELEASE, 2, 71, 3);
+    hook(9, diag.ISR_ENTER, 15, 0, 0);
+    hook(10, diag.ISR_ENTER, 40, 0, 0);
+    hook(11, diag.ISR_EXIT, 40, 0, 0);
+    hook(12, diag.ISR_EXIT, 15, 0, 0);
+    hook(13, diag.JOB_COMPLETE, 2, 71, 0);
+    hook(14, diag.SWITCH, 1, 2, 0);
+    hook(15, diag.MUTEX_WAIT, 1, 22, 0);
+    hook(16, diag.SWITCH, 2, 1, 0);
+    fixture_done();
+
+    // Overwrite the ring, observe the loss, then seed a fresh complete baseline.
+    for (let i: u32 = 0; i < 80; i = i + 1) {
+        hook(17 + i, diag.PRIORITY_CHANGE, 2, 2, 0);
+    }
+    fixture_gap();
+    require_ok(diag.checkpoint(98));
+    clock_sample = 99;
+    require_ok(diag.event_from_timer(@addr_of(clock_sample), diag.CRITICAL_ENTER, 2, 0, 0));
+    hook(102, diag.CRITICAL_EXIT, 2, 0, 0);
+    fixture_resynced();
+    diag.freeze();
+    fixture_frozen();
+}

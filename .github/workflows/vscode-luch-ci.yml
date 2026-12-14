@@ -1,0 +1,44 @@
+name: vscode-luch CI
+
+on:
+  push:
+    paths: ['vscode-luch/**', '.github/workflows/vscode-luch-ci.yml']
+  pull_request:
+    paths: ['vscode-luch/**']
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build compiler JAR
+        run: mvn -B -q package -DskipTests
+        working-directory: compiler
+      - run: npm ci
+        working-directory: vscode-luch
+      - name: Syntax check
+        shell: bash
+        run: |
+          set -e
+          for f in client/extension.js client/server.js client/diagnostics.js test/*.js; do
+            node -c "$f"
+          done
+        working-directory: vscode-luch
+      - run: npm test
+        working-directory: vscode-luch
+      - run: npx --no-install @vscode/vsce package
+        working-directory: vscode-luch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vscode-luch-${{ matrix.os }}
+          path: vscode-luch/*.vsix

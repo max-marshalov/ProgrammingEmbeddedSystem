@@ -1,0 +1,7 @@
+{
+  "name": "luch-debug-host-test",
+  "publisher": "luch-lang",
+  "version": "0.0.0",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" }
+}

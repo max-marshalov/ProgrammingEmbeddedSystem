@@ -25,7 +25,9 @@ sealed interface ParseResult {
 
 /** Границы диапазонов — смещения байтов исходного файла, включая начальный BOM. */
 object Frontend {
-    fun parse(file: String, bytes: ByteArray): ParseResult {
+    fun parse(file: String, bytes: ByteArray): ParseResult = parse(file, bytes, null)
+
+    internal fun parse(file: String, bytes: ByteArray, sourceMaps: MutableMap<String, SourceMap>?): ParseResult {
         val decoder = StandardCharsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
@@ -57,6 +59,7 @@ object Frontend {
         parser.addErrorListener(ErrorListener(FrontendErrorCode.SYNTAX_ERROR, source, diagnostics))
         val tree = parser.program()
         if (diagnostics.isNotEmpty()) return ParseResult.Failure(diagnostics.toList())
+        sourceMaps?.put(file, source)
         return ParseResult.Success(AstBuilder(source).program(tree))
     }
 }
@@ -101,6 +104,15 @@ internal class SourceMap(private val file: String, text: String, bytePrefix: Int
         val index = (lines.getOrElse((line - 1).coerceAtLeast(0)) { offsets.lastIndex } + column)
             .coerceAtMost(offsets.lastIndex)
         return span(index, (index + 1).coerceAtMost(offsets.lastIndex))
+    }
+
+    /** Inverse of span() at a token boundary. Both coordinates are one-based. */
+    fun lineColumn(byteOffset: Int): Pair<Int, Int> {
+        val codePoint = offsets.binarySearch(byteOffset)
+        require(codePoint >= 0) { "Invalid UTF-8 source boundary in $file at $byteOffset" }
+        val search = lines.binarySearch(codePoint)
+        val line = if (search >= 0) search else -search - 2
+        return line + 1 to codePoint - lines[line] + 1
     }
 }
 

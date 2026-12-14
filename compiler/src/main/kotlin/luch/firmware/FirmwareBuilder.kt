@@ -26,7 +26,10 @@ sealed interface FirmwareResult {
  * llvmBin — каталог clang, ld.lld и llvm-objcopy; null означает поиск в PATH.
  */
 object FirmwareBuilder {
-    fun build(llvmIr: String, profile: FirmwareProfile, runtimeDir: Path, llvmBin: Path? = null): FirmwareResult {
+    fun build(llvmIr: String, profile: FirmwareProfile, runtimeDir: Path, llvmBin: Path? = null): FirmwareResult =
+        build(llvmIr, profile, runtimeDir, llvmBin, debug = false)
+
+    fun build(llvmIr: String, profile: FirmwareProfile, runtimeDir: Path, llvmBin: Path?, debug: Boolean): FirmwareResult {
         val startup = runtimeDir.resolve("startup.c")
         val vectors = runtimeDir.resolve("vectors.S")
         val linker = runtimeDir.resolve("${profile.fileName}.ld")
@@ -70,16 +73,23 @@ object FirmwareBuilder {
             val clang = tools.getValue("clang")
             val common = listOf(clang, "--target=armv7em-none-eabihf", "-mcpu=cortex-m4", "-mthumb",
                 "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-ffreestanding", "-fno-builtin",
-                "-fno-stack-protector", "-ffunction-sections", "-fdata-sections", "-Os")
-            // Keep the shared size-oriented optimization for program IR; the previous
-            // -O0 override dominated tight bare-metal loops such as the Doom renderer.
-            run(common + listOf("-x", "ir", "-c", ir.toString(), "-o", programObject.toString()), FirmwarePhase.PROGRAM, log)
-            run(common + listOf("-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().toString(),
+                "-fno-stack-protector", "-ffunction-sections", "-fdata-sections")
+            val programOptimization = if (debug) "-O0" else "-Os"
+            run(common + listOf(programOptimization, "-x", "ir", "-c", ir.toString(), "-o", programObject.toString()),
+                FirmwarePhase.PROGRAM, log)
+            val startupFlags = if (debug) listOf("-DLUCH_DEBUG_CFI=1") else emptyList()
+            run(common + startupFlags + listOf("-Os", "-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().toString(),
                 "-o", startupObject.toString()), FirmwarePhase.RUNTIME, log)
             val vectorTarget = if (profile == FirmwareProfile.FLASH) "-DLUCH_STM32F427=1" else "-DLUCH_STM32F405=1"
-            run(common + listOf(vectorTarget, "-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().toString(),
+            run(common + listOf("-Os", vectorTarget, "-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().toString(),
                 "-o", vectorsObject.toString()), FirmwarePhase.RUNTIME, log)
+            // Mark references to discarded code with DWARF tombstones. Zero in .debug_info
+            // would give several dead functions overlapping ranges starting at address 0.
+            // DWARF 4 reserves all-ones in range/location lists for a base-address entry.
             run(listOf(tools.getValue("ld.lld"), "-T", linker.toAbsolutePath().toString(), "--gc-sections", "--no-undefined",
+                "-z", "dead-reloc-in-nonalloc=.debug_*=0xffffffff",
+                "-z", "dead-reloc-in-nonalloc=.debug_ranges=0xfffffffe",
+                "-z", "dead-reloc-in-nonalloc=.debug_loc=0xfffffffe",
                 "-o", linkedElf.toString(), programObject.toString(), startupObject.toString(), vectorsObject.toString()),
                 FirmwarePhase.LINK, log)
             // LLD retains unused personalities from discarded .ARM.exidx. Larger array

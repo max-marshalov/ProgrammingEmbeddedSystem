@@ -125,6 +125,10 @@ __attribute__((noreturn)) static void park(void)
 
 __attribute__((noreturn)) void Reset_Handler(void)
 {
+#ifdef LUCH_DEBUG_CFI
+    /* Cortex-M enters through the reset vector, with no caller's return address. */
+    __asm__ volatile (".cfi_undefined lr");
+#endif
     uint32_t *src = &_sidata;
     for (uint32_t *dst = &_sdata; dst < &_edata; ++dst) {
         *dst = *src++;

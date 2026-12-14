@@ -1,0 +1,704 @@
+{
+  "name": "vscode-luch-debug",
+  "displayName": "Luch Debug",
+  "version": "0.1.9",
+  "publisher": "luch-lang",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/max-marshalov/ProgrammingEmbeddedSystem.git",
+    "directory": "vscode-luch-debug"
+  },
+  "description": "Source-level Luch debugging on Cortex-M with GDB, QEMU and OpenOCD.",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Debuggers"
+  ],
+  "main": "./client/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Debugging launches local toolchain processes."
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "activationEvents": [
+    "onDebug:luch",
+    "onDebugResolve:luch",
+    "onDebugInitialConfigurations",
+    "onLanguage:luch"
+  ],
+  "scripts": {
+    "test": "node --test test/profiles.test.js test/history.test.js test/preflight.test.js test/trace.test.js",
+    "package": "vsce package --skip-license"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "luch",
+        "aliases": [
+          "Luch"
+        ],
+        "extensions": [
+          ".luch"
+        ]
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "luch"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "luch",
+        "label": "Luch",
+        "languages": [
+          "luch"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program",
+              "server"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "ELF from the current Luch debug build."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory on the extension host."
+              },
+              "gdbPath": {
+                "type": "string",
+                "description": "ARM-capable GDB executable."
+              },
+              "device": {
+                "type": "string",
+                "description": "Board identifier, STM32F407VG for the F407 memory map."
+              },
+              "targetId": {
+                "type": "string",
+                "description": "Optional stable target or probe identifier shared by profiles to prevent concurrent sessions."
+              },
+              "svdPath": {
+                "type": "string",
+                "description": "Optional CMSIS-SVD file."
+              },
+              "sourceFileMap": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "DWARF source prefix to editor prefix."
+              },
+              "disconnectPolicy": {
+                "enum": [
+                  "resume",
+                  "leaveHalted"
+                ],
+                "description": "Resume explicitly or leave the halted target to the server's disconnect policy."
+              },
+              "live": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "transport": { "enum": ["auto", "openocd-tcl"], "description": "Explicit OpenOCD Tcl sampling for managed STM32F407VG. Hardware timing requires validation." },
+                  "intervalMs": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 5000,
+                    "default": 200
+                  },
+                  "historySeconds": { "type": "integer", "minimum": 1, "maximum": 3600, "default": 60 },
+                  "maxBytesPerCycle": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  },
+                  "maxReadRequestsPerCycle": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  },
+                  "dwarfdumpPath": {
+                    "type": "string",
+                    "description": "Path to llvm-dwarfdump."
+                  }
+                }
+              },
+              "server": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "mode"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "qemu",
+                      "openocd"
+                    ]
+                  },
+                  "mode": {
+                    "enum": [
+                      "managed",
+                      "external"
+                    ]
+                  },
+                  "executable": {
+                    "type": "string",
+                    "description": "QEMU or OpenOCD executable."
+                  },
+                  "gdbAddress": {
+                    "type": "string",
+                    "description": "External GDB host:port."
+                  },
+                  "interface": { "enum": ["swd", "jtag"] },
+                  "adapterSpeedKHz": { "type": "integer", "minimum": 1, "maximum": 50000 },
+                  "configFiles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "gdbPort": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  },
+                  "startupTimeoutMs": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 60000
+                  },
+                  "python": {
+                    "type": "string",
+                    "description": "Python for the existing QEMU launcher."
+                  },
+                  "llvmBin": {
+                    "type": "string",
+                    "description": "LLVM binary directory."
+                  },
+                  "bin": {
+                    "type": "string",
+                    "description": "Companion QEMU BIN file."
+                  }
+                }
+              },
+              "flashOnLaunch": {
+                "type": "boolean",
+                "description": "Program flash before debugging."
+              },
+              "verifyFlash": {
+                "type": "boolean",
+                "description": "Compare ELF sections against flash."
+              },
+              "resetMode": {
+                "enum": [
+                  "system"
+                ]
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Halt at connection or run to the specified entry symbol."
+              },
+              "runToEntryPoint": {
+                "type": "string",
+                "description": "Temporary breakpoint symbol."
+              }
+            }
+          },
+          "attach": {
+            "required": [
+              "program",
+              "server"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "ELF from the current Luch debug build."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory on the extension host."
+              },
+              "gdbPath": {
+                "type": "string",
+                "description": "ARM-capable GDB executable."
+              },
+              "device": {
+                "type": "string",
+                "description": "Board identifier, STM32F407VG for the F407 memory map."
+              },
+              "targetId": {
+                "type": "string",
+                "description": "Optional stable target or probe identifier shared by profiles to prevent concurrent sessions."
+              },
+              "svdPath": {
+                "type": "string",
+                "description": "Optional CMSIS-SVD file."
+              },
+              "sourceFileMap": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "DWARF source prefix to editor prefix."
+              },
+              "disconnectPolicy": {
+                "enum": [
+                  "resume",
+                  "leaveHalted"
+                ],
+                "description": "Resume explicitly or leave the halted target to the server's disconnect policy."
+              },
+              "live": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "transport": { "enum": ["auto", "openocd-tcl"], "description": "Explicit OpenOCD Tcl sampling for managed STM32F407VG. Hardware timing requires validation." },
+                  "intervalMs": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 5000,
+                    "default": 200
+                  },
+                  "historySeconds": { "type": "integer", "minimum": 1, "maximum": 3600, "default": 60 },
+                  "maxBytesPerCycle": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  },
+                  "maxReadRequestsPerCycle": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  },
+                  "dwarfdumpPath": {
+                    "type": "string",
+                    "description": "Path to llvm-dwarfdump."
+                  }
+                }
+              },
+              "server": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "mode"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "qemu",
+                      "openocd"
+                    ]
+                  },
+                  "mode": {
+                    "enum": [
+                      "external"
+                    ]
+                  },
+                  "executable": {
+                    "type": "string",
+                    "description": "QEMU or OpenOCD executable."
+                  },
+                  "gdbAddress": {
+                    "type": "string",
+                    "description": "External GDB host:port."
+                  },
+                  "interface": { "enum": ["swd", "jtag"] },
+                  "adapterSpeedKHz": { "type": "integer", "minimum": 1, "maximum": 50000 },
+                  "configFiles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "gdbPort": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  },
+                  "startupTimeoutMs": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 60000
+                  },
+                  "python": {
+                    "type": "string",
+                    "description": "Python for the existing QEMU launcher."
+                  },
+                  "llvmBin": {
+                    "type": "string",
+                    "description": "LLVM binary directory."
+                  },
+                  "bin": {
+                    "type": "string",
+                    "description": "Companion QEMU BIN file."
+                  }
+                }
+              },
+              "haltOnAttach": {
+                "enum": [
+                  true
+                ],
+                "description": "Allow an initial halt; running attach is unsupported."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "luch",
+            "name": "Luch · QEMU",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/compiler/target/debugger.elf",
+            "server": {
+              "kind": "qemu",
+              "mode": "managed"
+            },
+            "stopOnEntry": true,
+            "runToEntryPoint": "main"
+          },
+          {
+            "type": "luch",
+            "name": "Luch · STM32F4Discovery",
+            "request": "launch",
+            "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+            "cwd": "${workspaceFolder}",
+            "device": "STM32F407VG",
+            "server": {
+              "kind": "openocd",
+              "mode": "managed",
+              "configFiles": [
+                "${workspaceFolder}/examples/f4discovery-debugger/openocd.cfg"
+              ]
+            },
+            "flashOnLaunch": false,
+            "verifyFlash": true,
+            "stopOnEntry": true
+          },
+          {
+            "type": "luch",
+            "name": "Luch · Remote attach",
+            "request": "attach",
+            "program": "${workspaceFolder}/compiler/target/debugger.elf",
+            "server": {
+              "kind": "qemu",
+              "mode": "external",
+              "gdbAddress": "127.0.0.1:3334"
+            },
+            "haltOnAttach": true
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Luch · QEMU",
+            "body": {
+              "type": "luch",
+              "name": "Luch · QEMU",
+              "request": "launch",
+              "cwd": "${workspaceFolder}",
+              "program": "${workspaceFolder}/compiler/target/debugger.elf",
+              "server": {
+                "kind": "qemu",
+                "mode": "managed"
+              },
+              "stopOnEntry": true,
+              "runToEntryPoint": "main"
+            }
+          },
+          {
+            "label": "Luch · STM32F4Discovery",
+            "body": {
+              "type": "luch",
+              "name": "Luch · STM32F4Discovery",
+              "request": "launch",
+              "program": "${workspaceFolder}/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
+              "cwd": "${workspaceFolder}",
+              "device": "STM32F407VG",
+              "server": {
+                "kind": "openocd",
+                "mode": "managed",
+                "configFiles": [
+                  "${workspaceFolder}/examples/f4discovery-debugger/openocd.cfg"
+                ]
+              },
+              "flashOnLaunch": false,
+              "verifyFlash": true,
+              "stopOnEntry": true
+            }
+          },
+          {
+            "label": "Luch · Remote attach",
+            "body": {
+              "type": "luch",
+              "name": "Luch · Remote attach",
+              "request": "attach",
+              "program": "${workspaceFolder}/compiler/target/debugger.elf",
+              "server": {
+                "kind": "qemu",
+                "mode": "external",
+                "gdbAddress": "127.0.0.1:3334"
+              },
+              "haltOnAttach": true
+            }
+          }
+        ]
+      }
+    ],
+    "commands": [
+      { "command": "luch.debug.startTrace", "title": "Connect Trace", "category": "Luch Debug", "icon": "$(plug)", "enablement": "luch.debug.active" },
+      { "command": "luch.debug.stopTrace", "title": "Stop Trace", "category": "Luch Debug", "icon": "$(debug-stop)", "enablement": "luch.debug.active" },
+      { "command": "luch.debug.build", "title": "Build Profile", "category": "Luch Debug" },
+      { "command": "luch.debug.attach", "title": "Attach to Target", "category": "Luch Debug" },
+      { "command": "luch.debug.restart", "title": "Restart Session", "category": "Luch Debug", "enablement": "luch.debug.active" },
+      { "command": "luch.debug.stop", "title": "Stop Session", "category": "Luch Debug", "enablement": "luch.debug.active" },
+      {
+        "command": "luch.debug.newProfile",
+        "title": "New Debug Profile",
+        "category": "Luch Debug",
+        "icon": "$(add)"
+      },
+      {
+        "command": "luch.debug.editProfile",
+        "title": "Edit Debug Profile",
+        "category": "Luch Debug",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "luch.debug.duplicate",
+        "title": "Duplicate Profile",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.deleteProfile",
+        "title": "Delete Profile",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.debug",
+        "title": "Start Profile",
+        "category": "Luch Debug",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "luch.debug.setDefault",
+        "title": "Select Default Profile",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.addExpression",
+        "enablement": "luch.debug.active",
+        "title": "Add to Live Expressions",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.liveTab",
+        "title": "Open Live Expressions",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.plot",
+        "icon": "$(graph-line)",
+        "title": "Open Live Plot",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.export",
+        "enablement": "luch.debug.active",
+        "title": "Export Samples to CSV",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.memory",
+        "icon": "$(binary)",
+        "enablement": "luch.debug.active",
+        "title": "Memory Browser",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.writeMemory",
+        "enablement": "luch.debug.canWrite",
+        "title": "Write SRAM",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.resetHalt",
+        "enablement": "luch.debug.state == HALTED",
+        "title": "Reset and Halt",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.resetRun",
+        "enablement": "luch.debug.state == HALTED",
+        "title": "Reset and Run",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.reload",
+        "title": "Build and Reload Firmware",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.log",
+        "title": "Show Target Log",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.refresh",
+        "enablement": "luch.debug.active",
+        "title": "Refresh Target",
+        "category": "Luch Debug"
+      },
+      {
+        "command": "luch.debug.flash",
+        "title": "Flash and Verify Firmware",
+        "category": "Luch Debug"
+      },
+      { "command": "luch.debug.readSfr", "title": "Read Register", "category": "Luch Debug" },
+      { "command": "luch.debug.favoriteSfr", "title": "Toggle Favorite", "category": "Luch Debug" },
+      { "command": "luch.debug.filterSfr", "title": "Filter Peripherals", "category": "Luch Debug", "icon": "$(filter)" },
+      { "command": "luch.debug.registerFormat", "title": "Select Register Format", "category": "Luch Debug" },
+      { "command": "luch.debug.copyRegister", "title": "Copy Register Value", "category": "Luch Debug" },
+      { "command": "luch.debug.writeRegister", "title": "Write CPU Register", "category": "Luch Debug" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "luch-debug",
+          "title": "Luch Debug",
+          "icon": "media/debug.svg"
+        }
+      ]
+    },
+    "views": {
+      "luch-debug": [
+        {
+          "id": "luch.profiles",
+          "name": "Debug Configurations"
+        },
+        {
+          "id": "luch.target",
+          "name": "Target Status"
+        },
+        {
+          "id": "luch.live",
+          "name": "Live Expressions",
+          "contextualTitle": "Luch Live Expressions",
+          "type": "webview",
+          "when": "luch.debug.active"
+        },
+        { "id": "luch.fault", "name": "Fault Analyzer", "visibility": "collapsed", "when": "luch.debug.active" },
+        { "id": "luch.rtos", "name": "RTOS Viewer", "visibility": "collapsed", "when": "luch.debug.active" },
+        { "id": "luch.trace", "name": "SWO / RTT Trace", "visibility": "collapsed", "when": "luch.debug.active" },
+        { "id": "luch.registers", "name": "CPU Registers", "contextualTitle": "Luch CPU Registers", "when": "luch.debug.active" },
+        {
+          "id": "luch.sfr",
+          "name": "Peripherals",
+          "contextualTitle": "Luch Peripherals",
+          "visibility": "collapsed",
+          "when": "luch.debug.active"
+        }
+      ]
+    },
+    "menus": {
+      "commandPalette": [
+        { "command": "luch.debug.copyRegister", "when": "false" },
+        { "command": "luch.debug.favoriteSfr", "when": "false" },
+        { "command": "luch.debug.readSfr", "when": "false" },
+        { "command": "luch.debug.writeRegister", "when": "false" }
+      ],
+      "view/title": [
+        { "command": "debug.action.openDisassemblyView", "when": "view == luch.registers && luch.debug.state == HALTED", "group": "navigation" },
+        { "command": "luch.debug.startTrace", "when": "view == luch.trace", "group": "navigation" },
+        { "command": "luch.debug.stopTrace", "when": "view == luch.trace", "group": "navigation" },
+        { "command": "luch.debug.memory", "when": "view == luch.target && luch.debug.active", "group": "navigation" },
+        { "command": "luch.debug.plot", "when": "view == luch.live && luch.debug.active", "group": "navigation" },
+        { "command": "luch.debug.filterSfr", "when": "view == luch.sfr", "group": "navigation" },
+        { "command": "luch.debug.registerFormat", "when": "view == luch.registers", "group": "format" },
+        {
+          "command": "luch.debug.newProfile",
+          "when": "view == luch.profiles",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        { "command": "luch.debug.readSfr", "when": "view == luch.sfr && viewItem == luchSfrReadable && luch.debug.state == HALTED" },
+        { "command": "luch.debug.favoriteSfr", "when": "view == luch.sfr && viewItem =~ /^luchSfr/" },
+        { "command": "luch.debug.copyRegister", "when": "view == luch.registers && viewItem =~ /^luchCpu/" },
+        { "command": "luch.debug.writeRegister", "when": "view == luch.registers && viewItem == luchCpuWritable && luch.debug.state == HALTED" },
+        {
+          "command": "luch.debug.debug",
+          "when": "view == luch.profiles && viewItem == profile",
+          "group": "inline"
+        },
+        {
+          "command": "luch.debug.editProfile",
+          "when": "view == luch.profiles && viewItem == profile",
+          "group": "inline"
+        },
+        {
+          "command": "luch.debug.duplicate",
+          "when": "view == luch.profiles && viewItem == profile",
+          "group": "profiles"
+        },
+        {
+          "command": "luch.debug.setDefault",
+          "when": "view == luch.profiles && viewItem == profile",
+          "group": "profiles"
+        },
+        {
+          "command": "luch.debug.deleteProfile",
+          "when": "view == luch.profiles && viewItem == profile",
+          "group": "profiles"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "luch.debug.addExpression",
+          "when": "editorLangId == luch && editorHasSelection"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Luch Debug",
+      "properties": {
+        "luch.debug.javaPath": {
+          "type": "string",
+          "default": "java",
+          "scope": "machine",
+          "description": "Java 17+ executable in the extension host environment."
+        },
+        "luch.debug.gdbPath": { "type": "string", "scope": "machine-overridable", "description": "Default ARM GDB executable." },
+        "luch.debug.openocdPath": { "type": "string", "scope": "machine-overridable", "description": "Default OpenOCD executable." },
+        "luch.debug.qemuPath": { "type": "string", "scope": "machine-overridable", "description": "Default qemu-system-arm executable." },
+        "luch.debug.llvmBin": { "type": "string", "scope": "machine-overridable", "description": "LLVM tool directory for debugger inspection and image checks." },
+        "luch.debug.svdFiles": { "type": "object", "scope": "machine-overridable", "default": {}, "additionalProperties": { "type": "string" }, "description": "Local CMSIS-SVD file paths keyed by device identifier." }
+      }
+    }
+  }
+}
