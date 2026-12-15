@@ -1,0 +1,19 @@
+# VS Code debugger for Luch
+
+The installed VSIX runs a Kotlin/JVM DAP adapter. Linux VS Code built and launched the managed QEMU profile, reached main and inspected a local variable at a source breakpoint. Windows VS Code attached to an external QEMU and reached the same breakpoint.
+
+## Verification
+
+The halted STM32 reported DWT_CTRL=0x40010001 and ITM_TCR=0x1001d while OpenOCD was receiving SWO data. SYNCTAP was zero. Debug Lab now selects CYCCNT[24] for periodic ITM sync. The 0.1.9 VSIX is installed in Windows VS Code. Its QEMU download test passed with the rebuilt 8000-byte firmware, including the RTOS snapshots at lines 47 and 68 with mutex owners 1 and 2. The old server closed before the requested live register change could be applied.
+
+The subsequent user-run hardware session verified all read-only sections and reached demo_ready. OpenOCD's trace TCP stream yielded 280 bytes in five seconds while the core ran. The RTOS snapshot failure at 0x08001e88 was reproduced on Windows QEMU by starting with erased flash: the gap between .rodata and .eh_frame contained 0xff. The adapter now accepts erased alignment padding between sections while comparing section payloads exactly. The same QEMU download test passed with that change.
+
+On Dec 9 the failed Debug Lab starts opened Tcl, then stalled before the ST-Link firmware banner. Windows reported the ST-Link USB interface started and port 3333 free. After the user reconnected the probe and authorized a connection-only check, native CubeIDE OpenOCD identified STLINK V2J46M31, measured 3.21 V, examined Cortex-M4 and opened GDB port 3333 twice, including with the profile's Tcl and GDB settings. Both diagnostic processes shut down cleanly, with no reset, flash command or GDB attachment. The observations do not identify the original USB fault.
+
+The Windows 0.1.7 adapter disconnected on the first token-prefixed GDB/MI `+download,{...}` progress record during flash. The installed 0.1.8 adapter passed `verify.py --download --svd <STM32F407.svd>` with GDB transferring the ELF to a QEMU started with just its initial SP and PC. System-reset profiles reset the board again after a successful flash and requested verification, before setting breakpoints. A fake OpenOCD/GDB test checks that order and failure handling. Physical flash and SWO were not exercised.
+
+F4 Discovery Debug Lab ships its own flash ELF and managed launch/attach profiles. The installed 0.1.7 adapter passed the example's native Windows QEMU test including RTT buffer bytes, a real exception, two private task stacks and the on-flash RTOS image check. The MB997 E‑01 top-sheet drawing confirms SWO P2‑28 and 3 V reference P2‑5/6 (P2‑3/4 carry 5 V).
+
+The F4 Discovery workspace launch profile owns its OpenOCD process as of 0.1.3. The Kotlin adapter releases the server and port before replying to Stop. The Windows client resolves the CubeIDE executable, and the adapter loads its sibling ST scripts. A manually started server still requires an external profile. The native Windows configuration check stopped before board initialization.
+
+The standard F4 workspace profile enables running SRAM sampling over local OpenOCD Tcl. Version 0.1.6 preserves its profile name and saved expressions. Live Expressions shows a numeric reading in the row and its expanded details. Breakpoint edits during Continue briefly interrupt the target and preserve a coincident user-visible stop. Windows QEMU ran the F4 flash ELF and stopped at main.luch:74 twice after a running edit. The packaged extension also passed the source-breakpoint test inside Windows VS Code. Physical timing still requires independent GPIO measurements. The RTOS viewer and SCB reader were exercised with native Windows GDB and QEMU. The bundled user interface also supports RTT and ITM streams and a Target Manager. See the [acceptance record](../../../tasks/T-20261208-vscode-debugger.md).

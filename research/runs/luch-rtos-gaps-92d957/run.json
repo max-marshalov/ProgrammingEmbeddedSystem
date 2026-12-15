@@ -1,0 +1,51 @@
+{
+  "manifest_version": 1,
+  "vault_tag": "luch-rtos-gaps-92d957",
+  "profile": "light",
+  "profile_steps": [
+    "1",
+    "2",
+    "10",
+    "15",
+    "16"
+  ],
+  "status": "done",
+  "started_at": "2026-12-08T08:57:05.287176+00:00",
+  "updated_at": "2026-12-08T09:00:49.242257+00:00",
+  "budget_usd": null,
+  "blocked_on": null,
+  "steps": {
+    "1": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:59:59.396812+00:00"
+    },
+    "2": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:59:59.860424+00:00"
+    },
+    "10": {
+      "status": "done",
+      "finished_at": "2026-12-08T09:00:00.242187+00:00"
+    },
+    "15": {
+      "status": "done",
+      "finished_at": "2026-12-08T09:00:27.515539+00:00"
+    },
+    "16": {
+      "status": "done",
+      "finished_at": "2026-12-08T09:00:48.826792+00:00"
+    }
+  },
+  "chapters": {},
+  "spend": {
+    "estimated_usd": 0.0,
+    "sources_fetched": 6,
+    "notes_written": 4,
+    "agents_spawned": 2
+  },
+  "verify": {
+    "passed": true,
+    "at": "2026-12-08T09:00:49.228988+00:00",
+    "failed_checks": []
+  }
+}

@@ -1,0 +1,124 @@
+import kernel;
+import ipc;
+import port_hw;
+import uart;
+
+const CONTROL_PERIOD: u32 = 10;
+const CYCCNT: u32 = 0xe0001004;
+static inbox_storage: u8[16] = [0;16];
+static inbox: u32 = 0;
+static worker: u32 = 0;
+static release_sem: u32 = 0;
+static measure_sem: u32 = 0;
+static release_counter: u32 = 0;
+static next_release: u32 = CONTROL_PERIOD;
+static wake_max: u32 = 0;
+static critical_max: u32 = 0;
+static control_jobs: u32 = 0;
+static commands: u32 = 0;
+static telemetry_samples: u32 = 0;
+static last_reply: u32 = 0;
+static inherited: u32 = 31;
+static failure: u32 = 0;
+
+fn require_ok(status: u32, site: u32) {
+    if status != kernel.OK { @write_volatile_u32(@addr_of(failure), site * 256 + status); @trap(); }
+}
+
+fn control_loop() {
+    while true {
+        require_ok(kernel.sem_take(release_sem, kernel.FOREVER), 1);
+        @critical {
+            let latency: u32 = @read_volatile_u32(CYCCNT) - release_counter;
+            if latency > wake_max { wake_max = latency; }
+        }
+        let mask: u32 = @irq_save();
+        let begin: u32 = @read_volatile_u32(CYCCNT);
+        let status: u32 = kernel.sem_give(measure_sem);
+        let elapsed: u32 = @read_volatile_u32(CYCCNT) - begin;
+        @irq_restore(mask);
+        require_ok(status, 2);
+        require_ok(kernel.sem_take(measure_sem, 0), 3);
+        if elapsed > critical_max { critical_max = elapsed; }
+        control_jobs = control_jobs + 1;
+        if control_jobs == 1 {
+            // A deterministic startup command exercises the worker without a serial cable.
+            let probe: u32 = 65;
+            require_ok(ipc.queue_send(inbox, @addr_of(probe), 0), 4);
+        }
+    }
+}
+
+fn command_loop() {
+    while true {
+        let message: u32 = 0;
+        let reply: u32 = 0;
+        require_ok(ipc.queue_receive(inbox, @addr_of(message), kernel.FOREVER), 5);
+        require_ok(ipc.task_call(worker, @addr_of(message), @addr_of(reply), 100), 6);
+        @write_volatile_u32(@addr_of(last_reply), reply);
+        commands = commands + 1;
+        uart.try_write(reply);
+    }
+}
+
+fn worker_loop(bias: u32) {
+    while true {
+        let request: u32 = 0;
+        require_ok(ipc.task_accept(@addr_of(request), kernel.FOREVER), 7);
+        @write_volatile_u32(@addr_of(inherited), kernel.effective(worker));
+        let reply: u32 = (request + bias) & 255;
+        require_ok(ipc.task_reply(ipc.accepted_generation(), @addr_of(reply)), 8);
+    }
+}
+
+fn telemetry_loop() {
+    while true {
+        telemetry_samples = telemetry_samples + 1;
+        require_ok(kernel.task_sleep(7), 9);
+    }
+}
+
+fn rtos_descriptor() -> u32 { return port_hw.descriptor(); }
+fn rtos_select() -> u32 { return kernel.select_next(); }
+fn rtos_tick() {
+    kernel.tick();
+    let now: u32 = kernel.now();
+    let lag: u32 = now - next_release;
+    if lag < 0x80000000 {
+        next_release = now + (CONTROL_PERIOD - lag % CONTROL_PERIOD);
+        @critical { release_counter = @read_volatile_u32(CYCCNT); }
+    }
+    ipc.timers_tick();
+}
+
+fn rtos_entry(id: u32) {
+    let role: u32 = port_hw.entry(id);
+    if role == 1 { control_loop(); }
+    else if role == 2 { command_loop(); }
+    else if role == 3 { worker_loop(port_hw.argument(id)); }
+    else if role == 4 { telemetry_loop(); }
+    else { @trap(); }
+}
+
+fn add_task(priority: u32, role: u32, argument: u32) -> u32 {
+    let id: u32 = kernel.task_create(priority);
+    if id == 0 || !port_hw.configure(id, role, argument) { @trap(); }
+    return id;
+}
+
+fn main() {
+    if !kernel.init() { @trap(); }
+    let control: u32 = add_task(2, 1, 0);
+    let client: u32 = add_task(5, 2, 0);
+    worker = add_task(20, 3, 1);
+    let telemetry: u32 = add_task(12, 4, 0);
+    release_sem = kernel.sem_create(0, 1);
+    measure_sem = kernel.sem_create(0, 1);
+    inbox = ipc.queue_create(@addr_of(inbox_storage[0]), 16, 1, 16);
+    let timer: u32 = ipc.timer_create_semaphore(release_sem);
+    if release_sem == 0 || measure_sem == 0 || inbox == 0 || timer == 0 { @trap(); }
+    require_ok(ipc.worker_configure(worker, 4, 4), 10);
+    require_ok(ipc.timer_start(timer, CONTROL_PERIOD, CONTROL_PERIOD), 11);
+    if !uart.init(inbox) { @trap(); }
+    if kernel.start() != control || !port_hw.start(16000) { @trap(); }
+}

@@ -47,8 +47,11 @@ exports.run = async function () {
         assert.ok(await v.commands.executeCommand('luch.debug.debug',{folder,config}));
         const entry=await stopped();
         assert.equal(session.type,'luch');
-        const views=extension.packageJSON.contributes.views['luch-debug'].map(view=>view.id);
-        for(const view of ['luch.registers','luch.live','luch.sfr','luch.fault','luch.rtos','luch.trace']) assert.ok(views.includes(view),view);
+        const containers=extension.packageJSON.contributes.views;
+        assert.ok(containers['luch-rtos'].some(view=>view.id==='luch.rtos'));
+        const views=containers['luch-debug'].map(view=>view.id);
+        for(const view of ['luch.registers','luch.live','luch.sfr','luch.fault','luch.trace']) assert.ok(views.includes(view),view);
+        await v.commands.executeCommand('luch.rtos.focus');
         await v.commands.executeCommand('luch.fault.focus');
         await v.commands.executeCommand('luch.trace.focus');
         await v.commands.executeCommand('luch.registers.focus');

@@ -1,0 +1,51 @@
+{
+  "manifest_version": 1,
+  "vault_tag": "luch-rtos-kernel-a0aa2f",
+  "profile": "light",
+  "profile_steps": [
+    "1",
+    "2",
+    "10",
+    "15",
+    "16"
+  ],
+  "status": "done",
+  "started_at": "2026-12-08T08:18:04.535250+00:00",
+  "updated_at": "2026-12-08T08:26:39.723266+00:00",
+  "budget_usd": null,
+  "blocked_on": null,
+  "steps": {
+    "1": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:26:37.238976+00:00"
+    },
+    "2": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:26:37.648884+00:00"
+    },
+    "10": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:26:38.039006+00:00"
+    },
+    "15": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:26:38.480083+00:00"
+    },
+    "16": {
+      "status": "done",
+      "finished_at": "2026-12-08T08:26:38.928772+00:00"
+    }
+  },
+  "chapters": {},
+  "spend": {
+    "estimated_usd": 0.0,
+    "sources_fetched": 3,
+    "notes_written": 4,
+    "agents_spawned": 0
+  },
+  "verify": {
+    "passed": true,
+    "at": "2026-12-08T08:26:39.708804+00:00",
+    "failed_checks": []
+  }
+}

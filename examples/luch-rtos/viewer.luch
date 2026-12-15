@@ -1,0 +1,95 @@
+// STM32F4 Discovery live workload. The port enables CYCCNT at reset HSI (16 MHz).
+import discovery;
+import kernel as k;
+import port_hw as port;
+
+static signal: u32 = 0;
+static empty_sem: u32 = 0;
+static fault_request: u32 = 0; // Debugger command, 1 = UsageFault, 2 = HardFault.
+static fault_scratch: u32[2] = [0;2];
+
+fn fault_control() {
+    let armed: bool = false;
+    let held: bool = false;
+    let pressed_at: u32 = 0;
+    while true {
+        let mode: u32 = @read_volatile_u32(@addr_of(fault_request));
+        let now: u32 = k.now();
+        if (@read_volatile_u32(0x40020010) & 1) == 0 {
+            armed = true;
+            if held {
+                let duration: u32 = now - pressed_at;
+                if duration >= 3000 { mode = 2; }
+                else if duration >= 1000 { mode = 1; }
+                held = false;
+            }
+        } else if armed && !held { pressed_at = now; held = true; }
+        if mode == 1 || mode == 2 {
+            discovery.show(discovery.RED);
+            // Luch's volatile-word alignment check emits UDF before the load.
+            let shcsr: u32 = @read_volatile_u32(0xe000ed24);
+            if mode == 1 { shcsr = shcsr | 0x40000; }
+            else { shcsr = shcsr & 0xfffbffff; }
+            @write_volatile_u32(0xe000ed24,shcsr);
+            @dsb(); @isb();
+            let observed: u32 = @read_volatile_u32(@addr_of(fault_scratch[0])+1);
+            discovery.check(false, 80);
+        }
+        discovery.check(k.task_sleep(100) == k.OK, 8);
+    }
+}
+
+fn work(ms: u32) {
+    let start: u32 = @read_volatile_u32(0xe0001004);
+    while @read_volatile_u32(0xe0001004) - start < ms * 16000 {}
+}
+
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); }
+fn rtos_entry(id: u32) {
+    if id == 8 { fault_control(); }
+    let release: u32 = k.now();
+    let period: u32 = 100;
+    while true {
+        if id == 2 {
+            work(8);
+        } else if id == 3 {
+            if (release / 3000) % 2 == 0 {
+                discovery.show(discovery.GREEN);
+                work(5);
+            } else {
+                discovery.show(discovery.ORANGE);
+                work(55);
+            }
+        } else if id == 4 {
+            discovery.check(k.sem_take(signal,k.FOREVER) == k.OK, 41);
+            work(2);
+            continue;
+        } else if id == 5 {
+            discovery.check(k.sem_give(signal) == k.OK, 51);
+            work(1); period = 400;
+        } else if id == 6 {
+            discovery.check(k.sem_take(empty_sem,500) == k.TIMEOUT, 61);
+            work(2);
+            continue;
+        } else if id == 7 {
+            work(6); period = 250;
+        } else { @trap(); }
+        release = release + period;
+        discovery.check(k.task_sleep_until(release) == k.OK, 2);
+    }
+}
+
+fn main() {
+    discovery.init();
+    discovery.check(port.has_cycle_counter(), 3);
+    signal = k.sem_create(0,1);
+    empty_sem = k.sem_create(0,1);
+    discovery.check(signal != 0 && empty_sem != 0, 4);
+    discovery.check(k.task_create(4) == 2 && k.task_create(8) == 3 &&
+        k.task_create(6) == 4 && k.task_create(10) == 5 && k.task_create(12) == 6 &&
+        k.task_create(20) == 7 && k.task_create(5) == 8, 6);
+    discovery.check(k.task_create(21) == 0, 7);
+    discovery.check(k.start() == 2 && port.start(16000), 5);
+}

@@ -1,0 +1,55 @@
+import kernel as k;
+
+pub const GREEN: u32 = 0x1000;
+pub const ORANGE: u32 = 0x2000;
+pub const RED: u32 = 0x4000;
+pub const BLUE: u32 = 0x8000;
+static passes: u32 = 0;
+static failure: u32 = 0;
+
+const RCC_AHB1ENR: u32 = 0x40023830;
+const BUTTON_INPUT: u32 = 0x40020010; // GPIOA_IDR, USER button on PA0
+const LED_WRITE: u32 = 0x40020c18;    // GPIOD_BSRR, atomic set/reset
+pub fn setup_gpio() {
+    @write_volatile_u32(RCC_AHB1ENR, @read_volatile_u32(RCC_AHB1ENR) | 9);
+    let clocks: u32 = @read_volatile_u32(RCC_AHB1ENR);
+    @dmb();
+    @write_volatile_u32(0x40020000, @read_volatile_u32(0x40020000) & 0xfffffffc);
+    @write_volatile_u32(0x4002000c, (@read_volatile_u32(0x4002000c) & 0xfffffffc) | 2);
+    @write_volatile_u32(LED_WRITE, 0xf0000000);
+    @write_volatile_u32(0x40020c04, @read_volatile_u32(0x40020c04) & 0xffff0fff);
+    @write_volatile_u32(0x40020c00, (@read_volatile_u32(0x40020c00) & 0x00ffffff) | 0x55000000);
+}
+
+pub fn show(lamps: u32) {
+    @write_volatile_u32(LED_WRITE, ((0xf000 ^ lamps) << 16) | lamps);
+}
+pub fn check(ok: bool, site: u32) {
+    if !ok {
+        @write_volatile_u32(@addr_of(failure), site);
+        show(RED);
+        @trap();
+    }
+}
+pub fn init() {
+    setup_gpio();
+    check((@read_volatile_u32(0x40023808) & 0xfc) == 0 && k.init(), 1);
+}
+pub fn display(lamps: u32, ticks: u32) {
+    show(lamps);
+    check(k.task_sleep(ticks) == k.OK, 2);
+}
+fn stable_button(level: u32) {
+    let samples: u32 = 0;
+    while samples < 4 {
+        check(k.task_sleep(5) == k.OK, 3);
+        if (@read_volatile_u32(BUTTON_INPUT) & 1) == level { samples = samples + 1; }
+        else { samples = 0; }
+    }
+}
+pub fn passed() {
+    show(GREEN);
+    @write_volatile_u32(@addr_of(passes), @read_volatile_u32(@addr_of(passes)) + 1);
+    stable_button(0);
+    stable_button(1);
+}

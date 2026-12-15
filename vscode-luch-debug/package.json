@@ -1,7 +1,7 @@
 {
   "name": "vscode-luch-debug",
   "displayName": "Luch Debug",
-  "version": "0.1.9",
+  "version": "0.1.12",
   "publisher": "luch-lang",
   "repository": {
     "type": "git",
@@ -35,7 +35,7 @@
     "onLanguage:luch"
   ],
   "scripts": {
-    "test": "node --test test/profiles.test.js test/history.test.js test/preflight.test.js test/trace.test.js",
+    "test": "node --test test/profiles.test.js test/history.test.js test/preflight.test.js test/trace.test.js test/rtos.test.js",
     "package": "vsce package --skip-license"
   },
   "dependencies": {
@@ -171,6 +171,8 @@
                     "description": "External GDB host:port."
                   },
                   "interface": { "enum": ["swd", "jtag"] },
+                  "rtosTclPort": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Tcl port on the external OpenOCD host. Managed sessions allocate their own port." },
+                  "rtosTarget": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$", "description": "OpenOCD target object for read-only RTDV telemetry." },
                   "adapterSpeedKHz": { "type": "integer", "minimum": 1, "maximum": 50000 },
                   "configFiles": {
                     "type": "array",
@@ -329,6 +331,8 @@
                     "description": "External GDB host:port."
                   },
                   "interface": { "enum": ["swd", "jtag"] },
+                  "rtosTclPort": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Tcl port on the external OpenOCD host. Managed sessions allocate their own port." },
+                  "rtosTarget": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$", "description": "OpenOCD target object for read-only RTDV telemetry." },
                   "adapterSpeedKHz": { "type": "integer", "minimum": 1, "maximum": 50000 },
                   "configFiles": {
                     "type": "array",
@@ -587,6 +591,7 @@
       { "command": "luch.debug.writeRegister", "title": "Write CPU Register", "category": "Luch Debug" }
     ],
     "viewsContainers": {
+      "panel": [{ "id": "luch-rtos", "title": "RTOS Viewer", "icon": "media/debug.svg" }],
       "activitybar": [
         {
           "id": "luch-debug",
@@ -596,6 +601,7 @@
       ]
     },
     "views": {
+      "luch-rtos": [{ "id": "luch.rtos", "name": "RTOS Viewer", "type": "webview" }],
       "luch-debug": [
         {
           "id": "luch.profiles",
@@ -613,7 +619,6 @@
           "when": "luch.debug.active"
         },
         { "id": "luch.fault", "name": "Fault Analyzer", "visibility": "collapsed", "when": "luch.debug.active" },
-        { "id": "luch.rtos", "name": "RTOS Viewer", "visibility": "collapsed", "when": "luch.debug.active" },
         { "id": "luch.trace", "name": "SWO / RTT Trace", "visibility": "collapsed", "when": "luch.debug.active" },
         { "id": "luch.registers", "name": "CPU Registers", "contextualTitle": "Luch CPU Registers", "when": "luch.debug.active" },
         {

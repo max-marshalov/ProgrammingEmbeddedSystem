@@ -325,7 +325,7 @@ def analysis_options(data, arguments):
 class RtosCommand(gdb.Command):
     """Inspect Luch RTOS tasks and telemetry while the processor is halted.
 
-rtos tasks | resources | context TASK
+rtos snapshot | tasks | resources | context TASK
 rtos trace start | stop | dump [FILE]
 rtos state SEQ | timeline | stats | diagnose
     stats/diagnose accept ready=TICKS, period=TASK:TICKS and policy=fixed-priority-preemptive
@@ -400,11 +400,23 @@ rtos crash FILE  -- store a stopped-state capture, CPU registers and stack prefi
             output = replay[key]
             if key == "stats":
                 output = dict(output, history_known=replay["history_known"])
-        elif args in (["tasks"], ["resources"]) or args[0] == "context" and len(args) == 2:
+        elif args in (["snapshot"], ["tasks"], ["resources"]) or args[0] == "context" and len(args) == 2:
             snapshot = data["snapshot"]
             if snapshot is None:
                 fail("kernel marked its task/resource snapshot unknown")
-            if args[0] == "context":
+            if args[0] in ("snapshot", "tasks"):
+                try:
+                    enum = gdb.lookup_type("enum LuchRtosTaskName")
+                except gdb.error:
+                    enum = None
+                if enum is not None and enum.code == gdb.TYPE_CODE_ENUM:
+                    names = {field.enumval: field.name for field in enum.fields()}
+                    for task in snapshot["tasks"]:
+                        if task["id"] in names:
+                            task["name"] = names[task["id"]]
+            if args[0] == "snapshot":
+                output = snapshot
+            elif args[0] == "context":
                 task_id = unsigned_arg(args[1])
                 task = next((row for row in snapshot["tasks"] if row["id"] == task_id), None)
                 if task is None:

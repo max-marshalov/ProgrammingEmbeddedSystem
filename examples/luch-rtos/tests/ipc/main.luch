@@ -1,0 +1,140 @@
+// Three real PSP tasks plus SysTick exercise public blocking APIs.
+import kernel as k;
+import ipc;
+import port_hw;
+
+static test_result: u32 = 0;
+static queue_words: u32[2] = [0; 2];
+static q: u32 = 0;
+static timer: u32 = 0;
+static alarm: u32 = 0;
+static full_sem: u32 = 0;
+static gate: u32 = 0;
+static ack: u32 = 0;
+static release: u32 = 0;
+static helper: u32 = 0;
+static worker: u32 = 0;
+static irq_mode: u32 = 0;
+static defer_until: u32 = 0;
+static defer: bool = false;
+
+fn check(condition: bool, site: u32) {
+    if !condition { @write_volatile_u32(@addr_of(test_result), site); @trap(); }
+}
+fn rtos_descriptor() -> u32 { return port_hw.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() {
+    k.tick();
+    if !defer || k.now() - defer_until < 0x80000000 {
+        defer = false;
+        ipc.timers_tick();
+    }
+    if irq_mode != 0 {
+        let payload: u32 = 0xfeedabcd;
+        let expected: u32 = k.OK;
+        if irq_mode == 2 { expected = k.WOULD_BLOCK; }
+        irq_mode = 0;
+        check(ipc.queue_send_from_isr(q,@addr_of(payload)) == expected, 101);
+    }
+}
+fn helper_task() {
+    check(k.sem_take(gate,k.FOREVER) == k.OK, 102);
+    let value: u32 = 0;
+    check(ipc.queue_receive(q,@addr_of(value),0) == k.OK && value == 1, 103);
+    check(k.sem_give(ack) == k.OK, 104);
+    while true { k.task_sleep(1000); }
+}
+fn worker_task() {
+    let input: u32 = 0;
+    let output: u32 = 0;
+    check(ipc.task_accept(@addr_of(input),k.FOREVER) == k.OK && input == 7, 111);
+    check(k.effective(worker) == 2, 112);
+    check(ipc.task_call(helper,@addr_of(input),@addr_of(output),1) == k.CONTEXT, 113);
+    output = input * 3;
+    check(ipc.task_reply(ipc.accepted_generation(),@addr_of(output)) == k.OK, 114);
+    check(ipc.task_accept(@addr_of(input),k.FOREVER) == k.OK && input == 9, 115);
+    let old: u32 = ipc.accepted_generation();
+    check(k.task_sleep(8) == k.OK, 116);
+    check(ipc.task_reply(old,@addr_of(output)) == k.TIMEOUT, 117);
+    check(k.sem_give(ack) == k.OK, 118);
+    check(k.sem_take(release,k.FOREVER) == k.OK, 119);
+    check(ipc.task_accept(@addr_of(input),k.FOREVER) == k.OK && input == 13, 120);
+    check(ipc.accepted_generation() != old, 121);
+    check(ipc.task_reply(old,@addr_of(output)) == k.INVALID, 122);
+    output = input + 1;
+    check(ipc.task_reply(ipc.accepted_generation(),@addr_of(output)) == k.OK, 123);
+    while true { k.task_sleep(1000); }
+}
+fn coordinator() {
+    let value: u32 = 1;
+    let out: u32 = 0;
+    check(ipc.queue_send_from_isr(q,@addr_of(value)) == k.CONTEXT, 11);
+    check(ipc.queue_send(q,@addr_of(value),0) == k.OK, 12);
+    value = 2;
+    check(ipc.queue_send(q,@addr_of(value),0) == k.OK, 13);
+    value = 3;
+    check(ipc.queue_send(q,@addr_of(value),0) == k.WOULD_BLOCK, 14);
+    irq_mode = 2;
+    check(k.task_sleep(2) == k.OK && ipc.queue_lost_from_isr(q) == 1, 15);
+    check(k.sem_give(gate) == k.OK, 16);
+    check(ipc.queue_send(q,@addr_of(value),k.FOREVER) == k.OK, 17);
+    check(k.sem_take(ack,k.FOREVER) == k.OK, 18);
+    check(ipc.queue_receive(q,@addr_of(out),0) == k.OK && out == 2, 19);
+    check(ipc.queue_receive(q,@addr_of(out),0) == k.OK && out == 3, 20);
+    check(ipc.queue_receive(q,@addr_of(out),0) == k.WOULD_BLOCK, 21);
+    check(ipc.queue_receive(q,@addr_of(out),2) == k.TIMEOUT && out == 3, 22);
+    irq_mode = 1;
+    check(ipc.queue_receive(q,@addr_of(out),k.FOREVER) == k.OK && out == 0xfeedabcd, 23);
+
+    @critical {
+        defer_until = k.now() + 7;
+        defer = true;
+        check(ipc.timer_start(timer,1,2) == k.OK, 31);
+    }
+    check(ipc.queue_receive(q,@addr_of(out),k.FOREVER) == k.OK && out == 0x12345678, 32);
+    check(ipc.timer_lost(timer) == 3 && ipc.timer_stop(timer) == k.OK, 33);
+    check(ipc.timer_start(alarm,1,0) == k.OK, 34);
+    check(k.task_sleep(3) == k.OK && ipc.timer_lost(alarm) == 1, 35);
+    check(k.sem_take(full_sem,0) == k.OK, 36);
+    check(ipc.timer_start(alarm,2,0) == k.OK, 37);
+    check(k.sem_take(full_sem,5) == k.OK && ipc.timer_lost(alarm) == 1, 38);
+
+    value = 7;
+    check(ipc.task_call(worker,@addr_of(value),@addr_of(out),k.FOREVER) == k.OK && out == 21, 41);
+    value = 9;
+    out = 0xcafe;
+    check(ipc.task_call(worker,@addr_of(value),@addr_of(out),3) == k.TIMEOUT, 42);
+    check(k.effective(worker) == 14 && out == 0xcafe, 43);
+    check(ipc.task_call(worker,@addr_of(value),@addr_of(out),0) == k.BUSY, 44);
+    check(k.sem_take(ack,k.FOREVER) == k.OK && out == 0xcafe, 45);
+    check(ipc.task_call(worker,@addr_of(value),@addr_of(out),2) == k.TIMEOUT, 46);
+    check(ipc.task_call(worker,@addr_of(value),@addr_of(out),0) == k.WOULD_BLOCK, 47);
+    check(k.sem_give(release) == k.OK, 48);
+    value = 13;
+    check(ipc.task_call(worker,@addr_of(value),@addr_of(out),k.FOREVER) == k.OK && out == 14, 49);
+    // The test runner breaks in the common trap handler and reads this mailbox.
+    @write_volatile_u32(@addr_of(test_result),0x51cce55);
+    @trap();
+}
+fn rtos_entry(id: u32) {
+    if id == worker { worker_task(); }
+    else if id == helper { helper_task(); }
+    else { coordinator(); }
+}
+fn main() {
+    check(k.init(), 201);
+    let coord: u32 = k.task_create(2);
+    helper = k.task_create(8);
+    worker = k.task_create(14);
+    check(port_hw.configure(coord,1,0) && port_hw.configure(helper,2,0) && port_hw.configure(worker,3,0),202);
+    gate = k.sem_create(0,1); ack = k.sem_create(0,1); release = k.sem_create(0,1);
+    full_sem = k.sem_create(1,1);
+    q = ipc.queue_create(@addr_of(queue_words[0]),8,4,2);
+    check(q != 0 && ipc.queue_create(@addr_of(queue_words[1]),4,4,1) == 0, 203);
+    let payload: u32 = 0x12345678;
+    timer = ipc.timer_create_queue(q,@addr_of(payload)); payload = 0;
+    alarm = ipc.timer_create_semaphore(full_sem);
+    check(timer != 0 && alarm != 0 && gate != 0 && ack != 0 && release != 0, 204);
+    check(ipc.worker_configure(worker,4,4) == k.OK && ipc.worker_configure(helper,4,4) == k.OK, 205);
+    check(k.start() == coord && port_hw.start(160000), 206);
+}

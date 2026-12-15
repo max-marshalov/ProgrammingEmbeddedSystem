@@ -1,0 +1,54 @@
+import kernel as k;
+import port_hw as port;
+import discovery as d;
+
+static lock: u32 = 0;
+static high_gate: u32 = 0;
+static medium_gate: u32 = 0;
+static phase: u32 = 0;
+fn stage(n: u32) { @write_volatile_u32(@addr_of(phase), n); }
+fn at(n: u32) -> bool { return @read_volatile_u32(@addr_of(phase)) == n; }
+
+fn high() {
+    while true {
+        d.check(k.sem_take(high_gate, k.FOREVER) == k.OK, 10);
+        d.check(k.sem_give(medium_gate) == k.OK, 11);
+        d.check(k.mutex_lock(lock, 1000) == k.OK && at(1), 12);
+        stage(2);
+        d.check(k.mutex_unlock(lock) == k.OK, 13);
+    }
+}
+fn medium() {
+    while true {
+        d.check(k.sem_take(medium_gate, k.FOREVER) == k.OK && at(2), 20);
+        stage(3);
+    }
+}
+fn owner() {
+    while true {
+        stage(0);
+        d.check(k.mutex_lock(lock, 0) == k.OK, 30);
+        d.display(d.ORANGE, 450);
+        d.check(k.sem_give(high_gate) == k.OK, 31);
+        // High has awakened medium and blocked on our mutex. We must run first.
+        d.check(at(0) && k.effective(k.current()) == 3, 32);
+        stage(1);
+        d.check(k.mutex_unlock(lock) == k.OK, 33);
+        d.check(at(3) && k.effective(k.current()) == 20, 34);
+        d.display(d.BLUE, 450);
+        d.passed();
+    }
+}
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); }
+fn rtos_entry(id: u32) {
+    if id == 2 { high(); } else if id == 3 { medium(); } else { owner(); }
+}
+fn main() {
+    d.init();
+    lock = k.mutex_create(); high_gate = k.sem_create(0,1); medium_gate = k.sem_create(0,1);
+    d.check(lock != 0 && high_gate != 0 && medium_gate != 0, 4);
+    d.check(k.task_create(3) == 2 && k.task_create(10) == 3 && k.task_create(20) == 4, 5);
+    d.check(k.start() == 2 && port.start(16000), 6);
+}

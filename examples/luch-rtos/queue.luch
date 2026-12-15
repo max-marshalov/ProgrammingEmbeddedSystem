@@ -1,0 +1,52 @@
+import kernel as k;
+import ipc;
+import port_hw as port;
+import discovery as d;
+
+static storage: u32[3] = [0;3];
+static queue_id: u32 = 0;
+static drain: u32 = 0;
+static done: u32 = 0;
+
+fn producer() {
+    while true {
+        let value: u32 = 1;
+        while value <= 3 {
+            d.check(ipc.queue_send(queue_id, @addr_of(value), 0) == k.OK, 10);
+            value = value + 1;
+        }
+        d.check(ipc.queue_send(queue_id, @addr_of(value), 0) == k.WOULD_BLOCK, 11);
+        d.display(d.ORANGE | d.BLUE, 450);
+        d.check(k.sem_give(drain) == k.OK, 12);
+        // Consumer has lower priority; only our blocking send lets it run.
+        d.check(ipc.queue_send(queue_id, @addr_of(value), 1000) == k.OK, 13);
+        d.check(k.sem_take(done, 2000) == k.OK, 14);
+        d.passed();
+    }
+}
+fn consumer() {
+    while true {
+        d.check(k.sem_take(drain, k.FOREVER) == k.OK, 20);
+        let item: u32 = 0;
+        for (let expected: u32 = 1; expected <= 4; expected = expected + 1) {
+            d.check(ipc.queue_receive(queue_id, @addr_of(item), 0) == k.OK && item == expected, 21);
+            let lamp: u32 = d.BLUE;
+            if (item & 1) != 0 { lamp = d.ORANGE; }
+            d.display(lamp, 250);
+        }
+        d.check(ipc.queue_receive(queue_id, @addr_of(item), 10) == k.TIMEOUT, 22);
+        d.check(k.sem_give(done) == k.OK, 23);
+    }
+}
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); }
+fn rtos_entry(id: u32) { if id == 2 { producer(); } else { consumer(); } }
+fn main() {
+    d.init();
+    queue_id = ipc.queue_create(@addr_of(storage[0]), 12, 4, 3);
+    drain = k.sem_create(0,1); done = k.sem_create(0,1);
+    d.check(queue_id != 0 && drain != 0 && done != 0, 4);
+    d.check(k.task_create(5) == 2 && k.task_create(12) == 3, 5);
+    d.check(k.start() == 2 && port.start(16000), 6);
+}

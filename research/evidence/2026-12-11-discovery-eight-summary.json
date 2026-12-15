@@ -1,0 +1,22 @@
+{
+  "file": "discovery-eight.jsonl",
+  "sha256": "88f2ee2ab3d7c44038bdb05eb76842460c552fbd6b036ac7ecade90ae4555d49",
+  "build": "8f755ac5da834fe697bcee0348fafeb0",
+  "hz": 1000000,
+  "first_tick": 109898,
+  "last_tick": 31012898,
+  "snapshots": 217,
+  "gaps": 0,
+  "assignments_by_id": {
+    "1": 729,
+    "2": 307,
+    "3": 308,
+    "4": 76,
+    "5": 152,
+    "6": 66,
+    "7": 131,
+    "8": 308
+  },
+  "signal_rx": 76,
+  "timeout_probe": 60
+}

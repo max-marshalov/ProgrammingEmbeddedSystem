@@ -3,6 +3,7 @@
 # Shell scripts used in WSL must remain runnable after a Windows checkout.
 compiler/mvnw text eol=lf
 compiler/tools/build-app.sh text eol=lf
+research/runs/luch-rtos-gaps-92d957/check-delayed-tick.sh text eol=lf
 
 # User prompts are archived verbatim, including intentional trailing spaces.
 prompts/*.md whitespace=-blank-at-eol

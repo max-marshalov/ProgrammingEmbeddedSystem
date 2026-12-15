@@ -21,6 +21,44 @@
             "haltOnAttach": true
         },
         {
+            "name": "Luch · F4 Discovery RTOS Viewer (SRAM)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F407VG",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/examples/luch-rtos/build/f4discovery/viewer/rtos.elf",
+            "preLaunchTask": "Luch: Build F4 Discovery RTOS viewer",
+            "server": {
+                "kind": "openocd",
+                "mode": "managed",
+                "rtosTarget": "stm32f4x.cpu",
+                "configFiles": ["examples/luch-rtos/selftest/debug-discovery.cfg"]
+            },
+            "flashOnLaunch": true,
+            "verifyFlash": true,
+            "stopOnEntry": true,
+            "runToEntryPoint": "luch_rtos_entry"
+        },
+        {
+            "name": "Luch · SDK1 RTOS Selftest (SRAM)",
+            "type": "luch",
+            "request": "launch",
+            "device": "STM32F427VIT6",
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/examples/luch-rtos/build/sdk1/selftest-debug/rtos.elf",
+            "preLaunchTask": "Luch: Build SDK1 RTOS selftest",
+            "server": {
+                "kind": "openocd",
+                "mode": "managed",
+                "rtosTarget": "stm32f427vit6.cpu",
+                "configFiles": ["examples/luch-rtos/selftest/debug-sdk1.cfg"]
+            },
+            "flashOnLaunch": true,
+            "verifyFlash": true,
+            "stopOnEntry": true,
+            "runToEntryPoint": "luch_rtos_entry"
+        },
+        {
             "name": "Luch · SDK-1.1M (FT2232 JTAG)",
             "type": "luch",
             "request": "launch",

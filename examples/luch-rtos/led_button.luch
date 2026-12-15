@@ -1,0 +1,76 @@
+// STM32F4Discovery: green heartbeat and three running lights controlled by B1.
+import kernel as k;
+import discovery;
+import port_hw as port;
+
+const BUTTON_INPUT: u32 = 0x40020010; // GPIOA_IDR, USER button on PA0
+const LED_WRITE: u32 = 0x40020c18;    // GPIOD_BSRR, atomic set/reset
+const GREEN: u32 = 0x1000;
+const TRACK: u32 = 0xe000;
+static press: u32 = 0;
+
+fn check(ok: bool) { if !ok { @trap(); } }
+
+fn heartbeat() {
+    let period_start: u32 = k.now();
+    while true {
+        @write_volatile_u32(LED_WRITE, GREEN);
+        check(k.task_sleep_until(period_start + 100) == k.OK);
+        @write_volatile_u32(LED_WRITE, GREEN << 16);
+        period_start = period_start + 1000;
+        check(k.task_sleep_until(period_start) == k.OK);
+    }
+}
+
+fn read_button() {
+    let history: u32 = 0;
+    let held: bool = false;
+    while true {
+        history = ((history << 1) | (@read_volatile_u32(BUTTON_INPUT) & 1)) & 15;
+        if history == 15 && !held {
+            held = true;
+            check(k.sem_give(press) == k.OK);
+        }
+        if history == 0 { held = false; }
+        check(k.task_sleep(5) == k.OK);
+    }
+}
+
+fn running_lights() {
+    let mode: u32 = 0;
+    let lamp: u32 = 0;
+    while true {
+        let lit: u32 = 1u32 << (13 + lamp);
+        @write_volatile_u32(LED_WRITE, ((TRACK ^ lit) << 16) | lit);
+        let delay: u32 = 500;
+        if mode == 1 { delay = 125; }
+        if mode == 2 { delay = k.FOREVER; }
+        let event: u32 = k.sem_take(press, delay);
+        if event == k.OK { mode = (mode + 1) % 3; }
+        else {
+            check(event == k.TIMEOUT);
+            lamp = (lamp + 1) % 3;
+        }
+    }
+}
+
+fn rtos_descriptor() -> u32 { return port.descriptor(); }
+fn rtos_select() -> u32 { return k.select_next(); }
+fn rtos_tick() { k.tick(); }
+fn rtos_entry(id: u32) {
+    if id == 2 { read_button(); }
+    else if id == 3 { running_lights(); }
+    else if id == 4 { heartbeat(); }
+    else { @trap(); }
+}
+
+fn main() {
+    // The 1 ms tick assumes reset HSI and an undivided AHB.
+    check((@read_volatile_u32(0x40023808) & 0xfc) == 0);
+    discovery.setup_gpio();
+    check(k.init());
+    press = k.sem_create(0, 1);
+    check(press != 0);
+    check(k.task_create(4) == 2 && k.task_create(8) == 3 && k.task_create(12) == 4);
+    check(k.start() == 2 && port.start(16000));
+}

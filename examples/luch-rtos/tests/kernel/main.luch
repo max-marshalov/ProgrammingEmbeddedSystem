@@ -1,0 +1,79 @@
+// Deterministic transition test on Cortex-M. Holding PRIMASK lets the test
+// drive PendSV selection explicitly and place a timeout on either side of give.
+import kernel as k;
+// Inspect luch.static.check_site at the trap to identify the failed check.
+static check_site: u32 = 0;
+fn check(condition: bool) {
+    @write_volatile_u32(@addr_of(check_site),check_site+1);
+    if !condition { @trap(); }
+}
+fn suspend(id: u32) {
+    check(k.current() == id);
+    check(k.wait_begin(10,id,k.FOREVER,0) == k.PENDING);
+}
+fn wake(id: u32) { check(k.wait_complete(id,10,id,k.OK)); }
+fn main() {
+    let mask: u32 = @irq_save();
+    check(k.init());
+    check(!k.init());
+    check(k.task_create(31) == 0);
+    let h: u32 = k.task_create(1);
+    let u: u32 = k.task_create(3);
+    let m: u32 = k.task_create(8);
+    let l: u32 = k.task_create(20);
+    let e: u32 = k.task_create(8);
+    let a: u32 = k.mutex_create();
+    let b: u32 = k.mutex_create();
+    let c: u32 = k.mutex_create();
+    let s: u32 = k.sem_create(0,1);
+    check(k.start() == h && k.task_create(0) == 0);
+    check(k.sem_give_from_isr(s) == k.CONTEXT);
+    check(k.task_sleep(1) == k.CONTEXT);
+    suspend(h); check(k.select_next() == u);
+    suspend(u); check(k.select_next() == m);
+    suspend(m); check(k.select_next() == e);
+    suspend(e); check(k.select_next() == l);
+    check(k.mutex_lock(a,0) == k.OK && k.mutex_lock(b,0) == k.OK);
+    check(k.mutex_lock(a,0) == k.BUSY);
+    wake(m); check(k.select_next() == m);
+    check(k.mutex_unlock(a) == k.INVALID);
+    check(k.mutex_lock(c,0) == k.OK);
+    check(k.wait_begin(3,a,k.FOREVER,l) == k.PENDING);
+    check(k.select_next() == l && k.effective(l) == 8);
+    wake(u); check(k.select_next() == u);
+    check(k.wait_begin(3,b,k.FOREVER,l) == k.PENDING);
+    check(k.select_next() == l && k.effective(l) == 3);
+    wake(h); check(k.select_next() == h);
+    check(k.wait_begin(3,c,2,m) == k.PENDING);
+    check(k.select_next() == l && k.effective(l) == 1 && k.effective(m) == 1);
+    check(k.would_cycle(l,h));
+    k.tick(); check(k.waiting(h,3,c));
+    k.tick(); check(k.select_next() == h && k.result(h) == k.TIMEOUT);
+    check(!k.wait_complete(h,3,c,k.OK) && k.effective(m) == 8 && k.effective(l) == 3);
+    suspend(h); check(k.select_next() == l);
+    check(k.mutex_unlock(b) == k.OK && k.effective(l) == 8);
+    check(k.select_next() == u && k.result(u) == k.OK);
+    check(k.mutex_unlock(b) == k.OK);
+    check(k.wait_begin(2,s,1,0) == k.PENDING && k.select_next() == l);
+    // Signal first: no spare permit and timeout cannot replace success.
+    check(k.sem_give_locked(s) == k.OK); k.tick();
+    check(k.select_next() == u && k.result(u) == k.OK);
+    check(k.sem_take(s,0) == k.WOULD_BLOCK);
+    check(k.wait_begin(2,s,1,0) == k.PENDING && k.select_next() == l);
+    // Timeout first: the late signal is a new permit.
+    k.tick(); check(k.sem_give_locked(s) == k.OK && k.sem_give_locked(s) == k.FULL);
+    check(k.select_next() == u && k.result(u) == k.TIMEOUT);
+    check(k.sem_take(s,0) == k.OK); suspend(u);
+    check(k.select_next() == l && k.mutex_unlock(a) == k.OK);
+    check(k.select_next() == m && k.effective(l) == 20 && k.result(m) == k.OK);
+    check(k.mutex_unlock(a) == k.OK && k.mutex_unlock(c) == k.OK);
+    wake(e);
+    check(k.wait_begin(2,s,k.FOREVER,0) == k.PENDING && k.select_next() == e);
+    check(k.wait_begin(2,s,k.FOREVER,0) == k.PENDING && k.select_next() == l);
+    check(k.waiter(2,s) == m && k.sem_give_locked(s) == k.OK);
+    check(k.waiter(2,s) == e && k.sem_give_locked(s) == k.OK);
+    check(k.select_next() == m);
+    // No context-switch handler is supplied in this transition-only fixture.
+    @write_volatile_u32(0xe000ed04,0x08000000);
+    @dsb(); @isb(); @irq_restore(mask);
+}
