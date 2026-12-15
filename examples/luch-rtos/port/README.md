@@ -30,14 +30,15 @@ bash examples/luch-rtos/build.sh f4discovery
 Запустите из корня проекта в PowerShell. Замените путь к GDB и эталонной прошивке, если они находятся в другом месте. Рядом с каждым ELF нужен одноимённый BIN.
 
 ```powershell
+$env:LUCH_GDB = 'C:/msys64/ucrt64/bin/gdb-multiarch.exe'
 $env:RTOS_FLASH_ELF = 'examples/f4discovery-debugger/build/f4discovery-debugger.elf'
 $env:RTOS_TEST_ELF = 'examples/luch-rtos/build/f4discovery/port-test/rtos.elf'
 $env:RTOS_TEST_KIND = 'port-test'
-& 'C:/msys64/ucrt64/bin/gdb-multiarch.exe' -nx -batch -x examples/luch-rtos/port/verify-discovery.gdb
+python examples/luch-rtos/port/run-gdb.py verify-discovery
 
 $env:RTOS_TEST_ELF = 'examples/luch-rtos/build/f4discovery/rtos.elf'
 $env:RTOS_TEST_KIND = 'demo'
-& 'C:/msys64/ucrt64/bin/gdb-multiarch.exe' -nx -batch -x examples/luch-rtos/port/verify-discovery.gdb
+python examples/luch-rtos/port/run-gdb.py verify-discovery
 ```
 
 По умолчанию `RTOS_GDB_SERVER` равен `127.0.0.1:3333`. Для demo требуются исходно выключенные USART6 и IRQ71 и HSI 16 МГц. Demo свободно работает 2,5 секунды. Перед возвратом в установленную прошивку сценарий выключает USART6, снимает разрешение и pending IRQ71 и восстанавливает настройки GPIO и тактирования. DWT измеряет часть PendSV от чтения CYCCNT в начале обработчика до чтения после восстановления PSP. Аппаратные вход/выход исключения и заключительные инструкции в это измерение не входят.
@@ -66,9 +67,9 @@ openocd -f experiments/sdk11m-probe/openocd/sdk11m-f427-safe-workarea.cfg
 
 ```bash
 RTOS_UART=/dev/serial/by-id/usb-LMT_Ltd._SDK_1.1M_Debugger-if01-port0 \
-    gdb-multiarch -nx -batch -x examples/luch-rtos/port/verify-sdk1.gdb
+    python3 examples/luch-rtos/port/run-gdb.py verify-sdk1
 ```
 
-Сценарий проверяет идентификатор семейства и вектор сброса Flash, загружает BIN в SRAM по `0x20000000` и сверяет прочитанные байты. Между двумя запусками `tick-check` аппаратного сброса нет: TIM2 остаётся включённым при входе в `Reset_Handler`. После теста аппаратный сброс возвращает исполнение в установленную прошивку; скрипт проверяет PC во Flash и отпускает ядро.
+Сценарий проверяет идентификатор семейства и вектор сброса Flash, загружает BIN в SRAM по `0x20000000` и сверяет прочитанные байты. Между двумя запусками `tick-check` аппаратного сброса нет: TIM2 остаётся включённым при входе в `Reset_Handler`. После теста аппаратный сброс возвращает исполнение в установленную прошивку; скрипт сравнивает всю Flash с исходным содержимым и трижды проверяет Thread mode и PC. Если у установленного приложения есть счётчик `debug_ticks`, задайте `RTOS_DEBUG_TICKS` равным адресу этого слова из его ELF. Тогда нужны два последовательных продвижения счётчика. Без адреса скрипт явно отмечает, что живость не подтверждена. Лимит SDK1 составляет 90 с с учётом чтения Flash, Discovery — 30 с. Для нестандартного пути задайте `LUCH_GDB`.
 
 10 декабря 2026 года на SDK1 (`DBGMCU_IDCODE=0x20016419`) прошли три последовательных прогона. При 837, 834 и 904 переключениях обе задачи каждый раз выполнили по 47 проверок r4–r11 и s0–s31. На обоих стартах `tick-check` получил `[5,5,1,1,4,3,1]`. Тест UDF сохранил ID задачи 2, `CFSR=0x10000`, `HFSR=0x40000000`, `frame_valid=1` и PC инструкции UDF. В приложении хост получил стартовый `B`, отправил `Z` и получил `[`. Обработаны две команды; приоритет исполнителя во время запроса — 5, `failure=0`. Flash не программировалась.

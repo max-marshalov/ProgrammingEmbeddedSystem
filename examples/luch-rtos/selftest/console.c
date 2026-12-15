@@ -10,6 +10,10 @@ extern word luch_critical_check(void), luch_diagnostics(void), luch_timing(void)
 extern word luch_owner_gate_wait(void), luch_start_owner(void), luch_await_ack(void);
 extern word luch_sleep_ms(word), luch_command(void), luch_challenge(word), luch_metric(word);
 extern word luch_helper_error(void);
+extern void luch_begin_command(void);
+enum State { TICK, LOW_PRIORITY, DONOR_PRIORITY, MUTEX_STAGE, PEER_MODE, TIMER_DROPS,
+    GENERATION, ACCEPT_PRIORITY, TIMER_ON, IDLE_SAMPLES, IRQ_VECTOR, IRQ_WAITER,
+    IRQ_DELTA, REQUEST_STATUS, OWNER_BASE, WORKER_BASE, MASK_PERIODS, IRQ_START };
 extern void luch_owner_task(word), luch_peer_task(void), luch_donor_task(void);
 extern void luch_worker_task(void), luch_telemetry_task(void);
 extern void luch_medium_task(void);
@@ -40,10 +44,15 @@ static const struct { const char *name; word (*run)(void); } checks[] = {
     {"12 CYCLE MEASUREMENTS", luch_timing},
 };
 enum { COUNT = sizeof checks / sizeof checks[0] };
+_Static_assert(COUNT == 12, "one check per acceptance criterion");
 static word passed, failure;
+static volatile word tx_failure;
 
 static void put(char c) {
-    while ((*(volatile word *)0x40011400 & 0x80) == 0) {}
+    if (tx_failure) return;
+    for (word retry = 0; (*(volatile word *)0x40011400 & 0x80) == 0; ++retry) {
+        if (retry == 1000000) { tx_failure = 1307; return; }
+    }
     *(volatile word *)0x40011404 = (unsigned char)c;
 }
 static void text(const char *s) { while (*s) put(*s++); }
@@ -94,18 +103,21 @@ static void history(void) {
 }
 static void interact(word cmd) {
     word rc;
+    luch_begin_command();
     switch (cmd) {
     case 'M': case 'H': case 'U':
         rc = luch_manual_mutex(cmd); status(rc); history();
-        field("LOW base=16 effective=",luch_state(1)); text("\r\n"); break;
+        field("LOW base=",luch_state(OWNER_BASE)); field(" effective=",luch_state(LOW_PRIORITY)); text("\r\n"); break;
     case 'F': case 'S': case 'G':
         status(luch_manual_peer(cmd)); history(); break;
     case 'I':
         rc = luch_manual_irq(); status(rc);
-        if (!rc) { field("IRQ vector=",luch_state(10)); field(" woke task=",luch_state(11)); text("\r\n"); }
+        if (rc) break;
+        field("IRQ vector=",luch_state(IRQ_VECTOR)); field(" woke task=",luch_state(IRQ_WAITER));
+        field(" start=",luch_state(IRQ_START)); field(" delta=",luch_state(IRQ_DELTA)); text("\r\n");
         break;
     case 'C':
-        field("COUNTFLAG wraps=5 elapsed ticks=",luch_masked_ticks()); text("\r\n"); break;
+        field("COUNTFLAG wraps=",luch_state(MASK_PERIODS)); field(" elapsed ticks=",luch_masked_ticks()); text("\r\n"); break;
     case '+':
         status(luch_manual_put(luch_command())); break;
     case '-':
@@ -115,13 +127,14 @@ static void interact(word cmd) {
     case 'T':
         text(luch_manual_timer() ? "TIMER ON period=1000 ms\r\n" : "TIMER OFF\r\n"); break;
     case 'D':
-        field("tick=",luch_state(0)); field(" idle_samples=",luch_state(9));
-        field(" low_priority=",luch_state(1)); field(" timer_on=",luch_state(8));
-        field(" timer_drops=",luch_state(5)); text("\r\n"); break;
+        field("tick=",luch_state(TICK)); field(" idle_samples=",luch_state(IDLE_SAMPLES));
+        field(" low_priority=",luch_state(LOW_PRIORITY)); field(" timer_on=",luch_state(TIMER_ON));
+        field(" timer_drops=",luch_state(TIMER_DROPS)); text("\r\n"); break;
     case '!': {
         word value = luch_command(), reply = luch_challenge(value);
-        field("RX=",value); field(" WORKER=",reply); field(" generation=",luch_state(6));
-        field(" worker_base=20 effective_at_accept=",luch_state(7)); text("\r\n"); break;
+        if (reply == UINT32_MAX) { status(luch_state(REQUEST_STATUS)); break; }
+        field("RX=",value); field(" WORKER=",reply); field(" generation=",luch_state(GENERATION));
+        field(" worker_base=",luch_state(WORKER_BASE)); field(" effective_at_accept=",luch_state(ACCEPT_PRIORITY)); text("\r\n"); break;
     }
     default: help();
     }

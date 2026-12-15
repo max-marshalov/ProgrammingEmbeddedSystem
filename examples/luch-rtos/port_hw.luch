@@ -61,6 +61,7 @@ pub fn start(reload_cycles: u32) -> bool {
     }
     let enabled: u32 = @read_volatile_u32(APB1ENR);
     @write_volatile_u32(APB1ENR, enabled | 1);
+    // Read back RCC enable before accessing the newly clocked peripheral.
     let clocks: u32 = @read_volatile_u32(APB1ENR);
     if (@read_volatile_u32(TIM2) & 1) != 0 {
         @write_volatile_u32(APB1ENR, enabled);

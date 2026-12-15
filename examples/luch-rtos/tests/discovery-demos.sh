@@ -20,7 +20,7 @@ for name in mutex queue critical; do
     image="$work/out/rtos"
     passes=$(awk '$NF ~ /discovery\$passes$/ {print "0x" $1}' "$image.map")
     clock=$(awk '$NF ~ /kernel\$clock$/ {print "0x" $1}' "$image.map")
-    [[ -n "$passes" && -n "$clock" ]]
+    [[ "$passes" =~ ^0x[[:xdigit:]]+$ && "$clock" =~ ^0x[[:xdigit:]]+$ ]]
     "${LUCH_QEMU:-qemu-system-arm}" -M netduinoplus2 -display none -serial none -monitor none -S \
         -icount shift=0,sleep=on -device "loader,file=$image.bin,addr=0,force-raw=on" \
         -device "loader,file=$image.bin,addr=0x20000000,force-raw=on" \

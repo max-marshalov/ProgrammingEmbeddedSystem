@@ -159,6 +159,8 @@ rtos_pendsv:
     ldr r1, =rtos_id
     ldr r1, [r1]
     cbz r1, rt_before_start
+    tst lr, #4                  /* task frames must use PSP */
+    beq rt_stack_fault
     mrs r0, psp
     /* Verify destination before writing the software frame. Keep bottom guard. */
     ldr r2, =rtos_arena
@@ -214,6 +216,9 @@ rt_select:
 #endif
     ldr r2, =rtos_sp
     ldr r1, [r2, r0, lsl #2]
+    ldr r2, [r1, #32]           /* saved EXC_RETURN after r4-r11 */
+    tst r2, #4
+    beq rt_stack_fault
     ldmia r1!, {r4-r11,lr}
     tst lr, #0x10
     it eq

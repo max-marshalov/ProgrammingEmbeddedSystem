@@ -84,7 +84,7 @@ fi
 "$llvm/clang" "${flags[@]}" "${live_flags[@]}" -D"$chip" -g -c "$here/port/context.S" -o "$out/context.o"
 "$llvm/clang" "${flags[@]}" -D"$chip" -g -c "$here/port/vectors.S" -o "$out/vectors.o"
 # The lower 128 KiB of contiguous SRAM are shared by F405/F407/F427.
-"$llvm/ld.lld" -T "$compiler/runtime/qemu.ld" --wrap=luch_main --gc-sections \
+"$llvm/ld.lld" -m armelf -T "$compiler/runtime/qemu.ld" --wrap=luch_main --gc-sections \
     --no-undefined "${link_flags[@]}" -Map="$out/rtos.map" -o "$out/rtos.elf" \
     "$out/startup.o" "$out/vectors.o" "$out/fault.o" "$out/context.o" "$out/app.o" "${extra[@]}"
 "$llvm/llvm-objcopy" -O binary "$out/rtos.elf" "$out/rtos.bin"

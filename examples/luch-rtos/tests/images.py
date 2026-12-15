@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 
@@ -9,14 +10,14 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 LLVM = Path(os.getenv("LUCH_LLVM_BIN", "/usr/lib/llvm-23/bin"))
 PORT = {name: int(value) for name, value in re.findall(
-    r"pub const (PORT_\w+): u32 = (\d+);", (ROOT / "config.luch").read_text())}
+    r"pub const (PORT_\w+): u32 = (\d+);", (ROOT / "config.luch").read_text(encoding="utf-8"))}
 MIN_MSP_BYTES = 2048  # independent linker contract in compiler/runtime/qemu.ld
 
 
 def verify(board, vectors):
     directory = ROOT / "build" / board
-    subprocess.run(["bash", ROOT / "build.sh", board],
-                   env={**os.environ, "RTOS_BUILD_DIR": str(directory)}, check=True)
+    subprocess.run([shutil.which("bash") or "bash", (ROOT / "build.sh").as_posix(), board],
+                   env={**os.environ, "RTOS_BUILD_DIR": directory.as_posix()}, check=True)
     binary = (directory / "rtos.bin").read_bytes()
     table = struct.unpack_from(f"<{vectors}I", binary)
     output = subprocess.check_output([LLVM / "llvm-nm", "--defined-only", directory / "rtos.elf"],

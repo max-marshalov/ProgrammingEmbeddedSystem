@@ -15,7 +15,7 @@ directory = root / name
 image = (directory / "rtos.bin").read_bytes()
 sp = int.from_bytes(image[:4], "little")
 reset = int.from_bytes(image[4:8], "little")
-assert sp == 0x20020000 and reset & 1 and 0x20000000 <= reset < 0x20000000 + len(image) < sp
+assert sp == 0x20020000 and reset & 1 and 0x20000000 <= (reset & ~1) < 0x20000000 + len(image) <= sp - 2048
 gdb.execute('file "' + (directory / "rtos.elf").as_posix() + '"')
 gdb.execute("target extended-remote " + os.getenv("RTOS_GDB_SERVER", "127.0.0.1:3333"))
 cpu = gdb.selected_inferior()
@@ -52,14 +52,20 @@ except Exception:
     gdb.execute("monitor resume")
     gdb.execute("disconnect")
     raise
+gdb.execute("set $primask = 1")
+gdb.execute("set $faultmask = 0")
 cpu.write_memory(0xe000e010, bytes(4))
+cpu.write_memory(0xe000ed04, (0x0a000000).to_bytes(4, "little"))
 if name == "fault-check":
     old_cfsr, old_hfsr = word(0xe000ed28), word(0xe000ed2c)
 cpu.write_memory(0x20000000, image)
 assert bytes(cpu.read_memory(0x20000000, len(image))) == image
+lo = int(gdb.parse_and_eval("(unsigned)&_sbss"))
+hi = int(gdb.parse_and_eval("(unsigned)&_ebss"))
+assert 0x20000000 + len(image) <= lo <= hi <= 0x2001f800
+cpu.write_memory(lo, bytes(hi-lo))
 gdb.execute("set $control = 0")
 gdb.execute("set $sp = 0x20020000")
-gdb.execute("set $primask = 0")
 gdb.execute("set $basepri = 0")
 gdb.execute("set $pc = Reset_Handler")
 gdb.execute("monitor resume")
@@ -97,7 +103,14 @@ if name != "led-button":
             values = [word(address+i*4) for i in range(7)]
             print("Discovery: reloads, elapsed, queue, sleep, timer lost, immediate completion mask, done:", values)
             assert values == [5,5,1,1,4,3,1], values
+            assert word(0x40000000) & 1, "TIM2 disabled"
+            previous = word(0x40000024)
+            gdb.execute("monitor resume")
+            time.sleep(.05)
+            gdb.execute("monitor halt")
+            assert word(0x40000000) & 1, "TIM2 stopped"
             frozen = word(0x40000024)
+            assert frozen != previous, "TIM2 did not advance while running"
             time.sleep(.1)
             assert word(0x40000024) == frozen, "TIM2 advanced during debugger halt"
             print("PASS Discovery: five periods accounted, both waits completed, TIM2 frozen during debug halt")

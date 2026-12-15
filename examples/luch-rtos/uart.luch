@@ -6,6 +6,7 @@ const SR: u32 = 0x40011400;
 const DR: u32 = 0x40011404;
 static inbox: u32 = 0;
 static rx_drops: u32 = 0;
+static overruns: u32 = 0;
 static rx_errors: u32 = 0;
 static tx_drops: u32 = 0;
 
@@ -36,16 +37,24 @@ fn receive() {
         let status: u32 = @read_volatile_u32(SR);
         if (status & 0x2f) != 0 {
             let byte: u32 = @read_volatile_u32(DR) & 255;
-            if (status & 15) != 0 { rx_errors = rx_errors + 1; }
-            else if ipc.queue_send_from_isr(inbox, @addr_of(byte)) != 0 {
-                rx_drops = rx_drops + 1;
+            // ORE reports a subsequent lost byte. RXNE still owns the older DR.
+            if (status & 8) != 0 { overruns = overruns + 1; }
+            if (status & 7) != 0 { rx_errors = rx_errors + 1; }
+            else if (status & 0x20) != 0 {
+                let payload: u8[ipc.MESSAGE_BYTES] = [0u8; ipc.MESSAGE_BYTES];
+                payload[0] = byte as u8;
+                if ipc.queue_send_from_isr(inbox, @addr_of(payload[0])) != 0 {
+                    rx_drops = rx_drops + 1;
+                }
             }
         }
     }
 }
 
 pub fn try_write(value: u32) {
-    if (@read_volatile_u32(SR) & 0x80) != 0 {
-        @write_volatile_u32(DR, value & 255);
-    } else { tx_drops = tx_drops + 1; }
+    @critical {
+        if (@read_volatile_u32(SR) & 0x80) != 0 {
+            @write_volatile_u32(DR, value & 255);
+        } else { tx_drops = tx_drops + 1; }
+    }
 }

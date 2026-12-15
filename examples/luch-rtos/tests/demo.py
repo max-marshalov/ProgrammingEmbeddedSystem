@@ -79,7 +79,11 @@ disconnect
                             f"{image}.elf", "-x", script], timeout=20, check=True)
         finally:
             qemu.terminate()
-            qemu.wait(timeout=5)
+            try:
+                qemu.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                qemu.kill()
+                qemu.wait()
     print("PASS: periodic control, telemetry, USART6 RX interrupt, inherited priority and reply")
 
 

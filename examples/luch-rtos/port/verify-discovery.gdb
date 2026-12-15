@@ -36,11 +36,13 @@ binary = sram.with_suffix(".bin")
 image = binary.read_bytes()
 assert 8 < len(image) <= 0x1f800, "image overlaps reserved MSP watermark"
 assert int.from_bytes(image[:4], "little") == 0x20020000
-assert 0x20000000 <= int.from_bytes(image[4:8], "little") < 0x20000000 + len(image)
+reset = int.from_bytes(image[4:8], "little")
+assert reset & 1 and 0x20000000 <= (reset & ~1) < 0x20000000 + len(image)
 symbols(flash)
 gdb.execute("target extended-remote " + os.getenv("RTOS_GDB_SERVER", "127.0.0.1:3333"))
 try:
     assert word(0xe0042000) & 0xfff == 0x413, "expected STM32F405/407 family"
+    assert word(0x40023808) & 0xfc == 0, "expected HSI with AHB divider 1"
     assert 0x08000000 <= reg("pc") < 0x08000000 + len(original)
     assert word(0xe000ed04) & 511 == 0, "handoff requires Thread mode"
     assert bytes(gdb.selected_inferior().read_memory(0x08000000, len(original))) == original, "installed Flash differs"
@@ -55,6 +57,11 @@ if demo:
     # This fixture expects the installed blink to leave USART6 and IRQ71 off.
     # Preserve the pin settings even if GPIOC was originally clock-gated.
     assert word(0xe000e108) & 0x80 == 0 and word(0x40023844) & 0x20 == 0
+gdb.execute("set $primask = 1")
+gdb.execute("set $faultmask = 0")
+store(0xe000e010, 0)
+store(0xe000ed04, 0x0a000000)
+if demo:
     ahb, apb = word(0x40023830), word(0x40023844)
     store(0x40023830, ahb | 4)
     pads = {addr: word(addr) for addr in [0x40020800, 0x4002080c, 0x40020820]}
@@ -63,11 +70,13 @@ if demo:
 # Use the memory-transfer API directly so only this SRAM range is written.
 gdb.selected_inferior().write_memory(0x20000000, image)
 assert bytes(gdb.selected_inferior().read_memory(0x20000000, len(image))) == image
+lo = int(gdb.parse_and_eval("(unsigned)&_sbss"))
+hi = int(gdb.parse_and_eval("(unsigned)&_ebss"))
+assert 0x20000000 + len(image) <= lo <= hi <= 0x2001f800
+gdb.selected_inferior().write_memory(lo, bytes(hi-lo))
 gdb.execute("set $control = 0")
 gdb.execute("set $sp = 0x20020000")
 gdb.execute("set $basepri = 0")
-gdb.execute("set $faultmask = 0")
-gdb.execute("set $primask = 0")
 gdb.execute("set $pc = Reset_Handler")
 if demo:
     # Free run; the first stop occurs after all sampled control periods.
@@ -96,7 +105,7 @@ else:
     for label in ("rtos_test_pass", "rtos_test_fail", "__luch_runtime_error", "__luch_default_handler"):
         gdb.Breakpoint(label)
     gdb.execute("continue")
-    result = gdb.selected_frame().name()
+    result = reg("pc") == (sym("rtos_test_pass") & ~1)
     count = word(sym("test_descriptor") + 8)
     cycles = word(sym("test_descriptor") + 4)
     iters = [word(sym("test_passes") + 4*i) for i in (2, 3)]
@@ -121,5 +130,5 @@ if demo:
     assert metrics['control_jobs'] >= 100 and metrics['commands'] >= 1 and metrics['last_reply'] == 66 and metrics['inherited'] == 5 and not metrics['failure']
     assert stats[1] > 0 and stats[2] >= 100 and stats[4:] == [0, 1]
 else:
-    assert result == "rtos_test_pass" and count >= 12 and cycles > 0 and min(iters) >= 1
+    assert result and count >= 12 and cycles > 0 and min(iters) >= 1
 end

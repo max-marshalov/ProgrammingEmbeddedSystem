@@ -18,6 +18,12 @@ def verify(port):
             raise ValueError(f"{command}: firmware reported a failure")
         return reply
 
+    def counter(name, reply):
+        match = re.search(rf"\b{name}=(\d+)\b", reply)
+        if not match:
+            raise ValueError(f"Missing {name} in {reply!r}")
+        return int(match[1])
+
     def events(reply):
         return re.findall(r"task=(\d+) prio=(\d+) (\w+)", reply)
 
@@ -25,31 +31,41 @@ def verify(port):
         if not ok:
             raise ValueError(message)
 
+    def checked(command):
+        reply = send(command)
+        expect(reply.partition("\n")[0].strip() == "OK", f"{command}: {reply}")
+        return reply
+
     expect("TOTAL 12/12 PASS" in send("V"), "incomplete boot checks")
-    send("M")
-    baseline = events(send("U"))
-    send("M")
-    expect("effective=5" in send("H"), "no priority donation")
-    inherited = events(send("U"))
+    checked("M")
+    baseline = events(checked("U"))
+    checked("M")
+    donation = checked("H")
+    expect(counter("effective", donation) == 5
+           and ("4", "5", "WAIT_LOCK") in events(donation), f"no priority donation: {donation}")
+    inherited = events(checked("U"))
     expect(baseline == [("5","16","LOCKED"), ("8","9","MEDIUM_RUN"),
                         ("5","16","LOW_RUN"), ("5","16","RELEASED")], "baseline dispatch")
     expect(inherited == [("5","16","LOCKED"), ("4","5","WAIT_LOCK"), ("5","5","LOW_RUN"),
                          ("4","5","ACQUIRED"), ("8","9","MEDIUM_RUN"),
                          ("5","16","RELEASED")], "inherited dispatch")
-    expect(events(send("F")) == [(t,"2","RUN") for t in ("2","3","2","3")], "yield order")
-    expect(events(send("S"))[-1] == ("3","2","WAIT_SEM"), "semaphore did not block")
-    expect(events(send("G"))[-1] == ("3","2","GOT_PERMIT"), "missing semaphore wake")
-    expect("IRQ vector=15 woke task=2" in send("I"), "IRQ handoff")
+    expect(events(checked("F")) == [(t,"2","RUN") for t in ("2","3","2","3")], "yield order")
+    expect(events(checked("S"))[-1:] == [("3","2","WAIT_SEM")], "semaphore did not block")
+    expect(events(checked("G"))[-1:] == [("3","2","GOT_PERMIT")], "missing semaphore wake")
+    for _ in range(2):
+        irq = checked("I")
+        expect("IRQ vector=15 woke task=2" in irq and 10 <= counter("delta", irq) < 30,
+               f"IRQ handoff: {irq}")
     expect("wraps=5 elapsed ticks=5" in send("C"), "delayed ticks")
     expect([send(c) for c in ("+A","+B","+C","-","-","-")] ==
            ["OK","OK","WOULD_BLOCK","FIFO value=65","FIFO value=66","EMPTY"], "FIFO contents")
-    before = int(re.search(r"timer_drops=(\d+)", send("D"))[1])
+    before = counter("timer_drops", send("D"))
     expect("TIMER ON" in send("T"), "timer was already running")
     try:
         time.sleep(3.3)
     finally:
         send("T")
-    after = int(re.search(r"timer_drops=(\d+)", send("D"))[1])
+    after = counter("timer_drops", send("D"))
     expect(after > before and [send("-") for _ in range(3)] ==
            ["FIFO value=305419896","FIFO value=305419896","EMPTY"], "periodic queue overflow")
     tokens = []
@@ -57,7 +73,7 @@ def verify(port):
         reply = send("!" + char)
         expect(f"RX={ord(char)} WORKER={ord(char)+1}" in reply and
                "effective_at_accept=2" in reply, "worker response")
-        tokens.append(re.search(r"generation=(\d+)", reply)[1])
+        tokens.append(counter("generation", reply))
     expect(tokens[0] != tokens[1], "reused request generation")
     print("Verified: baseline and inherited dispatch order, IPC and time.")
 

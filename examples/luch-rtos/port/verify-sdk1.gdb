@@ -47,6 +47,8 @@ def boot(name, warm=False):
         assert word(0x40023808) & 0xfc == 0, "expected HSI with AHB divider 1"
     assert word(0xe000ed04) & 511 == 0, "boot requires Thread mode"
     gdb.execute("set $primask = 1")
+    cpu.write_memory(0xe000e010, bytes(4))
+    cpu.write_memory(0xe000ed04, (0x0a000000).to_bytes(4, "little"))
     gdb.execute("set $control = 0")
     gdb.execute("set $basepri = 0")
     gdb.execute("set $faultmask = 0")
@@ -59,9 +61,16 @@ def boot(name, warm=False):
 try:
     identity = word(0xe0042000)
     assert identity & 0xfff == 0x419, hex(identity)
-    flash_vectors = bytes(cpu.read_memory(0x08000000, 8))
+    # The installed SDK1 application can be unrelated to the Discovery blink.
+    flash_size = int.from_bytes(bytes(cpu.read_memory(0x1fff7a22, 2)), "little") * 1024
+    assert 0 < flash_size <= 2*1024*1024
+    original = bytes(cpu.read_memory(0x08000000, flash_size))
+    flash_vectors = original[:8]
+    ticks = int(os.environ["RTOS_DEBUG_TICKS"], 0) if "RTOS_DEBUG_TICKS" in os.environ else None
+    if ticks is not None:
+        assert 0x20000000 <= ticks <= 0x2002fffc and ticks % 4 == 0
     flash_pc = int.from_bytes(flash_vectors[4:], "little")
-    assert flash_pc & 1 and 0x08000000 <= flash_pc < 0x08200000
+    assert flash_pc & 1 and 0x08000000 <= flash_pc < 0x08000000 + flash_size
 except Exception:
     gdb.execute("monitor resume")
     gdb.execute("disconnect")
@@ -80,7 +89,12 @@ try:
     for warm in (False, True):
         if warm:
             stop_in_thread()
+            previous = word(0x40000024)
         boot("tick-check", warm)
+        if warm:
+            timer = [word(0x40000000 + offset) for offset in (0, 40, 36)]
+            assert timer[0] & 1 and timer[1] == 15999 and timer[2] == previous != 0, timer
+            print("Warm entry CR1 PSC CNT", timer)
         result = address("'luch.static.result'")
         cpu.write_memory(result, bytes(28))  # require fresh results on both boots
         run_for(.2)
@@ -95,6 +109,9 @@ try:
     assert reg("pc") == address("rtos_fault_park") & ~1
     assert int(fault["magic"]) == 0x4c464c54 and int(fault["task_id"]) == 2
     assert int(fault["cfsr"]) & 0x10000 and int(fault["frame_valid"]) == 1
+    assert int(fault["exception"]) in (3, 6)
+    assert int(fault["exception"]) == 6 or int(fault["hfsr"]) & (1 << 30)
+    assert int(fault["exc_return"]) == 0xfffffffd
     assert int(fault["pc"]) == address("fault_test_site") & ~1
     print("PASS SDK1 task UDF", gdb.execute("p/x rtos_fault", to_string=True).strip())
 
@@ -125,9 +142,19 @@ finally:
     gdb.execute("monitor halt")
     gdb.execute("maintenance flush register-cache")
     try:
-        pc = reg("pc")
-        assert bytes(cpu.read_memory(0x08000000, 8)) == flash_vectors and 0x08000000 <= pc < 0x08200000, hex(pc)
-        print("SDK1 installed Flash running at", hex(pc))
+        assert bytes(cpu.read_memory(0x08000000, flash_size)) == original, "Flash changed"
+        for sample in range(3):
+            stop_in_thread()
+            assert 0x08000000 <= reg("pc") < 0x08000000 + flash_size, hex(reg("pc"))
+            if ticks is not None:
+                current = word(ticks)
+                if sample:
+                    assert 0 < ((current-last) & 0xffffffff) < 0x80000000, (last, current)
+                last = current
+            if sample < 2:
+                run_for(.1)
+        print("SDK1 Flash unchanged.", "Two tick advances." if ticks is not None else
+              "Thread mode only. No debug_ticks address supplied, liveness unverified.")
     finally:
         gdb.execute("monitor resume")
         gdb.execute("disconnect")

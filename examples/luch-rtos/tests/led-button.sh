@@ -22,7 +22,7 @@ fn test_input(t: u32) {
     if (t >= 300 && t < 310) || (t >= 710 && t < 770) ||
        (t >= 1180 && t < 2000) || (t >= 2200 && t < 2260) { level = 1; }
     @write_volatile_u32(BUTTON_INPUT, level);
-    if t == 3310 { @trap(); }
+    if t >= 3310 { @trap(); }
 }
 LUCH
 RTOS_BUILD_DIR="$work/out" bash "$app/build.sh" qemu "$work/main.luch"
@@ -50,7 +50,7 @@ pulses = []
 while True:
     gdb.execute('continue', to_string=True)
     tick = int(gdb.parse_and_eval('*(unsigned int*)$clock'))
-    if tick == 3310: break
+    if tick >= 3310: break
     assert gdb.selected_frame().name() not in ('__luch_default_handler', '__luch_runtime_error'), tick
     write = int(gdb.parse_and_eval('*(unsigned int*)0x2001c004'))
     lamp = write & 0xe000

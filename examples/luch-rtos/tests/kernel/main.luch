@@ -1,7 +1,12 @@
 // Deterministic transition test on Cortex-M. Holding PRIMASK lets the test
 // drive PendSV selection explicitly and place a timeout on either side of give.
 import kernel as k;
-fn check(condition: bool) { if !condition { @trap(); } }
+// Inspect luch.static.check_site at the trap to identify the failed check.
+static check_site: u32 = 0;
+fn check(condition: bool) {
+    @write_volatile_u32(@addr_of(check_site),check_site+1);
+    if !condition { @trap(); }
+}
 fn suspend(id: u32) {
     check(k.current() == id);
     check(k.wait_begin(10,id,k.FOREVER,0) == k.PENDING);

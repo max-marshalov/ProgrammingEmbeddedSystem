@@ -5,6 +5,15 @@ import ipc;
 import port_hw as port;
 import uart;
 
+// port.start configures TIM2 while stopped. SVC enables it alongside SysTick.
+const WRAP_START: u32 = 0xffffffc0; // 64 ms until wrap at 1 kHz
+const POLL_LIMIT: u32 = 1000000;
+const MASK_PERIODS: u32 = 5;
+const OWNER_BASE: u32 = 16;
+const WORKER_BASE: u32 = 20;
+static challenge_status: u32 = 0;
+static irq_before: u32 = 0;
+static irq_after: u32 = 0;
 const CONTROL: u32 = 2;
 const PEER: u32 = 3;
 const DONOR: u32 = 4;
@@ -60,8 +69,8 @@ fn trace(event_id: u32) {
         }
     }
 }
-fn trace_len() -> u32 { return history_len; }
-fn trace_field(index: u32) -> u32 { return history[index]; }
+fn trace_len() -> u32 { if history_len > 20 { return 20; } return history_len; }
+fn trace_field(index: u32) -> u32 { if index >= 80 || index/4 >= history_len { return 0xffffffff; } return history[index]; }
 
 fn note(ok: bool, code: u32) {
     @critical { if !ok && async_error == 0 { async_error = code; } }
@@ -76,6 +85,7 @@ fn rtos_tick() {
         let mode: u32 = action;
         action = 0;
         if mode == 1 {
+            irq_after = k.now();
             irq_vector = @read_volatile_u32(0xe000ed04) & 511;
             irq_waiter = k.waiter(2,event);
             stamp = @read_volatile_u32(CYCCNT);
@@ -88,13 +98,26 @@ fn rtos_tick() {
     }
 }
 fn arm_irq(mode: u32, delay: u32) {
-    @critical { due = k.now() + delay; action = mode; }
+    @critical {
+        irq_before = k.now(); irq_after = irq_before;
+        irq_vector = 0; irq_waiter = 0;
+        due = irq_before + delay; action = mode;
+    }
+}
+// Before the terminal runs, inspect this retained word at the trap in GDB.
+static boot_site: u32 = 0;
+fn boot_failure(site: u32) {
+    @write_volatile_u32(@addr_of(boot_site),site);
+    @trap();
 }
 fn main() {
-    if !k.init() { @trap(); }
+    // The terminal status table is indexed by the kernel ABI.
+    if k.OK != 0 || k.TIMEOUT != 1 || k.WOULD_BLOCK != 2 || k.INVALID != 3 ||
+       k.CONTEXT != 4 || k.FULL != 5 || k.BUSY != 6 { boot_failure(1401); }
+    if !k.init() { boot_failure(1402); }
     if k.task_create(2) != CONTROL || k.task_create(2) != PEER ||
-       k.task_create(5) != DONOR || k.task_create(16) != OWNER ||
-       k.task_create(20) != WORKER || k.task_create(25) != 7 || k.task_create(9) != 8 { @trap(); }
+       k.task_create(5) != DONOR || k.task_create(OWNER_BASE) != OWNER ||
+       k.task_create(WORKER_BASE) != WORKER || k.task_create(25) != 7 || k.task_create(9) != 8 { boot_failure(1403); }
     peer_gate = k.sem_create(0,1); owner_gate = k.sem_create(0,1);
     donor_gate = k.sem_create(0,1); ack = k.sem_create(0,1); event = k.sem_create(0,1);
     medium_gate = k.sem_create(0,1); finished = k.sem_create(0,3);
@@ -106,16 +129,30 @@ fn main() {
     st = ipc.timer_create_semaphore(event);
     if peer_gate == 0 || owner_gate == 0 || donor_gate == 0 || ack == 0 || event == 0 || medium_gate == 0 || finished == 0 ||
        lock_a == 0 || lock_b == 0 || qt == 0 || st == 0 || !uart.init(rx) ||
-       ipc.worker_configure(WORKER,4,4) != k.OK { @trap(); }
-    if k.start() != CONTROL || !port.start(16000) { @trap(); }
-    @write_volatile_u32(0x40000024,0xffffffc0); // TIM2 counts ms on this board
+       ipc.worker_configure(WORKER,4,4) != k.OK { boot_failure(1404); }
+    if k.start() != CONTROL || !port.start(16000) { boot_failure(1405); }
+    @write_volatile_u32(0x40000024,WRAP_START); // TIM2 counts ms on this board
 }
 
+fn count_periods() -> bool {
+    let cleared: u32 = @read_volatile_u32(0xe000e010);
+    let wraps: u32 = 0;
+    for (let i: u32 = 0; i < POLL_LIMIT; i = i+1) {
+        if (@read_volatile_u32(0xe000e010) & 0x10000) != 0 {
+            wraps = wraps + 1;
+            if wraps == MASK_PERIODS { return true; }
+        }
+    }
+    return false;
+}
 fn timers() -> u32 {
     // Let the first hardware sample establish the near-wrap epoch.
-    while k.now() == 0 { }
+    let spins: u32 = 0;
+    while k.now() == 0 {
+        spins = spins + 1; if spins >= POLL_LIMIT { return 806; }
+    }
     let start: u32 = k.now();
-    if start < 0xffffffc0 { return 801; }
+    if start < WRAP_START { return 801; }
     let value: u32 = 0;
     if ipc.timer_start(qt,0-start+3,0) != k.OK ||
        ipc.queue_receive(q,@addr_of(value),100) != k.OK || value != 0x12345678 ||
@@ -126,12 +163,9 @@ fn timers() -> u32 {
     if ipc.queue_receive(q,@addr_of(value),0) != k.OK || ipc.queue_receive(q,@addr_of(value),0) != k.OK { return 804; }
     let mask: u32 = @irq_save();
     let status: u32 = ipc.timer_start(st,1,1);
-    let cleared: u32 = @read_volatile_u32(0xe000e010);
-    let wraps: u32 = 0;
-    while wraps < 5 {
-        if (@read_volatile_u32(0xe000e010) & 0x10000) != 0 { wraps = wraps + 1; }
-    }
+    let complete: bool = count_periods();
     @irq_restore(mask); @dsb(); @isb();
+    if !complete { return 807; }
     if status != k.OK || ipc.timer_stop(st) != k.OK || ipc.timer_lost(st) != 4 ||
        k.sem_take(event,0) != k.OK || k.sem_take(event,0) != k.WOULD_BLOCK { return 805; }
     return 0;
@@ -156,7 +190,10 @@ fn peer_task() {
 fn fifo() -> u32 {
     if k.sem_give(peer_gate) != k.OK { return 302; }
     let start: u32 = k.now();
-    while k.now()-start < 3 { }
+    let spins: u32 = 0;
+    while k.now()-start < 3 {
+        spins = spins + 1; if spins >= POLL_LIMIT { return 306; }
+    }
     if peer_phase != 0 || k.task_yield() != k.OK || peer_phase != 1 { return 303; }
     if k.task_yield() != k.OK || peer_phase != 2 { return 304; }
     let switches: u32 = port.switch_count();
@@ -258,7 +295,8 @@ fn worker_task() {
 }
 fn challenge(value: u32) -> u32 {
     let reply: u32 = 0;
-    if ipc.task_call(WORKER,@addr_of(value),@addr_of(reply),100) != k.OK { return 0xffffffff; }
+    challenge_status = ipc.task_call(WORKER,@addr_of(value),@addr_of(reply),100);
+    if challenge_status != k.OK { return 0xffffffff; }
     return reply;
 }
 fn requests() -> u32 {
@@ -282,11 +320,14 @@ fn critical_check() -> u32 {
 fn diagnostics() -> u32 {
     if k.task_create(1) != 0 || k.mutex_create() != 0 || k.sem_give_from_isr(event) != k.CONTEXT ||
        k.task_sleep(0x80000000) != k.INVALID || port.panic_code() != 0 { return 1101; }
+    let minimum: u32 = 2048;
     for (let id: u32 = 1; id <= 8; id = id + 1) {
         let used: u32 = port.stack_used(id);
-        if used == 0 || used >= 2048 { return 1102; }
+        if used < 68 || used >= 2048 || used % 4 != 0 { return 1102; }
+        if used < minimum { minimum = used; }
         if used > stack_peak { stack_peak = used; }
     }
+    if minimum == stack_peak { return 1103; }
     return 0;
 }
 fn telemetry_task() {
@@ -320,6 +361,7 @@ fn helper_error() -> u32 { return async_error; }
 fn metric(i: u32) -> u32 {
     let data: u32[10] = [samples,telemetry,port.switch_count(),port.max_switch_cycles(),max_mask,
                           max_wake,stack_peak,idle_ticks,ipc.queue_lost_from_isr(q),ipc.timer_lost(st)];
+    if i >= 10 { return 0xffffffff; }
     return data[i];
 }
 fn command() -> u32 {
@@ -328,26 +370,38 @@ fn command() -> u32 {
     return byte;
 }
 
+fn begin_command() { @critical { async_error = 0; } }
+fn drain_finished() {
+    while k.sem_take(finished,0) == k.OK { }
+}
+fn abort_peer(rc: u32) -> u32 {
+    peer_mode = 0; drain_finished(); return rc;
+}
 // Manual experiments. finished is drained before starting another experiment.
 // The console is more urgent than all three mutex actors; U releases both
 // contenders under one mask, then blocks, so dispatch order is observable.
 fn manual_mutex(cmd: u32) -> u32 {
     if peer_mode != 0 { return k.BUSY; }
     if cmd == 77 && mutex_stage == 0 { // M
-        history_len = 0; start_owner();
-        if await_ack() != k.OK { return k.TIMEOUT; }
+        drain_finished(); history_len = 0; start_owner();
+        if await_ack() != k.OK { drain_finished(); return k.TIMEOUT; }
         mutex_stage = 1; return k.OK;
     }
     if cmd == 72 && mutex_stage == 1 { // H
         k.sem_give(donor_gate); k.task_sleep(2);
-        if !k.waiting(DONOR,3,lock_a) { return k.INVALID; }
+        if !k.waiting(DONOR,3,lock_a) {
+            k.sem_give(owner_gate);
+            mutex_stage = 0; drain_finished(); return k.INVALID;
+        }
         mutex_stage = 2; return k.OK;
     }
     if cmd == 85 && mutex_stage != 0 { // U
         let count: u32 = mutex_stage + 1;
         @critical { k.sem_give(medium_gate); k.sem_give(owner_gate); }
         for (let i: u32 = 0; i < count; i = i+1) {
-            if k.sem_take(finished,100) != k.OK { return k.TIMEOUT; }
+            if k.sem_take(finished,100) != k.OK {
+                mutex_stage = 0; drain_finished(); return k.TIMEOUT;
+            }
         }
         mutex_stage = 0; return k.OK;
     }
@@ -357,20 +411,20 @@ fn manual_peer(cmd: u32) -> u32 {
     if mutex_stage != 0 { return k.BUSY; }
     if cmd == 71 && peer_mode == 2 { // G
         k.sem_give(event);
-        if k.sem_take(finished,100) != k.OK { return k.TIMEOUT; }
+        if k.sem_take(finished,100) != k.OK { return abort_peer(k.TIMEOUT); }
         peer_mode = 0; return k.OK;
     }
     if peer_mode != 0 || (cmd != 70 && cmd != 83) { return k.INVALID; }
-    history_len = 0;
+    drain_finished(); history_len = 0;
     peer_mode = 1; if cmd == 83 { peer_mode = 2; }
     k.sem_give(peer_gate);
     trace(7); k.task_yield();
     if cmd == 83 {
-        if !k.waiting(PEER,2,event) { return k.INVALID; }
+        if !k.waiting(PEER,2,event) { return abort_peer(k.INVALID); }
         return k.OK;
     }
     trace(7); k.task_yield();
-    if k.sem_take(finished,100) != k.OK { return k.TIMEOUT; }
+    if k.sem_take(finished,100) != k.OK { return abort_peer(k.TIMEOUT); }
     peer_mode = 0; return k.OK;
 }
 fn manual_put(byte: u32) -> u32 { return ipc.queue_send(q,@addr_of(byte),0); }
@@ -387,24 +441,26 @@ fn manual_timer() -> u32 {
 }
 fn state(index: u32) -> u32 {
     @critical {
-        let fields: u32[12] = [k.now(),k.effective(OWNER),k.effective(DONOR),mutex_stage,
-            peer_mode,ipc.timer_lost(qt),worker_token,worker_priority,timer_live,idle_ticks,irq_vector,irq_waiter];
+        if index >= 18 { return 0xffffffff; }
+        let fields: u32[18] = [k.now(),k.effective(OWNER),k.effective(DONOR),mutex_stage,
+            peer_mode,ipc.timer_lost(qt),worker_token,worker_priority,timer_live,idle_ticks,irq_vector,irq_waiter,
+            irq_after-irq_before,challenge_status,OWNER_BASE,WORKER_BASE,MASK_PERIODS,irq_before];
         return fields[index];
     }
 }
 fn manual_irq() -> u32 {
     if peer_mode != 0 { return k.BUSY; }
     arm_irq(1,10);
-    return k.sem_take(event,30);
+    let rc: u32 = k.sem_take(event,30);
+    @critical { action = 0; }
+    if rc == k.OK && (irq_vector != 15 || irq_waiter != CONTROL) { return k.INVALID; }
+    return rc;
 }
 fn masked_ticks() -> u32 {
     let mask: u32 = @irq_save();
     let before: u32 = k.now();
-    let cleared: u32 = @read_volatile_u32(0xe000e010);
-    let wraps: u32 = 0;
-    while wraps < 5 {
-        if (@read_volatile_u32(0xe000e010) & 0x10000) != 0 { wraps = wraps + 1; }
-    }
+    let complete: bool = count_periods();
     @irq_restore(mask); @dsb(); @isb();
+    note(complete,1306);
     return k.now() - before;
 }

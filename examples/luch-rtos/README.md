@@ -41,7 +41,7 @@ bash examples/luch-rtos/port/verify-context.sh
 
 Для отдельной цели выполните `bash examples/luch-rtos/build.sh f4discovery`. Доступные цели — `f4discovery` (STM32F407), `sdk1` (SDK-1.1M с STM32F427) и `qemu` (модель STM32F405 netduinoplus2). Результат в `examples/luch-rtos/build/<цель>/` — `rtos.bin` для загрузки в SRAM по адресу `0x20000000`, `rtos.elf` для GDB и карта `rtos.map`. При холодном старте с платы потребуется снова загрузить SRAM-образ. Сборка и тесты QEMU запускаются без подключённых плат. Пути к инструментам можно задать переменными `LUCH_JAR`, `LUCH_LLVM_BIN`, `LUCH_QEMU`, `LUCH_GDB`.
 
-Для именованных сборок (`--port-test`, `--fault-check`, `--led-button`, `--mutex`, `--queue`, `--critical`, `--tick-check`) файлы лежат в `build/<цель>/<имя>/`.
+Для именованных сборок (`--viewer`, `--selftest`, `--selftest-debug`, `--port-test`, `--fault-check`, `--led-button`, `--mutex`, `--queue`, `--critical`, `--tick-check`) файлы лежат в `build/<цель>/<имя>/`.
 
 ## Светодиоды и кнопка STM32F4Discovery
 
@@ -63,7 +63,7 @@ bash examples/luch-rtos/tests/led-button.sh
 Для старта из SRAM при подключённом OpenOCD на `127.0.0.1:3333` выполните из корня проекта в PowerShell:
 
 ```powershell
-& 'C:/msys64/ucrt64/bin/gdb-multiarch.exe' -nx -batch -x examples/luch-rtos/port/start-led-button.gdb
+python examples/luch-rtos/port/run-gdb.py start-led-button
 ```
 
 Сценарий рассчитан на переход из работающего Flash-приложения с HSI 16 МГц и выключенными внешними IRQ. После запуска GDB отключается, плата продолжает работу. Чёрная кнопка **B2 RESET** возвращает установленное Flash-приложение. В QEMU тест подаёт нажатия и короткий ложный импульс через модель входа в SRAM и проверяет времена переключений. На физической плате последовательность выходов всех четырёх светодиодов проверена чтением GPIOD во время работы.
@@ -89,7 +89,7 @@ bash examples/luch-rtos/tests/discovery-demos.sh
 
 ```powershell
 $env:RTOS_DISCOVERY_DEMO = 'mutex'  # mutex, queue, critical или led-button
-& 'C:/msys64/ucrt64/bin/gdb-multiarch.exe' -nx -batch -x examples/luch-rtos/port/start-led-button.gdb
+python examples/luch-rtos/port/run-gdb.py start-led-button
 ```
 
 Загрузчик переключается между знакомыми SRAM-образами, сверяя исполняемый код на плате с локальным BIN. Если запущенный образ уже пересобран и его код отличается, нажмите **B2 RESET** перед загрузкой. На физической Discovery для каждого опыта проверены счётчик завершений, отсутствие ошибки и зелёный выход GPIOD.
