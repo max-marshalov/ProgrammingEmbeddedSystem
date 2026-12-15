@@ -139,12 +139,11 @@ class Transaction {
             const b=Buffer.concat(chunks), rows=[];
             for(let i=0;i<n;i++) {
                 const p=i*96, name=b.subarray(p+64,p+88), nul=name.indexOf(0);
-                check(nul>=0,'Unterminated task name');
                 rows.push({id:u32(b,p),state:b.readUInt16LE(p+4),wait_kind:b.readUInt16LE(p+6),
                     base_priority:b.readUInt16LE(p+8),priority:b.readUInt16LE(p+10),flags:u32(b,p+12),
                     wait:u32(b,p+16),stack_base:hex(u32(b,p+20)),stack_bytes:u32(b,p+24),stack_peak:u32(b,p+28),
                     time:u64(b,p+32).toString(),switches:u64(b,p+40).toString(),since:u64(b,p+48).toString(),
-                    deadline:u64(b,p+56).toString(),name:new TextDecoder('utf-8',{fatal:true}).decode(name.subarray(0,nul)),
+                    deadline:u64(b,p+56).toString(),name:name.toString('utf8',0,nul<0?name.length:nul),
                     result:u32(b,p+88)});
             }
             check(rows.every(t=>t.id && t.state<=2) && new Set(rows.map(t=>t.id)).size===n,'Invalid task table');

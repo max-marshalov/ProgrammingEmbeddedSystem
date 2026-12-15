@@ -12,7 +12,16 @@ The existing HALT mirror suffices for stopped inspection but lacks live guards. 
 
 Check ABI sizes and field offsets at build time, exercise wrap, contention, loss and replay with synthetic inputs, and check running SDK1 snapshots alongside source debugging. Record hardware observations separately from synthetic checks.
 
+Run from the repository root and retain stdout with the commit ID.
+
+1. `npm --prefix vscode-luch-debug test` and `mvn -f vscode-luch-debug/adapter/pom.xml test` must exit 0. Retain the test summaries.
+2. Build `bash examples/luch-rtos/build.sh sdk1 --selftest-debug` and `bash examples/luch-rtos/build.sh f4discovery --viewer`. Require both links and ABI assertions to succeed. Keep rtos.elf and rtos.map from each named build directory.
+3. Load SDK1 via the SRAM debug profile. Record a running snapshot, halt after M H and again after U. Compare eight task IDs and mutex ownership against [R-RTOS-1](2026-12-08-luch-rtos.md). A failed snapshot must retry on the same halt. Record the two snapshots separately from live JSONL.
+4. Resume the Discovery viewer with OpenOCD Tcl enabled. Run `node examples/luch-rtos/tests/viewer-discovery.cjs PORT discovery-eight.jsonl` with the actual Tcl port. Require exit 0, at least 30 target seconds, both phases, all eight tasks, wakeups and timeouts. Replay must match the captured model. Save a dashboard screenshot and separate logs for the two fault runs described below.
+
 ## Changelog
+
+- 2026-12-15 — define executable acceptance checks, retry on halt failure and bounded rendering.
 
 - 2026-12-11 — fill all eight F407 task slots, demonstrate semaphore wakeup and timeout, and trigger UsageFault or escalated HardFault from the fault-control task on demand.
 
@@ -30,6 +39,6 @@ Plot 30 seconds of target capture time in live and JSONL replay. Show non-idle c
 
 Verify the image fits SRAM, check the RTDV metadata against the ELF, exercise both workload phases through ST-Link, and test counter deltas, gaps and reset in the host model. Check the rendered dashboard with captured samples.
 
-Render a separate 0–100% chart for every matching task, labeled by name and numeric ID. Its curve uses the same measured share, target time axis and color as its line in the comparison chart. The global panels remain visible when the task filter is applied.
+Render a separate 0–100% chart for up to 12 matching tasks ranked by recent share, with an omitted count, labeled by name and numeric ID. Its curve uses the same measured share, target time axis and color as its line in the comparison chart. The global panels remain visible when the task filter is applied.
 
 The F407 viewer workload starts Idle plus seven application tasks. Verify repeated switches into every context, successful signal waits, timed-out waits and both load phases. A ninth creation must fail. B1 held then released selects a terminal fault (at least one second for UsageFault, at least three for HardFault). A debugger request provides the same two choices. Normal boot requires no interaction. Verify the exception class, cause, task ID, saved PC and RTDV fault lifecycle on separate runs. Reload SRAM after a fault.

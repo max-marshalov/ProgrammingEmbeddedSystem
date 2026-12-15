@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-.rtos { padding: 8px 14px; height: 100vh; overflow-y: auto; scrollbar-gutter: stable; }
+.rtos { padding: 8px 14px; height: 100dvh; overflow-y: auto; scrollbar-gutter: stable; }
 .rt-toolbar, .rt-tabs, .rt-timeline-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .rt-toolbar strong { font-weight: 600; }
 .rt-toolbar .rt-meta { margin-right: auto; }

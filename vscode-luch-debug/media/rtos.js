@@ -51,7 +51,7 @@
         if(!snap) {content.append(el('p',frame.offline?'No verified snapshot in this recording.':'Start a Luch RTOS session or open a recording.','rt-meta'));return;}
         const cols=[['name','Task'],['id','ID'],['state','Logical state'],['context','Assigned context'],
             ['base','Base priority'],['priority','Effective priority'],['wait','Wait / object'],
-            ['share','Доля времени контекста'],['switches','Assignments'],['stack','Stack, B'],['peak','Peak estimate, B']];
+            ['share','Context time share'],['switches','Assignments'],['stack','Stack, B'],['peak','Peak estimate, B']];
         const body=table(cols);
         const rows=snap.tasks.map(t=>{
             const context=t.id===snap.current?'Running':'';
@@ -95,7 +95,13 @@
         const tasks=snap.tasks.filter(t=>matches(t.name,t.id)).map(t=>({
             name:byId(t.id)+' #'+t.id,color:palette[(t.id-1)%palette.length],value:p=>p.shares[t.id]
         }));
-        const layout=JSON.stringify(tasks.map(t=>t.name));
+        const omitted=Math.max(0,tasks.length-12);
+        if(omitted) {
+            const latest=samples.at(-1);
+            tasks.sort((a,b)=>(b.value(latest)??-1)-(a.value(latest)??-1));
+            tasks.length=12;
+        }
+        const layout=JSON.stringify([omitted,...tasks.map(t=>t.name)]);
         let grid=content.firstElementChild;
         const rebuild=grid?.dataset.layout!==layout;
         if(rebuild) {
@@ -157,6 +163,7 @@
         }
         panel('Time by task',tasks,'%',100,true);
         for(const task of tasks) panel(task.name,[{...task,name:'Context time'}],'%',100);
+        if(rebuild && omitted) grid.append(el('p',omitted+' more tasks. Use the filter to narrow the list.','rt-meta'));
     }
     function timeline() {
         if(!frame.hz || !frame.through || !frame.snapshot) {content.append(el('p','Waiting for a verified baseline.','rt-meta'));return;}
@@ -169,6 +176,20 @@
         const duration=BigInt(Math.max(1,Math.round(windowSec*frame.hz))), start=end-duration;
         range.textContent='MCU '+start+' … '+end+' ticks  ·  '+windowSec+' s'+(selection?'  ·  Selected '+selection.join(' … ')+' ticks':'');
         const list=frame.snapshot.tasks.filter(t=>matches(t.name,t.id));
+        if(list.length>32) {
+            content.append(el('p',(list.length-32)+' more tasks. Use the filter to narrow the list.','rt-meta'));
+            list.length=32;
+        }
+        function group(rows,key) {
+            const result=new Map();
+            for(const row of rows||[]) {
+                const id=row[key];
+                if(!result.has(id)) result.set(id,[]);
+                result.get(id).push(row);
+            }
+            return result;
+        }
+        const spans=group(frame.spans,'id'), eventsByTask=group(frame.events,'a');
         const canvas=el('canvas');canvas.setAttribute('aria-label','Timeline of assigned context and logical state for each task');content.append(canvas);
         const width=Math.max(240,content.clientWidth),height=list.length*34+30, gutter=112, plot=width-gutter-8;
         const scale=devicePixelRatio||1;canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
@@ -184,12 +205,12 @@
         list.forEach((t,i)=>{
             const y=24+34*i;
             c.fillStyle=fg;c.fillText(byId(t.id)+' #'+t.id,0,y+12,gutter-3);
-            for(const span of frame.spans||[]) {
-                if(span.id!==t.id || BigInt(span.end)<start || BigInt(span.start)>end)continue;
+            for(const span of spans.get(t.id)||[]) {
+                if(BigInt(span.end)<start || BigInt(span.start)>end)continue;
                 const left=Math.max(gutter,x(span.start)),right=Math.min(width-8,x(span.end));
                 c.fillStyle=colors[span.value];c.fillRect(left,y+(span.kind==='context'?0:13),Math.max(1,right-left),span.kind==='context'?10:5);
             }
-            for(const e of frame.events||[]) if(e.a===t.id && (e.type===3||e.type===4) && BigInt(e.ticks)>=start && BigInt(e.ticks)<=end) {
+            for(const e of eventsByTask.get(t.id)||[]) if((e.type===3||e.type===4) && BigInt(e.ticks)>=start && BigInt(e.ticks)<=end) {
                 c.fillStyle=e.type===3?color('charts-purple','#ab82cc'):fg;c.fillRect(x(e.ticks),y+18,2,5);
             }
         });
@@ -215,6 +236,7 @@
         if(!data)return;
         frame=data;status.textContent=data.state;age();notice.textContent=[data.reason,data.recordError].filter(Boolean).join(' · ');
         notice.hidden=!notice.textContent;record.textContent=data.recording?'Stop · '+data.recording:'Record';record.disabled=!!data.offline||data.state==='Disconnected';
+        replay.disabled=!!data.recording;
         replay.textContent=data.offline?'Back to target':'Open recording…';
         play.hidden=next.hidden=!data.offline;play.disabled=next.disabled=data.end;play.textContent=data.playing?'Pause playback':'Play';
         const c=data.counts||{};footer.textContent='Trace through '+shown(data.through)+' ticks   ·   Missed '+(c.missed||0)+'   ·   Unavailable '+(c.unavailable||0)+'   ·   Transport errors '+(c.errors||0)+'   ·   Resyncs '+(c.resync||0);

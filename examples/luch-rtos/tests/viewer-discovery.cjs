@@ -16,6 +16,7 @@ async function verify(port, recording) {
         model.apply(record);
         log.push(JSON.stringify(record));
     }
+    let firstTick;
     try {
         assert.deepEqual(await reader.read(image.addr, image.bytes.length, performance.now()+1000), image.bytes);
         const transaction = () => new Transaction(reader, image.descriptor);
@@ -25,11 +26,17 @@ async function verify(port, recording) {
             try {
                 const s = await transaction().snapshot();
                 if (!model.snapshot) {
+                    firstTick=BigInt(s.ticks);
                     accept({type:'session', format_version:1, boot:s.boot, descriptor:image.descriptor});
                     accept({type:'snapshot', baseline:true, data:s});
                 } else {
                     const batch = await transaction().events(model.boot, model.next);
-                    assert.ok(!batch.gap, batch.gap);
+                    if(batch.gap) {
+                        accept({type:'gap',reason:batch.gap,from:batch.from,to:batch.to});
+                        accept({type:'snapshot',baseline:true,data:s});
+                        await delay(50);
+                        continue;
+                    }
                     if (batch.events.length) accept({type:'events', boot:s.boot, events:batch.events});
                     if (model.snapshot.no!==s.no) accept({type:'snapshot', data:s});
                 }
@@ -41,6 +48,7 @@ async function verify(port, recording) {
     } finally { reader.close(); }
     assert.deepEqual(model.snapshot?.tasks.map(t=>t.name),
         ['Idle','Sampler','Worker','SignalRx','SignalTx','TimeoutProbe','Background','FaultControl']);
+    assert.ok(BigInt(model.snapshot.ticks)-firstTick>=30n*BigInt(image.descriptor.hz),'short capture');
     const samples = model.intervals.filter(p=>p.load!=null);
     assert.ok(samples.length>=20 && samples.every(p=>Number.isFinite(p.rate) && p.rate>0));
     assert.ok(samples.filter(p=>p.load<25 && p.shares[3]<15).length>=4, 'missing low load phase');

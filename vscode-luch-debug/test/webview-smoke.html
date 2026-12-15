@@ -67,6 +67,7 @@ async function run(){
                 Math.max(Math.abs(v-pixels[j+1]),Math.abs(v-pixels[j+2]))>30),'task curve '+t.id);
         }
         const bottomCard=cards().at(-1);
+        assert(surface.scrollHeight>surface.clientHeight,'use a shorter viewport for the scroll test');
         for(const portion of [1,.5,0]){
             surface.scrollTop=(surface.scrollHeight-surface.clientHeight)*portion;
             const position=surface.scrollTop;

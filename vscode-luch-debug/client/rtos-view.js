@@ -7,6 +7,15 @@ const {Timeline,Recorder,records} = require('./rtos-model');
 const settings = {snapshotMs:100,eventMs:20,transactionMs:250,maxEvents:32};
 const wall = () => performance.now();
 
+async function withDeadline(operation,label) {
+    let timer;
+    try {
+        return await Promise.race([operation,new Promise((_,reject)=>{
+            timer=setTimeout(()=>reject(Error(label+' timed out')),3000);
+        })]);
+    } finally {clearTimeout(timer);}
+}
+
 function rtosView(context,active,status,changed) {
     const media=v.Uri.joinPath(context.extensionUri,'media');
     let panel, key, revision=0, timer, busy=false, reader, image;
@@ -70,18 +79,18 @@ function rtosView(context,active,status,changed) {
             if(info.state==='HALTED') {
                 delay=500;
                 if(haltedAt===key) return;
-                haltedAt=key;
-                const result=await session.customRequest('luch.rtos.snapshot');
+                halted=null;
+                const result=await withDeadline(session.customRequest('luch.rtos.snapshot'),'RTOS snapshot');
                 if(valid()) {halted=result;haltedAt=key;reason='';state='Halted';send(true);}
                 return;
             }
             if(info.state!=='RUNNING') {delay=500;return;}
             const target=session.configuration.server?.rtosTarget;
             if(!target || !info.rtosPort || !info.elf) {
-                state='Unsupported';reason='This profile supports RTOS inspection at halt.';delay=1000;return;
+                state=info.rtosError?'Error':'Unsupported';reason=info.rtosError||'This profile supports RTOS inspection at halt.';delay=1000;return;
             }
             if(!reader) {
-                const elf=await elfDescriptor(info.elf);
+                const elf=await withDeadline(elfDescriptor(info.elf),'ELF descriptor');
                 if(!valid()) return;
                 const server=session.configuration.server;
                 const host=server.mode==='external'?server.gdbAddress.slice(0,server.gdbAddress.lastIndexOf(':')).replace(/^\[|\]$/g,''):undefined;
@@ -199,14 +208,15 @@ function rtosView(context,active,status,changed) {
         }
         if(message.type==='record' && !recorder && !offline) {
             const uri=await v.window.showSaveDialog({filters:{'RTOS recording':['jsonl']}});
-            if(!uri || recorder) return;
+            if(!uri || recorder || offline || disposed) return;
             recordError='';
             recorder=new Recorder(uri.fsPath,msg=>{recordError=msg;recorder=null;send(true);schedule();});
             send(true);schedule();
-        } else if(message.type==='replay') {
+        } else if(message.type==='replay' && !recorder) {
             const uris=await v.window.showOpenDialog({canSelectMany:false,filters:{'RTOS recording':['jsonl']}});
-            if(!uris?.length) return;
+            if(!uris?.length || recorder || disposed) return;
             await closePlayback();
+            if(recorder || disposed) return;
             offline={model:new Timeline(),stream:records(uris[0].fsPath),note:''};
             await advance(offline);
         }

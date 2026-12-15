@@ -109,7 +109,7 @@ test('JSONL segments start at a baseline and replay a truncated final line with 
     const w=new Recorder(file,assert.fail);
     w.write({type:'session',format_version:1,descriptor:f.d,boot:s.boot});
     w.write({type:'snapshot',baseline:true,data:s});await w.close();
-    await fs.appendFile(file,'{"type":"even');
+    await fs.appendFile(file,'\n  \n{"type":"even');
     const m=new Timeline();assert.match(await replay(file,r=>m.apply(r)),/Incomplete/);
     assert.equal(m.snapshot.tasks[1].name,'Console');
     await fs.writeFile(file,JSON.stringify({type:'session',format_version:1,descriptor:f.d,boot:s.boot})+'\n');
@@ -117,11 +117,23 @@ test('JSONL segments start at a baseline and replay a truncated final line with 
 });
 test('Tcl accepts fragmented frames, rejects malformed or multiple replies and closes on timeout',async t=>{
     let response;
-    const server=net.createServer(sock=>sock.on('data',msg=>{
-        assert.match(msg.toString(),/^chip\.cpu read_memory 0x20000000 32 1\x1a$/);
-        response(sock);
-    }));
-    await new Promise(ok=>server.listen(0,'127.0.0.1',ok));t.after(()=>server.close());
+    const sockets=new Set(), requests=[];
+    const server=net.createServer(sock=>{
+        sockets.add(sock);
+        sock.on('close',()=>sockets.delete(sock));
+        let input='';
+        sock.on('data',msg=>{
+            input+=msg.toString();
+            if(!input.endsWith('\x1a')) return;
+            requests.push(input);input='';
+            response(sock);
+        });
+    });
+    t.after(()=>{
+        for(const sock of sockets) sock.destroy();
+        server.close();
+    });
+    await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
     const client=()=>new TclReader(server.address().port,'chip.cpu');
     response=s=>{s.write('0x1234');setTimeout(()=>s.write('5678\x1a'),5);};
     let r=client();assert.equal((await r.read(0x20000000,4,performance.now()+500)).readUInt32LE(),0x12345678);r.close();
@@ -131,4 +143,13 @@ test('Tcl accepts fragmented frames, rejects malformed or multiple replies and c
     }
     response=()=>{};r=client();await assert.rejects(r.read(0x20000000,4,performance.now()+40),/timeout/i);
     assert.equal(r.closed,true);
+    assert.deepEqual(requests,Array(5).fill('chip.cpu read_memory 0x20000000 32 1\x1a'));
+});
+test('task labels are bounded to 24 bytes even without NUL or valid UTF-8',async()=>{
+    const f=fixture();
+    f.b.fill(65,192,216);
+    f.b[288]=255;
+    const {tasks}=await f.tx().snapshot();
+    assert.equal(tasks[0].name,'A'.repeat(24));
+    assert.equal(tasks[1].name,'\ufffdonsole');
 });

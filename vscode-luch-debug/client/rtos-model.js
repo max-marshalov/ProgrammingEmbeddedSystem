@@ -159,6 +159,7 @@ async function* records(path) {
         if(tail.length>1024*1024) throw Error('Oversized recording line');
         for(const line of lines) {
             if(line.length>1024*1024) throw Error('Oversized recording line');
+            if(!line.trim()) continue;
             const r=JSON.parse(line);
             if(first && (r.format_version!==1 || r.type!=='session'||!r.descriptor)) throw Error('Invalid RTDV recording header');
             if(!['session','snapshot','events','gap','diagnostic'].includes(r.type)) throw Error('Unknown recording entry');

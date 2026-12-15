@@ -97,6 +97,11 @@ class OpenOcdPolicy(unittest.TestCase):
         self.addCleanup(self.c.close)
         self.c.call("initialize",{"adapterID":"luch"})
 
+    def test_rtos_tcl_cannot_share_gdb_port(self):
+        self.config["server"].update(rtosTarget="stm32f4x.cpu", rtosTclPort=23339)
+        self.c.call("launch", self.config, ok=False, error_contains="RTOS Tcl and GDB ports must differ")
+        self.assertFalse(self.transcript.exists())
+
     def test_attach_without_async_stop_checks_thread_state(self):
         (self.work / "connect-thread-state").write_text("stopped")
         self.c.call("attach", dict(self.config, haltOnAttach=True))

@@ -92,7 +92,10 @@ internal class Target(val config: Obj, val request: String, val log: (String) ->
             val address = endpoint(server.str("gdbAddress"))
             if (server.has("rtosTclPort")) {
                 require(kind == "openocd" && server.has("rtosTarget"))
-                rtosPort = server.num("rtosTclPort").also { require(it in 1..65535) }
+                rtosPort = server.num("rtosTclPort").also {
+                    require(it in 1..65535)
+                    require(it != address.substringAfterLast(':').toInt()) { "RTOS Tcl and GDB ports must differ" }
+                }
             }
             lease = TargetLease.acquire(address, config.str("targetId"))
             return address
