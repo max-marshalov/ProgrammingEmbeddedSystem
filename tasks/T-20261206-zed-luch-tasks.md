@@ -1,55 +1,69 @@
 # T-20261206-zed-luch-tasks — `.zed/tasks.json` для компиляции и QEMU
 
-- **Status:** backlog
+- **Status:** in-progress
 - **Spec:** R-ZED-1
-- **Blocked by:** согласование плана R-ZED-1
+- **Blocked by:** none (исполнение требует JAR, LLVM 23.1 и QEMU)
 - **Model:** opencode/deepseek-v4.1-flash-free
 
 ## Goal
 
 Дать repo-local задачи Zed, которые собирают текущий `.luch` в LLVM IR, собирают
-QEMU-профиль и запускают прошивку в QEMU с воспроизводимыми путями и
-диагностикой ошибок.
+QEMU-профиль, запускают прошивку в QEMU с воспроизводимыми путями и умеют
+остановить сервер.
 
 ## Scope
 
 - `.zed/tasks.json` в корне репозитория.
-- `editors/zed-luch/scripts/luch-compile.sh`, `luch-qemu-build.sh`,
-  `luch-qemu-run.sh` (плюс Windows-вариант или документированный WSL-путь).
-- `.gitignore` — игнорировать `.zed/build/`, если ещё не игнорируется.
+- `zed-luch/scripts/{build-current,build-qemu,start-qemu,stop-qemu}.sh`.
+- `.gitignore` — `.zed/build/` игнорируется.
 
 ## Plan
 
-1. [ ] Определить переменные и приоритет: `LUCH_BIN`, `LUCH_LLVM_BIN`,
-   `LUCH_QEMU`; по умолчанию искать `compiler/dist/linux/luch/bin/luch` и
-   `compiler/dist/windows/luch/luch.exe`.
-2. [ ] Реализовать `luch-compile.sh`: `luch "$ZED_FILE" -o .zed/build/<stem>.ll`;
-   создать каталог, проверить код возврата и напечатать понятную ошибку.
-3. [ ] Реализовать `luch-qemu-build.sh`: собрать корневой `main.luch` с
-   `--profile qemu --llvm-bin "$LUCH_LLVM_BIN" -o .zed/build/firmware.bin`;
-   проверить появление `firmware.elf`; если `$ZED_FILE` не `main.luch`, явно
-   объяснить ограничение QEMU-профиля.
-4. [ ] Реализовать `luch-qemu-run.sh`: запустить `qemu-system-arm -M
-   netduinoplus2 -display none -monitor none` с двумя `-device loader` для
-   `.bin` по адресам `0x00000000` и `0x20000000`.
-5. [ ] Добавить задачи в `.zed/tasks.json`: IR, QEMU build, QEMU run; задать
-   `cwd = "$ZED_WORKTREE_ROOT"`, `save` и `reveal` разумно, без абсолютных
-   путей пользователя.
-6. [ ] Проверить на `examples/main.luch`: IR-задача и QEMU-задача; зафиксировать
-   команды и результат.
+1. [x] Определить переменные: `LUCH_JAR`, `LUCH_LLVM_BIN`; QEMU-путь читается
+   `luch_debug.py` из `--qemu`, отдельная обёртка не нужна.
+2. [x] Реализовать `build-current.sh`: `java -jar "$LUCH_JAR" "$ZED_FILE" -o
+   .zed/build/<stem>.ll`; создать каталог и объяснить отсутствие JAR.
+3. [x] Реализовать `build-qemu.sh`: собрать
+   `compiler/src/test/resources/debugger/main.luch` с `--profile qemu -g
+   --runtime compiler/runtime --llvm-bin "$LUCH_LLVM_BIN" -o
+   .zed/build/firmware.bin`; проверить JAR и LLVM.
+4. [x] Реализовать `start-qemu.sh`: запустить
+   `luch_debug.py .zed/build/firmware.elf --serve 3334`; bind только loopback.
+5. [x] Реализовать `stop-qemu.sh`: завершить `luch_debug.py --serve 3334` и
+   `qemu-system-arm` по шаблону командной строки.
+6. [x] Добавить задачи в `.zed/tasks.json`: IR, QEMU build, QEMU start/stop,
+   OpenOCD, F4 build; `cwd = "$ZED_WORKTREE_ROOT"`, без абсолютных путей.
+7. [ ] Проверить IR-задачу на `examples/f4discovery-debug-lab/main.luch`, QEMU build/start/stop.
+   Не выполнено: нет JAR, LLVM 23.1 и QEMU.
+
+## Current state (2026-12-14)
+
+- Скрипты созданы и исполняемые; `bash -n` проходит.
+- `build-qemu.sh` передаёт `--runtime`, потому что JAR запускается из корня
+  репозитория, а не из `compiler/`.
+- QEMU-задача не запускает отладчик; для отладки нужен отдельный
+  `start-qemu.sh` и debug-конфигурация из T-20261206-zed-luch-debug.
+- `.zed/build/` уже в `.gitignore`.
+- F4-задачи вызывают существующие `examples/f4discovery-debugger/build.sh` и
+  `examples/f4discovery-debug-lab/build.py`.
 
 ## Acceptance
 
 - Из корня проекта IR-задача компилирует текущий `.luch` в `.zed/build/*.ll`.
-- QEMU-задача собирает `.zed/build/firmware.bin` и `firmware.elf` и запускает
-  образ в `netduinoplus2`.
-- Для не-`main.luch` QEMU-задача выдаёт понятное сообщение, а не молчаливый
-  провал.
+- QEMU-задача собирает `.zed/build/firmware.bin` и `firmware.elf`; start-задача
+  поднимает `netduinoplus2` с loopback gdbstub.
+- Stop-задача завершает QEMU-процесс; PID-файл не создаётся.
 - Пути настраиваются env-переменными; внутри `.zed/tasks.json` нет абсолютных
-  путей пользователя.
+  путей пользователя. **Не проверено без JAR/LLVM/QEMU.**
 
 ## Non-goals
 
 - Отладка (отдельная задача T-20261206-zed-luch-debug).
 - Кросс-платформенный установщик компилятора.
 - Изменение CLI компилятора.
+
+## Final available checks (2026-12-15)
+
+- `bash -n` для всех шести скриптов проходит.
+- `.zed/tasks.json` парсится как JSON; скрипты и `.zed/build/` на месте.
+- Исполнение IR/QEMU не проверено: нет JAR, LLVM 23.1 и QEMU.

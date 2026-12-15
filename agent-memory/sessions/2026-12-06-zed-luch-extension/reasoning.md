@@ -2,39 +2,34 @@
 
 ## Main Decisions
 
-- **Tree-sitter-first.** Zed использует Tree-sitter для подсветки, скобок,
-  отступов и outline; для базовой поддержки LSP не нужен.
-- **LSP не требуется.** `docs/requirements.md` (целиком) требует DWARF,
-  breakpoints, stepping и формат диагностики, но не language server. LSP —
-  отдельное будущее улучшение.
-- **GDB DAP attach.** GDB ≥14.1 поддерживает DAP; для удалённой цели в attach
-  есть поле `target`, передаваемое в `target remote`. Это закрывает QEMU и
-  OpenOCD без своего адаптера.
-- **Repo-local tasks.** `.zed/tasks.json` в корне проекта даёт задачи разработчикам
-  Luch; расширение остаётся грамматикой/языком. Публикация задач в чужие
-  проекты не входит в MVP.
+- **LSP-прокси.** Нужен Go to Definition без изменения `vscode-luch`; прокси
+  пересылает сообщения и обрабатывает только `initialize`/definition.
+- **Fallback initialize.** Если Node-сервер не стартует, прокси отвечает сам,
+  чтобы навигация оставалась доступной; LSP-функции без сервера дают пустой
+  результат.
+- **GDB DAP.** Встроенный адаптер Zed принимает `target` для remote attach;
+  `.zed/debug.json` использует `DebugScenario`, поэтому схема `pid` не мешает.
+- **QEMU stop.** `luch_debug.py` управляет QEMU; отдельный PID-файл не нужен,
+  stop-задача завершает процессы по командной строке.
+- **Локальная грамматика.** `file://` требует git-репозиторий; выбран
+  родительский checkout, поэтому grammar должна быть в `HEAD`.
 
 ## Tradeoffs
 
-- `CodeLLDB` тоже умеет remote, но `docs/toolchain.md` фиксирует GDB/OpenOCD;
-  GDB DAP ближе к существующему стеку.
-- Один общий wrapper-скрипт проще, чем дублировать команды в JSON, но требует
-  shell; для Windows позже добавить `.ps1` или документированный WSL-путь.
-- QEMU можно запускать `-kernel`, но текущий probe использует `-device loader`
-  на двух адресах; используем проверенный способ.
+- Абсолютный `file://` удобен здесь, но требует правки при другом checkout;
+  README это фиксирует.
+- `HEAD` даёт свежую грамматику, но dev install ломается до коммита.
+- `pkill` проще PID-файла, но зависит от шаблона командной строки.
 
 ## Risks
 
-- Конфликты/неоднозначности грамматики (`ref [T]`, `T[N]`, `@builtin`, `#[attr]`,
-  `switch` labels, диапазоны).
-- Zed extension API и формат `extension.toml` меняются; проверять на текущей
-  версии Zed.
-- GDB DAP может требовать `program` даже для attach к remote target.
-- QEMU-процесс после detach остаётся; нужен явный stop-task/PID-файл.
-- Открытый gdbstub не имеет аутентификации; слушать только loopback.
+- `cargo`/Zed API не проверены; возможны ошибки WASM-сборки.
+- GDB DAP + `.zed/debug.json` не проверены на реальном QEMU/OpenOCD.
+- `query`-запросы проверены синтаксически, не визуально в Zed.
+- `docs/language_spec.md` нестабилен; `float`/`cfg` разобраны как compat.
 
 ## Notes For Future Agent Runs
 
-- Не писать в `docs/`; цитировать документы целиком.
-- Не считать `.bin` носителем DWARF: для GDB использовать `.elf` той же сборки.
-- Проверить адаптер `GDB` в текущей версии Zed перед реализацией debug-задачи.
+- Не считать `.bin` носителем DWARF: использовать same-build `.elf`.
+- Перед dev install закоммитить `zed-luch/tree-sitter-luch`.
+- Проверять stop-задачи: не убить чужие `qemu-system-arm`/`openocd`.

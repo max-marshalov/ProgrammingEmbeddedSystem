@@ -1,0 +1,128 @@
+==================
+declarations and attributes
+==================
+
+import stdlib;
+import board.gpio as gpio;
+
+#[isr(stdlib.Irq::SysTick)]
+pub fn tick(irq: ref u32) -> void {
+    let x: u8 = 1u8;
+}
+
+struct Point {
+    x: i32,
+    y: i32;
+}
+
+pub enum Mode {
+    Idle,
+    Ready = 17u8,
+}
+
+#[cfg(all(profile = "qemu", not(feature = "probe")))]
+const BASE: u32 = 0x4000_0000;
+
+static table: u8[4] = [0; 4];
+
+---
+
+(source_file
+  (import_declaration
+    (identifier))
+  (import_declaration
+    (path
+      (identifier)
+      (identifier))
+    (identifier))
+  (function_declaration
+    (attribute
+      (attribute_name
+        (identifier))
+      (attribute_arguments
+        (attribute_argument_list
+          (enum_variant
+            (path
+              (identifier)
+              (identifier))
+            (identifier)))))
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (base_type)))))
+    (type
+      (base_type))
+    (block
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))))
+  (struct_declaration
+    (identifier)
+    (struct_field_list
+      (struct_field
+        (identifier)
+        (type
+          (base_type)))
+      (struct_field
+        (identifier)
+        (type
+          (base_type)))))
+  (enum_declaration
+    (identifier)
+    (enum_variant_list
+      (enum_variant_declaration
+        (identifier))
+      (enum_variant_declaration
+        (identifier)
+        (integer_literal))))
+  (const_declaration
+    (attribute
+      (attribute_name
+        (identifier))
+      (attribute_arguments
+        (attribute_argument_list
+          (attribute_call
+            (identifier)
+            (attribute_arguments
+              (attribute_argument_list
+                (attribute_assignment
+                  (identifier)
+                  (string_literal))
+                (attribute_call
+                  (identifier)
+                  (attribute_arguments
+                    (attribute_argument_list
+                      (attribute_assignment
+                        (identifier)
+                        (string_literal)))))))))))
+    (identifier)
+    (type
+      (base_type))
+    (expression
+      (primary_expression
+        (integer_literal))))
+  (static_declaration
+    (identifier)
+    (type
+      (array_type
+        (base_type)
+        (array_suffix
+          (expression
+            (primary_expression
+              (integer_literal))))))
+    (expression
+      (primary_expression
+        (array_literal
+          (expression
+            (primary_expression
+              (integer_literal)))
+          (expression
+            (primary_expression
+              (integer_literal))))))))

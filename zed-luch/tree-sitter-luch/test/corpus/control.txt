@@ -1,0 +1,252 @@
+==================
+control flow and statements
+==================
+
+fn control(x: u32, mode: Mode) -> u32 {
+    let y: u32 = 0;
+    if x == 0 {
+        y = 1;
+    } else if x == 1 {
+        y = 2;
+    } else {
+        y = 3;
+    }
+
+    while y < 10 {
+        y = y + 1;
+        if y == 5 { continue; }
+        if y == 8 { break; }
+    }
+
+    for (let i: u32 = 0; i < 4; i = i + 1) {
+        y = y + i;
+    }
+
+    switch mode {
+        Mode::Idle => { y = 0; }
+        Mode::Ready | Mode::Idle => { y = 1; }
+        _ => { y = 2; }
+    }
+
+    @critical {
+        y = y + 1;
+    }
+
+    return y;
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type
+          (base_type)))
+      (parameter
+        (identifier)
+        (type
+          (base_type
+            (identifier)))))
+    (type
+      (base_type))
+    (block
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))
+      (if_statement
+        (expression
+          (binary_expression
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (primary_expression
+                (integer_literal)))))
+        (block
+          (assignment_statement
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (primary_expression
+                (integer_literal)))))
+        (if_statement
+          (expression
+            (binary_expression
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal)))))
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal)))))
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal)))))))
+      (while_statement
+        (expression
+          (binary_expression
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (primary_expression
+                (integer_literal)))))
+        (block
+          (assignment_statement
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (identifier)))
+                (expression
+                  (primary_expression
+                    (integer_literal))))))
+          (if_statement
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (identifier)))
+                (expression
+                  (primary_expression
+                    (integer_literal)))))
+            (block
+              (continue_statement)))
+          (if_statement
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (identifier)))
+                (expression
+                  (primary_expression
+                    (integer_literal)))))
+            (block
+              (break_statement)))))
+      (for_statement
+        (for_init
+          (let_declaration_bare
+            (identifier)
+            (type
+              (base_type))
+            (expression
+              (primary_expression
+                (integer_literal)))))
+        (expression
+          (binary_expression
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (primary_expression
+                (integer_literal)))))
+        (for_step
+          (assignment_expression
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (identifier)))
+                (expression
+                  (primary_expression
+                    (integer_literal)))))))
+        (block
+          (assignment_statement
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (identifier)))
+                (expression
+                  (primary_expression
+                    (identifier))))))))
+      (switch_statement
+        (expression
+          (primary_expression
+            (identifier)))
+        (switch_arm
+          (switch_label
+            (enum_variant
+              (identifier)
+              (identifier)))
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal))))))
+        (switch_arm
+          (switch_label
+            (enum_variant
+              (identifier)
+              (identifier)))
+          (switch_label
+            (enum_variant
+              (identifier)
+              (identifier)))
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal))))))
+        (switch_arm
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal)))))))
+      (critical_statement
+        (block
+          (assignment_statement
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (identifier)))
+                (expression
+                  (primary_expression
+                    (integer_literal))))))))
+      (return_statement
+        (expression
+          (primary_expression
+            (identifier)))))))

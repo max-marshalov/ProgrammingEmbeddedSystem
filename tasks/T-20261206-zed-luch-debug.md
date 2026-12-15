@@ -1,44 +1,55 @@
 # T-20261206-zed-luch-debug — Задел отладки GDB/DAP, включая TCP
 
-- **Status:** backlog
+- **Status:** in-progress
 - **Spec:** R-ZED-1
-- **Blocked by:** T-20261206-zed-luch-tasks
+- **Blocked by:** T-20261206-zed-luch-tasks; проверка требует QEMU/GDB
 - **Model:** opencode/deepseek-v4.1-flash-free
 
 ## Goal
 
 Подключить встроенный GDB DAP Zed к QEMU gdbstub по TCP и зафиксировать тот же
-контракт для OpenOCD/удалённого gdbstub, используя same-build `.elf` с DWARF.
+контракт для OpenOCD, используя same-build `.elf` с DWARF.
 
 ## Scope
 
 - `.zed/debug.json`.
-- `editors/zed-luch/scripts/luch-qemu-debug.sh`, `luch-qemu-stop.sh` (общие с
-  task-задачей, если возможно).
-- `editors/zed-luch/README.md` — раздел отладки.
+- `zed-luch/scripts/start-qemu.sh`, `stop-qemu.sh`, `start-openocd.sh`,
+  `stop-openocd.sh` (общие с task-задачей).
+- `zed-luch/README.md` — раздел отладки.
 
 ## Plan
 
-1. [ ] Проверить в текущей версии Zed/GDB (≥14.1) адаптер `GDB`, `request:
-   attach`, поле `target` и поведение `program` для remote target.
-2. [ ] Добавить debug-конфигурацию «Luch: debug QEMU (TCP)»: `adapter = "GDB"`,
-   `request = "attach"`, `target = "127.0.0.1:3333"`, `program =
-   "$ZED_WORKTREE_ROOT/.zed/build/firmware.elf"`, `build` = QEMU build task.
-3. [ ] Добавить скрипт запуска QEMU с `-S -gdb tcp:127.0.0.1:3333`, PID-файлом
-   и `trap`-очисткой; отдельный stop-task завершает QEMU по PID.
-4. [ ] Добавить конфигурацию для платы/OpenOCD: тот же GDB attach, `target` из
-   `LUCH_GDB_TARGET` (по умолчанию `127.0.0.1:3333`); описать запуск
-   `openocd` и использование `.elf`.
-5. [ ] Добавить конфигурацию «Luch: debug remote gdbserver (TCP)» с
-   документированным `host:port`; предупредить, что gdbstub не имеет
-   аутентификации и по умолчанию должен слушать loopback.
-6. [ ] Проверить: breakpoint по строке `.luch`, stop, step/next, backtrace,
-   просмотр переменных в QEMU; повторить attach к TCP-target.
+1. [x] Проверить в Zed/GDB (≥14.1) адаптер `GDB`, `request: attach`, поле
+   `target` и поведение `program` для remote target. GDB DAP принимает
+   `target`; схема Zed ошибочно помечает `pid` как required, но `.zed/debug.json`
+   передаёт поля адаптеру без этой валидации.
+2. [x] Добавить debug-конфигурацию «Luch: attach to QEMU (GDB)»:
+   `target = "127.0.0.1:3334"`, `program = .zed/build/firmware.elf`,
+   `build = "Luch: build QEMU debug fixture"`.
+3. [x] Использовать `luch_debug.py --serve 3334`: скрипт сам запускает QEMU с
+   `-S -gdb tcp:127.0.0.1:3334`, отдельного PID-файла нет; stop-задача
+   завершает `luch_debug.py` и QEMU по шаблону командной строки.
+4. [x] Добавить конфигурации для OpenOCD: F4 Discovery и debug lab, target
+   `127.0.0.1:3333`, same-build `.elf`.
+5. [ ] Проверить breakpoint по строке `.luch`, stop, step/next, backtrace и
+   переменные в QEMU; повторить attach к OpenOCD. Не выполнено: нет
+   QEMU/GDB/OpenOCD.
+
+## Current state (2026-12-14)
+
+- `.zed/debug.json` содержит три конфигурации: QEMU, F4 Discovery, F4 debug lab.
+- QEMU использует порт 3334; OpenOCD — 3333. Оба только loopback.
+- Используется `.elf`, не `.bin`; QEMU build создаёт оба файла.
+- `gdb_path = "gdb-multiarch"`; при другом имени GDB его нужно заменить.
+- `start-openocd.sh` принимает путь к конфигу (по умолчанию
+  `examples/f4discovery-debugger/openocd.cfg`) и запускает `openocd -f`.
+- Скрипты созданы, но GDB-сессия не запускалась: в окружении нет `gdb`,
+  `qemu-system-arm`, OpenOCD и собранного `.elf`.
 
 ## Acceptance
 
 - `.zed/debug.json` содержит рабочие GDB attach-конфигурации для QEMU и
-  удалённого gdbstub.
+  OpenOCD.
 - Для QEMU breakpoint по строке `main.luch` срабатывает; step/next и backtrace
   работают; используется `.elf`, не `.bin`.
 - QEMU-процесс корректно завершается stop-задачей; PID-файл не остаётся.
@@ -51,3 +62,9 @@
 - Проверка на физической плате без стенда.
 - Поддержка `str`/полного DWARF-выражений Luch сверх того, что даёт GDB.
 - LSP.
+
+## Final available checks (2026-12-15)
+
+- `.zed/debug.json` парсится как JSON; три GDB attach-конфигурации на месте.
+- `bash -n` для start/stop QEMU и OpenOCD проходит.
+- GDB-сессия не проверена: нет QEMU, GDB и OpenOCD.

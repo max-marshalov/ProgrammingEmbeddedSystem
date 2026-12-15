@@ -1,0 +1,83 @@
+==================
+comments strings and literals
+==================
+
+// line comment
+
+/* block
+   comment */
+
+fn literals() -> void {
+    let a: i32 = -128i32;
+    let b: u32 = 0xFF_FFu32;
+    let c: u32 = 0b1010_0101;
+    let d: u32 = 0o755;
+    let e: bool = true;
+    let f: str = "line\nquote\"slash\\";
+    let g: float = -4.0;
+}
+
+---
+
+(source_file
+  (line_comment)
+  (block_comment)
+  (function_declaration
+    (identifier)
+    (parameter_list)
+    (type
+      (base_type))
+    (block
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (unary_expression
+            (expression
+              (primary_expression
+                (integer_literal))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (boolean_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (string_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (unary_expression
+            (expression
+              (primary_expression
+                (float_literal)))))))))

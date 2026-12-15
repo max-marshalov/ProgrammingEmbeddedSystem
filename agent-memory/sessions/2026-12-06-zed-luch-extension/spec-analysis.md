@@ -2,41 +2,39 @@
 
 ## Explicit Requirements
 
-- Tree-sitter-грамматика Luch, подсветка синтаксиса, скобки и отступы.
-- `.zed/tasks.json`: компиляция текущего файла и запуск в QEMU.
-- Задел под GDB, в том числе по TCP/IP.
-- Проверить по `docs/requirements.md`, нужен ли базовый LSP.
-- Соблюдать `AGENTS.md`, не менять `docs/`; сначала план, код позже.
+- Tree-sitter-грамматика Luch, подсветка, скобки, отступы, outline.
+- LSP с Go to Definition без изменения `vscode-luch`.
+- `.zed/tasks.json`: IR, QEMU build/start/stop, OpenOCD, F4 build.
+- GDB DAP attach по TCP к QEMU и OpenOCD, same-build `.elf`.
+- `docs/` не менять; локальные индексы генерировать скриптами.
 
 ## Inferred Requirements
 
-- Расширение должно переживать Zed dev-extension установку без Rust-кода в MVP.
-- Компиляция текущего файла в IR и QEMU-прошивку — разные сценарии: прошивка
-  требует корневой `main.luch`.
-- GDB DAP attach к QEMU должен использовать same-build `.elf`, а не `.bin`.
-- TCP gdbstub по умолчанию слушать только `127.0.0.1`.
+- QEMU-профиль требует корневой `main.luch`; IR-задача работает с любым.
+- GDB stub только loopback; `.bin` не содержит DWARF.
+- Zed dev extension должен собираться WASM и запускать Node-прокси.
+- Локальная грамматика через `file://` требует git-репозиторий и `rev`.
 
 ## Chosen Defaults
 
-- Расширение: `editors/zed-luch/`; грамматика: `editors/zed-luch/tree-sitter-luch/`.
-- Язык: `Luch`, суффикс `.luch`, line comments `// `, tab 4 пробела.
-- Задачи: repo-local `.zed/tasks.json` + `editors/zed-luch/scripts/*.sh`.
-- Отладка: `.zed/debug.json`, адаптер `GDB`, `request: attach`, `target`.
-- LSP: не входит в MVP и в критерии приёмки.
+- Расширение: `zed-luch/`; grammar `zed-luch/tree-sitter-luch/`.
+- Язык `Luch`, суффикс `.luch`, line comments `// `, tab 4.
+- LSP-сервер `zed-luch/server/proxy.js`, Node `--stdio`.
+- QEMU `127.0.0.1:3334`; OpenOCD `127.0.0.1:3333`.
+- Zed 1.32.0; `zed_extension_api` git-тег `v1.32.0`.
 
 ## Acceptance Criteria
 
-- Грамматика проходит `tree-sitter generate` и корпус `tree-sitter test`.
-- Zed распознаёт `.luch`, подсвечивает, сопоставляет скобки, делает отступы и
-  outline на примерах из `examples/`.
-- Task компилирует текущий файл в `.ll`; QEMU-task собирает и запускает
-  `main.luch` через `netduinoplus2`.
-- GDB-attach по TCP останавливается на строке `.luch`, шагает и показывает стек.
-- `docs/` не изменён; индексы перегенерированы скриптами.
+- `tree-sitter generate`/`test` зелёные; реальные `.luch` разбираются, кроме
+  намеренно невалидного.
+- Zed распознаёт `.luch`, подсветка/скобки/отступы/outline работают.
+- Go to Definition работает через прокси; VS Code-сервер не изменён.
+- Задачи собирают IR/прошивку и управляют QEMU/OpenOCD.
+- GDB attach останавливается на строке `.luch`, шагает, показывает стек.
+- `docs/` не изменён; индексы перегенерированы.
 
 ## Out of Scope
 
-- Изменения компилятора и языка, новые builtins/атрибуты.
-- Полный LSP, автодополнение, диагностика в редакторе.
-- Собственный DAP-адаптер и публикация расширения в маркетплейсе Zed.
-- Проверка отладки на физической плате без доступа к стенду.
+- Собственный DAP-адаптер, публикация расширения.
+- Изменение компилятора, языка и `vscode-luch`.
+- Проверка физической платы без стенда.
