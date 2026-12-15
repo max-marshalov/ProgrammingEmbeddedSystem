@@ -8,6 +8,7 @@ import hud;
 import platform_qemu;
 import player;
 import render;
+import weapon;
 
 const COUNT: u32 = 0x10008410;
 const LIMIT: u32 = 4000;
@@ -37,11 +38,13 @@ pub fn run() {
         autopilot.step();
         player.pickup();
         player.tick();
+        weapon.tick(player.weapon(), player.take_move_event(), player.take_fire_event(), !player.dead());
         if autopilot.done() {
             if map_index == 0u32 {
                 if !player.next_level(1) { fail(5); return; }
                 actors.init();
                 map_index = 1;
+                weapon.reset();
                 autopilot.reset(1);
                 if !render.init(player.x() >> 16, player.y() >> 16,
                                 player.angle(), 1) { fail(6); return; }

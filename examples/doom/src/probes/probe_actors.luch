@@ -11,11 +11,16 @@ pub fn run() {
     player.set_position((-328) << 16, 688 << 16);
     player.set_angle(0);
     if !player.fire() { platform_qemu.fail(3); return; }
-    if !player.fire() { platform_qemu.fail(4); return; }
-    if actors.alive(7) { platform_qemu.fail(5); return; }
+    if player.fire() { platform_qemu.fail(4); return; }
+    let i: u32 = 0;
+    while i < 8u32 { player.tick(); i = i + 1u32; }
+    if player.fire() { platform_qemu.fail(5); return; }
+    player.tick();
+    if !player.fire() { platform_qemu.fail(6); return; }
+    if actors.alive(7) { platform_qemu.fail(7); return; }
     // E1M2 thing 5 is a shotgun at (-176,496); pick it up.
     player.set_position(-176 << 16, 496 << 16);
-    if player.pickup() != 6u32 { platform_qemu.fail(6); return; }
+    if player.pickup() != 6u32 { platform_qemu.fail(8); return; }
     @write_volatile_u32(0x10008460, player.ammo() as u32);
     @write_volatile_u32(0x10008464, player.weapon() as u32);
     platform_qemu.set_state(2);

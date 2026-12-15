@@ -5,6 +5,7 @@ import hud;
 import platform_qemu as platform;
 import player;
 import render;
+import weapon;
 
 pub fn run() {
     if !asset.init() { platform.fail(2); return; }
@@ -12,6 +13,7 @@ pub fn run() {
     let completed: u32 = 0;
     let frames: u32 = platform.tape_u32(1);
     if !player.spawn(map_index) { platform.fail(1); return; }
+    weapon.reset();
     actors.init();
     if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), map_index) {
         platform.fail(3); return;
@@ -34,9 +36,13 @@ pub fn run() {
         player.tick();
         if player.dead() {
             if !player.spawn(map_index) { platform.fail(4); return; }
+            weapon.reset();
             actors.init();
             render.init(player.x() >> 16, player.y() >> 16, player.angle(), map_index);
         }
+        let moving: bool = player.take_move_event();
+        let attempt: bool = player.take_fire_event();
+        weapon.tick(player.weapon(), moving, attempt, !player.dead());
         render.set_camera(player.x() >> 16, player.y() >> 16, player.angle());
         render.set_view_z(player.z() + 41);
         if render.frame() { hud.draw(); }
@@ -45,7 +51,7 @@ pub fn run() {
             player.clear_exit();
             if map_index == 0u32 {
                 map_index = 1;
-                if player.next_level(1) { actors.init(); render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1); }
+                if player.next_level(1) { weapon.reset(); actors.init(); render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1); }
             } else {
                 @write_volatile_u32(0x1000846C, completed);
                 platform.set_state(3);

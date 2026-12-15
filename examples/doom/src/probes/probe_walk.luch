@@ -4,6 +4,7 @@ import autopilot;
 import platform_qemu;
 import player;
 import render;
+import weapon;
 
 const COMPLETED: u32 = 0x10008460;
 const TICKS: u32 = 0x10008464;
@@ -11,6 +12,7 @@ const TICKS: u32 = 0x10008464;
 pub fn run() {
     if !asset.init() { platform_qemu.fail(2); return; }
     if !player.spawn(0) { platform_qemu.fail(3); return; }
+    weapon.reset();
     actors.init();
     if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 0) {
         platform_qemu.fail(4); return;
@@ -22,6 +24,7 @@ pub fn run() {
         autopilot.step();
         player.pickup();
         player.tick();
+        weapon.tick(player.weapon(), player.take_move_event(), player.take_fire_event(), !player.dead());
         @write_volatile_u32(0x10008470, player.x() as u32);
         @write_volatile_u32(0x10008474, player.y() as u32);
         @write_volatile_u32(0x10008478, autopilot.index());

@@ -6,6 +6,7 @@ import hud;
 import platform_flash as platform;
 import player;
 import render;
+import weapon;
 
 static MAP_INDEX: u32 = 0;
 
@@ -20,6 +21,7 @@ pub fn run() {
     if !asset.init() { platform.fail(3); return; }
     platform.set_stage(11u32);
     if !player.spawn(MAP_INDEX) { platform.fail(4); return; }
+    weapon.reset();
     actors.init();
     if auto { autopilot.reset(MAP_INDEX); }
     platform.set_stage(12u32);
@@ -60,10 +62,14 @@ pub fn run() {
         platform.set_stage(22u32);
         player.pickup();
         player.tick();
+        let moving: bool = player.take_move_event();
+        let attempt: bool = player.take_fire_event();
+        weapon.tick(player.weapon(), moving, attempt, !player.dead());
         game_ticks = game_ticks + 1u32;
         if auto && game_ticks >= 4000u32 { platform.fail(10); return; }
         if player.dead() {
             if !player.spawn(MAP_INDEX) { platform.fail(12); return; }
+            weapon.reset();
             actors.init();
             if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), MAP_INDEX) {
                 platform.fail(5); return;
@@ -75,6 +81,7 @@ pub fn run() {
             completed = completed + 1u32;
             if MAP_INDEX == 0u32 {
                 if !player.next_level(1) { platform.fail(11); return; }
+                weapon.reset();
                 MAP_INDEX = 1;
                 actors.init();
                 if !render.init(player.x() >> 16, player.y() >> 16, player.angle(), 1) {
@@ -100,6 +107,7 @@ pub fn run() {
         let render_start: u32 = platform.cycles();
         if !render.frame() { platform.fail(7); return; }
         platform.set_render_cycles(platform.cycles() - render_start);
+        if !auto { platform.poll_input(); }
         platform.set_stage(24u32);
         let hud_start: u32 = platform.cycles();
         hud.draw();
