@@ -15,6 +15,7 @@ const documents = new TextDocuments(TextDocument);
 let config = { compilerJar: '', llvmBin: '', runtimeDir: '', profile: 'flash', diagnosticEnabled: true };
 let configReady = Promise.resolve();
 let warnedNoJar = false;
+let reportedJavaFailure = false;
 const activeByUri = new Map();
 const validationSeq = new Map();
 const validateTimers = new Map();
@@ -39,7 +40,32 @@ connection.onInitialized(() => {
       applyConfiguration(luch || {});
     }, () => {});
 });
-connection.onDidChangeConfiguration((change) => applyConfiguration((change.settings && change.settings.luch) || {}));
+
+function clearDocumentDiagnostics(uri) {
+  clearTimeout(validateTimers.get(uri));
+  validateTimers.delete(uri);
+  validationSeq.set(uri, (validationSeq.get(uri) || 0) + 1);
+  const proc = activeByUri.get(uri);
+  if (proc) {
+    activeByUri.delete(uri);
+    proc.kill();
+  }
+  connection.sendDiagnostics({ uri, diagnostics: [] });
+}
+
+connection.onDidChangeConfiguration((change) => {
+  const wasEnabled = config.diagnosticEnabled;
+  applyConfiguration((change.settings && change.settings.luch) || {});
+  if (!config.diagnosticEnabled) {
+    for (const document of documents.all()) {
+      if (document.languageId === 'luch') clearDocumentDiagnostics(document.uri);
+    }
+  } else if (!wasEnabled) {
+    for (const document of documents.all()) {
+      if (document.languageId === 'luch') validateDocument(document);
+    }
+  }
+});
 
 function findCompilerJar(workspaceFolders) {
   if (config.compilerJar && fs.existsSync(config.compilerJar)) return config.compilerJar;
@@ -58,7 +84,7 @@ function runLuchCheck(sourcePath, sourceBytes, workspaceFolders, uri) {
     try {
       const jar = findCompilerJar(workspaceFolders);
       if (!jar) {
-        if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('JAR компилятора Luch не найден. Укажите luch.compilerJar в настройках.'); }
+        if (!warnedNoJar) { warnedNoJar = true; connection.window.showWarningMessage('Luch compiler JAR not found. Set luch.compilerJar in settings.'); }
         resolve([]); return;
       }
       let tmpFile = uniqueTmpName(path.dirname(sourcePath), '.luch');
@@ -74,17 +100,30 @@ function runLuchCheck(sourcePath, sourceBytes, workspaceFolders, uri) {
       activeByUri.set(uri, proc);
       const timeout = setTimeout(() => proc.kill(), 30000);
       let stderr = '';
+      let finished = false;
       proc.stdout.on('data', () => {});
       proc.stderr.on('data', (data) => { if (stderr.length < 1000000) stderr += data.toString(); });
-      const finish = () => {
+      const finish = (spawnError) => {
+        if (finished) return;
+        finished = true;
         clearTimeout(timeout);
         try { fs.unlinkSync(tmpFile); } catch (_) {}
         try { fs.unlinkSync(tmpOutput); } catch (_) {}
         if (activeByUri.get(uri) === proc) activeByUri.delete(uri);
+        if (spawnError) {
+          const message = `Failed to start java for the Luch compiler: ${spawnError.message}`;
+          if (!reportedJavaFailure) {
+            reportedJavaFailure = true;
+            connection.console.error(message);
+            Promise.resolve(connection.window.showErrorMessage(message)).catch(() => {});
+          }
+          resolve([]);
+          return;
+        }
         resolve(parseDiagnostics(stderr, sourcePath, tmpFile));
       };
-      proc.on('close', finish);
-      proc.on('error', finish);
+      proc.on('close', () => finish(null));
+      proc.on('error', (error) => finish(error));
     } catch (_) {
       resolve([]);
     }
@@ -104,6 +143,7 @@ async function validateDocument(document) {
     const diagnostics = await runLuchCheck(uriToFsPath(document.uri), Buffer.from(document.getText(), 'utf8'), workspaceFolders, document.uri);
     if (validationSeq.get(document.uri) !== seq) return;
     if (!documents.get(document.uri)) return;
+    if (!config.diagnosticEnabled) return;
     connection.sendDiagnostics({ uri: document.uri, diagnostics });
   } catch (error) {
     connection.console.error(`luch check failed for ${document.uri}: ${error.message}`);

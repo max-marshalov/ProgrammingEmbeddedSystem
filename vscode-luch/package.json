@@ -1,7 +1,7 @@
 {
   "name": "vscode-luch",
   "displayName": "Luch Language Support",
-  "description": "Языковая поддержка, подсветка синтаксиса и интеграция с компилятором luch для встраиваемых систем (STM32F427, без HAL/libc).",
+  "description": "Language support, syntax highlighting, and compiler integration for the luch embedded language (STM32F427, no HAL/libc).",
   "version": "0.1.3",
   "publisher": "luch-lang",
   "license": "MIT",
@@ -86,28 +86,28 @@
         "luch.compilerJar": {
           "type": "string",
           "default": "",
-          "description": "Путь к собранному JAR компилятора luch (compiler/target/compiler-0.1.0-SNAPSHOT.jar). Если пусто — используется поиск по workspace."
+          "description": "Path to the compiled luch compiler JAR (compiler/target/compiler-0.1.0-SNAPSHOT.jar). If empty, the workspace is searched."
         },
         "luch.llvmBin": {
           "type": "string",
           "default": "",
-          "description": "Путь к директории с инструментами LLVM (llc, clang и т.д.) для сборки прошивки."
+          "description": "Path to the LLVM toolchain directory (llc, clang, etc.) used to build firmware."
         },
         "luch.runtimeDir": {
           "type": "string",
           "default": "",
-          "description": "Путь к директории runtime компилятора luch."
+          "description": "Path to the luch compiler runtime directory."
         },
         "luch.profile": {
           "type": "string",
           "enum": ["flash", "qemu"],
           "default": "flash",
-          "description": "Профиль прошивки: flash (статический образ) или qemu (эмуляция)."
+          "description": "Firmware profile: flash (static image) or qemu (emulation)."
         },
         "luch.diagnosticEnabled": {
           "type": "boolean",
           "default": true,
-          "description": "Включить показ ошибок компилятора в Problems (LSP диагностика)."
+          "description": "Show compiler errors in Problems (LSP diagnostics)."
         }
       }
     }
