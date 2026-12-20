@@ -1,11 +1,20 @@
 # Отладка Luch в Zed через TCP
 
 Откройте в Zed корень `ProgrammingEmbeddedSystem`. Установите Python 3
-(команда `python`), LLVM 23.1, `qemu-system-arm` и GDB с поддержкой ARM и
-интерфейсом DAP. При необходимости укажите абсолютный путь к своему GDB
-в поле `gdb_path` профиля в [.zed/debug.json](debug.json). На Linux это
-может быть `/usr/bin/gdb-multiarch`, а на Windows — путь к совместимой
-версии `gdb-multiarch.exe`. Zed по умолчанию ищет `gdb` в окружении.
+(команда `python3` в PATH), LLVM 23.1 и `qemu-system-arm`. Для отладки нужен GDB
+с поддержкой ARM и DAP. Zed ищет `gdb` в PATH. Если подходящий бинарник имеет
+другое имя, укажите его абсолютный путь в `gdb_path` в [debug.json](debug.json)
+или сохраните путь в пользовательской настройке `dap.GDB.binary`.
+
+| Окружение | Пример бинарника |
+|---|---|
+| Debian / Ubuntu | `/usr/bin/gdb-multiarch` |
+| Linux с мультиархитектурным GDB | `/usr/bin/gdb` |
+| MSYS2 UCRT64 | `C:/msys64/ucrt64/bin/gdb-multiarch.exe` |
+| Arm GNU Toolchain с поддержкой DAP | `arm-none-eabi-gdb` или `arm-none-eabi-gdb.exe` в каталоге toolchain |
+
+Если Zed сообщает `No such file or directory (os error 2)`, проверьте, что
+выбранный бинарник запускается с `--version` в окружении Zed.
 
 Соберите компилятор по [инструкции](../compiler/README.md). Задача ищет
 локальный пакет, `luch` в PATH или JAR из `compiler/target`. Переменная
@@ -17,7 +26,10 @@
 
 1. Через `task: spawn` запустите **Luch: start QEMU debug demo**. Для своей
    программы откройте её `main.luch` и выберите
-   **Luch: start QEMU debug server for current main.luch**.
+   **Luch: start QEMU debug server for current main.luch**. При смене файла
+   снова вызовите `task: spawn`. Обычный `task: rerun` использует прежний
+   `$ZED_FILE`. Для сочетания клавиш с обновлением контекста задайте в
+   `keymap.json` действие `["task::Rerun", {"reevaluate_context": true}]`.
 2. Дождитесь строки `GDB server: 127.0.0.1:3333`. Оставьте терминал задачи
    открытым. В демонстрации откройте
    [calc.luch](../compiler/src/test/resources/debugger/calc.luch) и поставьте
@@ -32,7 +44,7 @@
    и подключение.
 
 Задача собирает прошивку с `-g`, проверяет пару BIN/ELF и публикует ELF
-текущего сеанса в `.zed/build/firmware.elf`. Временные файлы сборки
+текущего сеанса в `.zed/build/firmware.elf`. Сборка прошивки ограничена пятью минутами. Временные файлы сборки
 удаляются при выходе из задачи. Порт одинаковый для обеих задач, поэтому
 на одном компьютере используйте один такой сеанс за раз.
 

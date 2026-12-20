@@ -1,17 +1,16 @@
 [
   {
     "label": "Luch: start QEMU debug demo",
-    "command": "python",
+    "command": "python3",
     "args": ["compiler/tools/luch_zed.py"],
     "cwd": "$ZED_WORKTREE_ROOT",
     "save": "all"
   },
   {
     "label": "Luch: start QEMU debug server for current main.luch",
-    "command": "python",
+    "command": "python3",
     "args": ["compiler/tools/luch_zed.py", "$ZED_FILE"],
     "cwd": "$ZED_WORKTREE_ROOT",
-    "save": "all",
-    "reevaluate_context": true
+    "save": "all"
   }
 ]

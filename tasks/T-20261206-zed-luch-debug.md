@@ -2,7 +2,7 @@
 
 - **Status:** in-progress
 - **Spec:** R-ZED-1
-- **Pending verification:** Zed, ARM GDB DAP and QEMU
+- **Pending verification:** повторная проверка Zed, ARM GDB DAP и QEMU после ревью
 - **Model:** opencode/deepseek-v4.1-flash-free
 
 ## Goal
@@ -61,4 +61,9 @@
 удалённого адреса описана в `.zed/README.md`.
 
 Прошли проверки публикации ELF после запуска сервера и сохранения ELF
-при занятом порте. Сеанс в Zed остаётся проверить с ARM GDB DAP и QEMU.
+при занятом порте. На Windows подтверждены сборка прошивки, подключение
+Zed через GDB и TCP, остановка в `calc.luch`, шаг и просмотр `result`.
+
+По ревью добавлены таймаут сборки, выбор GDB через PATH, `python3`,
+относительные пути DWARF по `LUCH_DEBUG_ROOT` и отладочные проверки
+по маркерам исходников.

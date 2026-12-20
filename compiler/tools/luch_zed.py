@@ -17,6 +17,7 @@ COMPILER = Path(__file__).resolve().parents[1]
 DEMO = COMPILER / "src/test/resources/debugger/main.luch"
 SYMBOLS = COMPILER.parent / ".zed/build/firmware.elf"
 PORT = 3333
+BUILD_TIMEOUT_SECONDS = 300
 
 
 def compiler_command():
@@ -53,7 +54,10 @@ def serve(source):
                                         "-o", str(binary)]
         if llvm:
             command.extend(["--llvm-bin", llvm])
-        subprocess.run(command, check=True)
+        try:
+            subprocess.run(command, check=True, timeout=BUILD_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(f"Luch firmware build exceeded {BUILD_TIMEOUT_SECONDS} seconds") from error
 
         snapshot = luch_debug.prepare_image(elf, binary, work, objcopy)
         with luch_debug.emulator(qemu, work, PORT) as (process, port):

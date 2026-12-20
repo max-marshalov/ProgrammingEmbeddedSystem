@@ -1,6 +1,7 @@
 import contextlib
 import io
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,7 +20,7 @@ class ZedLauncherTest(unittest.TestCase):
         self.source.touch()
         self.symbols = Path(scratch.name) / "build/firmware.elf"
 
-    def build_and_serve(self, emulator):
+    def build_and_serve(self, emulator, build_error=None):
         def prepare_image(_elf, _bin, work, _objcopy):
             snapshot = work / "symbols.elf"
             snapshot.write_bytes(b"current session")
@@ -32,10 +33,11 @@ class ZedLauncherTest(unittest.TestCase):
             patch.object(luch_zed.luch_debug, "tool", side_effect=str),
             patch.object(luch_zed.luch_debug, "prepare_image", side_effect=prepare_image),
             patch.object(luch_zed.luch_debug, "emulator", emulator),
-            patch.object(luch_zed.subprocess, "run") as build,
+            patch.object(luch_zed.subprocess, "run", side_effect=build_error) as build,
             contextlib.redirect_stdout(output),
         ):
             result = luch_zed.serve(self.source)
+        self.assertEqual(build.call_args.kwargs["timeout"], luch_zed.BUILD_TIMEOUT_SECONDS)
         return result, build.call_args.args[0], output.getvalue()
 
     def test_publishes_symbols_for_the_ready_server(self):
@@ -69,3 +71,11 @@ class ZedLauncherTest(unittest.TestCase):
             self.build_and_serve(emulator)
         self.assertEqual(self.symbols.read_bytes(), b"active session")
         self.assertEqual(list(self.symbols.parent.iterdir()), [self.symbols])
+
+    def test_build_timeout_leaves_no_image_and_does_not_start_qemu(self):
+        emulator = Mock()
+        timeout = subprocess.TimeoutExpired("luch", luch_zed.BUILD_TIMEOUT_SECONDS)
+        with self.assertRaisesRegex(RuntimeError, "Luch firmware build exceeded"):
+            self.build_and_serve(emulator, timeout)
+        emulator.assert_not_called()
+        self.assertEqual(list(self.symbols.parent.iterdir()), [])

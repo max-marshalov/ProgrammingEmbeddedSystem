@@ -39,7 +39,7 @@ class DebugMetadataTest {
         }
         val script = Files.writeString(temp.resolve("values.gdb"), commands)
         val log = temp.resolve("debug.log")
-        val process = ProcessBuilder("python", "tools/luch_debug.py", elf.toString(), "--batch", script.toString(),
+        val process = ProcessBuilder("python3", "tools/luch_debug.py", elf.toString(), "--batch", script.toString(),
             "--timeout", "25").redirectErrorStream(true).redirectOutput(log.toFile()).start()
         try {
             check(process.waitFor(40, TimeUnit.SECONDS)) { "Debugger timed out" }

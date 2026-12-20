@@ -27,3 +27,7 @@
 
 # Generated Doom firmware, combined images and local ELF artifacts.
 /examples/doom/build/
+
+# Local compiler diagnostics and Python bytecode.
+/compiler/maven-verify.log
+__pycache__/
