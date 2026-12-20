@@ -154,7 +154,8 @@ class ModuleCheckerTest {
         file("pkg/one.luch", "import shared; pub const D: u8 = shared.C;")
         file("shared.luch", "pub const C: u8 = 2;")
         val result = bad("import pkg.one; import shared;", "DUPLICATE_MODULE_NAME")
-        assertTrue(result.diagnostics.any { "pkg/shared.luch" in it.message }, result.toString())
+        val nestedModule = Path.of("pkg", "shared.luch").toString()
+        assertTrue(result.diagnostics.any { nestedModule in it.message }, result.toString())
     }
 
     @Test fun `import attributes other than cfg are rejected`() {

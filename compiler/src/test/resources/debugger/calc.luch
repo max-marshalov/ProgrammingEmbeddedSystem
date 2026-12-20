@@ -1,20 +1,20 @@
 static observed: i32 = 1;
 
 fn leaf(value: i32) -> i32 {
-    let signed_value: i8 = -4i8;
+    let signed_value: i8 = -4i8; // LEAF_ENTRY
     let enabled: bool = true;
     let fraction: float = 1.5;
     let count: i32 = value;
-    enabled = false;
+    enabled = false; // LEAF_STOP
     {
-        let count: i32 = count + 1;
-        observed = count;
+        let count: i32 = count + 1; // SHADOW_INIT
+        observed = count; // SHADOW_VALUE
     }
-    count = count + 2;
-    return count;
+    count = count + 2; // LEAF_REBIND
+    return count; // LEAF_RETURN
 }
 
 pub fn middle(arg: i32) -> i32 {
-    let result: i32 = leaf(arg);
-    return result;
+    let result: i32 = leaf(arg); // MIDDLE_CALL
+    return result; // MIDDLE_RETURN
 }

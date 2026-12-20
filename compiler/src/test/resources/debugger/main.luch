@@ -2,8 +2,8 @@ import calc;
 
 fn main() {
     let seed: i32 = 3;
-    let result: i32 = calc.middle(seed);
-    result = result + 1;
+    let result: i32 = calc.middle(seed); // MAIN_CALL
+    result = result + 1; // MAIN_REBIND
     @write_volatile_u32(0x20018000, 0);
-    @write_volatile_u32(0x20018000, @read_volatile_u32(0x20018000) + 1);
-}
+    @write_volatile_u32(0x20018000, @read_volatile_u32(0x20018000) + 1); // COUNTER_UPDATE
+} // MAIN_END

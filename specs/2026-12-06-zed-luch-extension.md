@@ -310,6 +310,13 @@ server`. GDB DAP не управляет QEMU/OpenOCD сам. Все target-ад
 - 2026-12-06 — created — план расширения Zed: Tree-sitter-грамматика и запросы,
   упаковка dev extension, `.zed/tasks.json` для IR/QEMU, GDB DAP attach по TCP,
   решение «LSP не требуется» и критерии приёмки. Код не создавался.
+
+- 2026-12-12 — updated — для нижнего пункта задания используем существующие
+  DWARF Luch и QEMU gdbstub. Отдельная задача Zed собирает исходник с `-g`,
+  запускает QEMU и публикует ELF сеанса. Конфигурация GDB подключается по TCP
+  после сообщения о готовности. Приёмка в Zed отрабатывается отдельно от
+  подсветки и грамматики.
+
 - 2026-12-14 — updated — план согласован. Корневой `zed-luch/` вместо
   `editors/zed-luch/`; LSP подключён отдельной обёрткой без изменения
   `vscode-luch`; добавлен Go to Definition; отладка через встроенный GDB DAP и
@@ -326,3 +333,9 @@ server`. GDB DAP не управляет QEMU/OpenOCD сам. Все target-ад
   `node zed-luch/server/test/definition.test.js` (2/2); TOML/JSON и `bash -n`
   валидны. Zed dev-install/UI, задачи и GDB attach остаются внешними
   блокерами: нет `cargo`, `zed`, JAR, LLVM 23.1, QEMU/GDB/OpenOCD.
+
+- 2026-12-19 — updated — задачи Zed используют `python3` и таймаут сборки,
+  GDB выбирается через PATH или пользовательскую настройку, а
+  `LUCH_DEBUG_ROOT` включает относительные пути DWARF для проекта.
+- 2026-12-20 — merged — сохранены профили расширения Zed, OpenOCD и RTOS.
+  Python-задачи QEMU используют порт 3335 и собственный ELF в .zed/build/tcp.

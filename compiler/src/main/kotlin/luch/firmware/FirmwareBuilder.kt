@@ -78,10 +78,19 @@ object FirmwareBuilder {
             run(common + listOf(programOptimization, "-x", "ir", "-c", ir.toString(), "-o", programObject.toString()),
                 FirmwarePhase.PROGRAM, log)
             val startupFlags = if (debug) listOf("-DLUCH_DEBUG_CFI=1") else emptyList()
-            run(common + startupFlags + listOf("-Os", "-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().toString(),
+            val debugRoot = System.getenv("LUCH_DEBUG_ROOT")?.takeIf { it.isNotBlank() }
+            val runtimeDebugPaths = if (debug && debugRoot != null) {
+                val root = Path.of(debugRoot).toAbsolutePath().normalize()
+                val absoluteRuntime = runtimeDir.toAbsolutePath().normalize()
+                val relativeRuntime = if (absoluteRuntime.startsWith(root))
+                    root.relativize(absoluteRuntime).joinToString("/").ifEmpty { "." }
+                else "runtime"
+                listOf("-fdebug-compilation-dir=.", "-fdebug-prefix-map=$absoluteRuntime=$relativeRuntime")
+            } else emptyList()
+            run(common + startupFlags + runtimeDebugPaths + listOf("-Os", "-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().normalize().toString(),
                 "-o", startupObject.toString()), FirmwarePhase.RUNTIME, log)
             val vectorTarget = if (profile == FirmwareProfile.FLASH) "-DLUCH_STM32F427=1" else "-DLUCH_STM32F405=1"
-            run(common + listOf("-Os", vectorTarget, "-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().toString(),
+            run(common + runtimeDebugPaths + listOf("-Os", vectorTarget, "-g", "-gdwarf-4", "-c", vectors.toAbsolutePath().normalize().toString(),
                 "-o", vectorsObject.toString()), FirmwarePhase.RUNTIME, log)
             // Mark references to discarded code with DWARF tombstones. Zero in .debug_info
             // would give several dead functions overlapping ranges starting at address 0.

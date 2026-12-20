@@ -68,6 +68,9 @@ Use `LUCH_JAR`, `LUCH_LLVM_BIN`, `LUCH_QEMU` and `LUCH_OPENOCD` to override path
 
 Start the server task first, then pick a `Luch: attach ... (GDB)` scenario in
 the debug panel. QEMU uses `127.0.0.1:3334`; OpenOCD uses `127.0.0.1:3333`.
+Zed finds ARM GDB through PATH or the user's GDB adapter settings.
+See [the workspace debugging guide](../.zed/README.md) for executable paths
+and the Python-based QEMU profile on port 3335.
 The GDB scenarios attach to the matching `.elf`, not to the `.bin`, so line
 breakpoints and DWARF variables work.
 

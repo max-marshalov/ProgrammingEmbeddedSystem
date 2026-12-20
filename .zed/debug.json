@@ -6,8 +6,14 @@
     "target": "127.0.0.1:3334",
     "program": "$ZED_WORKTREE_ROOT/.zed/build/firmware.elf",
     "cwd": "$ZED_WORKTREE_ROOT",
-    "gdb_path": "gdb-multiarch",
     "build": "Luch: build QEMU debug fixture"
+  },
+  {
+    "label": "Luch: attach to QEMU (TCP)",
+    "adapter": "GDB",
+    "request": "attach",
+    "target": "127.0.0.1:3335",
+    "program": "$ZED_WORKTREE_ROOT/.zed/build/tcp/firmware.elf"
   },
   {
     "label": "Luch: attach to F4 Discovery (OpenOCD)",
@@ -16,7 +22,6 @@
     "target": "127.0.0.1:3333",
     "program": "$ZED_WORKTREE_ROOT/examples/f4discovery-debugger/build/f4discovery-debugger.elf",
     "cwd": "$ZED_WORKTREE_ROOT",
-    "gdb_path": "gdb-multiarch",
     "build": "Luch: build F4 Discovery firmware"
   },
   {
@@ -26,7 +31,6 @@
     "target": "127.0.0.1:3333",
     "program": "$ZED_WORKTREE_ROOT/examples/f4discovery-debug-lab/build/debug-lab.elf",
     "cwd": "$ZED_WORKTREE_ROOT",
-    "gdb_path": "gdb-multiarch",
     "build": "Luch: build F4 Discovery debug lab"
   }
 ]

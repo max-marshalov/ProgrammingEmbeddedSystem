@@ -1,5 +1,6 @@
 package luch.firmware
 
+import luch.CfgConfig
 import luch.CompileResult
 import luch.Compiler
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -40,32 +41,46 @@ class FirmwareBuilderTest {
         val suffix = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) ".exe" else ""
         val dump = requireNotNull(directory).resolve("llvm-dwarfdump$suffix")
         assumeTrue(Files.isRegularFile(dump), "llvm-dwarfdump is unavailable")
-        val ir = """
-            define void @luch_main() {
-              %x = alloca i32
-              store i32 7, ptr %x
-              store i32 8, ptr %x
-              ret void
+        val source = """
+            fn main() {
+                let x: u32 = 7;
+                x = 8;
+                @write_volatile_u32(0x20018000, x);
             }
         """.trimIndent()
+        val main = Files.writeString(temp.resolve("main.luch"), source)
         val elf = temp.resolve("firmware.elf")
         val log = temp.resolve("verify.log")
         for (profile in FirmwareProfile.entries) {
             val binaries = listOf(false, true).map { debug ->
+                val compiled = Compiler.compileProgram(
+                    main.toString(), source.toByteArray(), CfgConfig.forProfile(profile.fileName), debug,
+                )
+                val ir = assertInstanceOf(CompileResult.Success::class.java, compiled, compiled.toString()).llvmIr
                 val built = FirmwareBuilder.build(ir, profile, Path.of("runtime"), directory, debug)
                 val image = assertInstanceOf(FirmwareResult.Success::class.java, built, built.toString())
                 Files.write(elf, image.elf)
-                val process = ProcessBuilder(dump.toString(), "--verify", elf.toString())
-                    .redirectErrorStream(true).redirectOutput(log.toFile()).start()
-                if (!process.waitFor(30, TimeUnit.SECONDS)) {
-                    process.destroyForcibly()
-                    error("llvm-dwarfdump timed out")
+                dwarfDump(log, dump.toString(), "--verify", elf.toString())
+                if (debug) {
+                    val info = dwarfDump(log, dump.toString(), "--debug-info", elf.toString())
+                    assertTrue(info.contains("main.luch"), info)
+                    assertTrue(Regex("""DW_AT_name\s+\("x"\)""").containsMatchIn(info), info)
                 }
-                assertEquals(0, process.exitValue(), Files.readString(log))
                 image.binary
             }
             assertTrue(binaries[1].size > binaries[0].size, "-O0 must preserve the fixture's stores on $profile")
         }
+    }
+
+    private fun dwarfDump(log: Path, vararg command: String): String {
+        val process = ProcessBuilder(*command).redirectErrorStream(true).redirectOutput(log.toFile()).start()
+        if (!process.waitFor(30, TimeUnit.SECONDS)) {
+            process.destroyForcibly()
+            error("llvm-dwarfdump timed out")
+        }
+        val output = Files.readString(log)
+        assertEquals(0, process.exitValue(), output)
+        return output
     }
 
     @Test fun `optimized aggregate stores link with runtime memory helpers`() {
