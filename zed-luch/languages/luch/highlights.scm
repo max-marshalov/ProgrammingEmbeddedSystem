@@ -45,7 +45,8 @@
 
 (identifier) @variable
 
-(attribute_name) @attribute
+(attribute_name
+  (identifier) @attribute)
 (builtin_identifier) @function @function.builtin
 
 (type (base_type (identifier) @type))

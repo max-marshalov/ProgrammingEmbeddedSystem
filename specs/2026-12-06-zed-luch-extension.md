@@ -344,3 +344,4 @@ server`. GDB DAP не управляет QEMU/OpenOCD сам. Все target-ад
   Python-задачи QEMU используют порт 3335 и собственный ELF в .zed/build/tcp.
 
 - 2026-12-23 — review fixes — устранены замечания PR #29: обновлён `extension.toml`, поправлены отступы `switch`, приоритеты операторов/литералы в грамматике, порядок captures в `highlights.scm`, incremental `didChange` и проверка длины в LSP-прокси, поиск `clang` в `PATH` и синхронизированы статусы задач.
+- 2026-12-24 — fixed — `highlights.scm` захватывает `identifier` внутри `attribute_name` как `@attribute`, чтобы имя атрибута не перекрашивалось общим правилом `(identifier) @variable`.
