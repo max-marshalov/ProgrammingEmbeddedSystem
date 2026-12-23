@@ -1,0 +1,15 @@
+id = "luch"
+name = "Luch"
+version = "0.1.0"
+schema_version = 1
+authors = ["Luch contributors"]
+description = "Luch language support for Zed: Tree-sitter grammar, LSP, tasks and debugging"
+repository = "https://github.com/max-marshalov/ProgrammingEmbeddedSystem"
+
+[grammars.luch]
+repository = "https://github.com/max-marshalov/ProgrammingEmbeddedSystem"
+rev = "890dc3ff1232bf090985b31b848bd1f6f0392877"
+path = "zed-luch/tree-sitter-luch"
+
+[language_servers.luch-lsp]
+languages = ["Luch"]

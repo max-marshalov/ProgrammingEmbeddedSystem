@@ -1,0 +1,138 @@
+==================
+types and references
+==================
+
+fn types(
+    a: ref i32,
+    b: mref i32,
+    c: ref [u8],
+    d: mref [u8],
+    e: u8[4],
+    f: ref u8[4][2],
+    g: alias.Value,
+) -> mref [u8] {
+    let local: Point[2] = [Point { x: 0, y: 0 }, Point { x: 1, y: 1 }];
+    let atom: atomic_u32 = 0;
+    return d;
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (base_type))))
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (base_type))))
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (slice_type
+              (type
+                (base_type))))))
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (slice_type
+              (type
+                (base_type))))))
+      (parameter
+        (identifier)
+        (type
+          (array_type
+            (base_type)
+            (array_suffix
+              (expression
+                (primary_expression
+                  (integer_literal)))))))
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (array_type
+              (base_type)
+              (array_suffix
+                (expression
+                  (primary_expression
+                    (integer_literal))))
+              (array_suffix
+                (expression
+                  (primary_expression
+                    (integer_literal))))))))
+      (parameter
+        (identifier)
+        (type
+          (base_type
+            (path
+              (identifier)
+              (identifier))))))
+    (type
+      (reference_type
+        (slice_type
+          (type
+            (base_type)))))
+    (block
+      (let_declaration
+        (identifier)
+        (type
+          (array_type
+            (base_type
+              (identifier))
+            (array_suffix
+              (expression
+                (primary_expression
+                  (integer_literal))))))
+        (expression
+          (primary_expression
+            (array_literal
+              (expression
+                (primary_expression
+                  (struct_literal
+                    (identifier)
+                    (field_initializer_list
+                      (field_initializer
+                        (identifier)
+                        (expression
+                          (primary_expression
+                            (integer_literal))))
+                      (field_initializer
+                        (identifier)
+                        (expression
+                          (primary_expression
+                            (integer_literal))))))))
+              (expression
+                (primary_expression
+                  (struct_literal
+                    (identifier)
+                    (field_initializer_list
+                      (field_initializer
+                        (identifier)
+                        (expression
+                          (primary_expression
+                            (integer_literal))))
+                      (field_initializer
+                        (identifier)
+                        (expression
+                          (primary_expression
+                            (integer_literal))))))))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))
+      (return_statement
+        (expression
+          (primary_expression
+            (identifier)))))))

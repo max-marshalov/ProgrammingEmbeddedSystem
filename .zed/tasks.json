@@ -1,0 +1,94 @@
+[
+  {
+    "label": "Luch: compile current file to LLVM IR",
+    "command": "bash",
+    "args": ["zed-luch/scripts/build-current.sh", "$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "reveal": "no_focus",
+    "hide": "on_success",
+    "use_new_terminal": false
+  },
+  {
+    "label": "Luch: build QEMU debug fixture",
+    "command": "bash",
+    "args": ["zed-luch/scripts/build-qemu.sh"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "reveal": "no_focus",
+    "hide": "on_success",
+    "use_new_terminal": false
+  },
+  {
+    "label": "Luch: start QEMU debug server",
+    "command": "bash",
+    "args": ["zed-luch/scripts/start-qemu.sh", "3334"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "Luch: stop QEMU debug server",
+    "command": "bash",
+    "args": ["zed-luch/scripts/stop-qemu.sh", "3334"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "Luch: build F4 Discovery firmware",
+    "command": "bash",
+    "args": ["examples/f4discovery-debugger/build.sh"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "reveal": "no_focus",
+    "hide": "on_success",
+    "use_new_terminal": false
+  },
+  {
+    "label": "Luch: build F4 Discovery debug lab",
+    "command": "python3",
+    "args": ["examples/f4discovery-debug-lab/build.py"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "reveal": "no_focus",
+    "hide": "on_success",
+    "use_new_terminal": false
+  },
+  {
+    "label": "Luch: start OpenOCD",
+    "command": "bash",
+    "args": ["zed-luch/scripts/start-openocd.sh"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "Luch: stop OpenOCD",
+    "command": "bash",
+    "args": ["zed-luch/scripts/stop-openocd.sh"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "Luch: start QEMU debug demo",
+    "command": "python3",
+    "args": ["compiler/tools/luch_zed.py"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "Luch: start QEMU debug server for current main.luch",
+    "command": "python3",
+    "args": ["compiler/tools/luch_zed.py", "$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  }
+]

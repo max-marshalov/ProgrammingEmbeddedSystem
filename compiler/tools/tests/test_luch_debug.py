@@ -1,4 +1,5 @@
 import os
+import re
 from contextlib import nullcontext
 import importlib.util
 from pathlib import Path
@@ -17,6 +18,27 @@ RUNNER = COMPILER / "tools/luch_debug.py"
 FIXTURE = COMPILER / "src/test/resources/debugger"
 
 
+def render_session(source):
+    locations = {}
+    for file in sorted(source.glob("*.luch")):
+        for line, text in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+            marker = re.search(r"// ([A-Z_]+)$", text)
+            if marker:
+                name = marker[1]
+                if name in locations:
+                    raise ValueError(f"Duplicate debug marker: {name}")
+                locations[name] = line
+    template = (source / "session.gdb").read_text(encoding="utf-8")
+    return re.sub(r"@([A-Z_]+)@", lambda marker: str(locations[marker[1]]), template), locations
+
+
+class DebuggerFixtureTest(unittest.TestCase):
+    def test_all_session_markers_resolve(self):
+        session, _ = render_session(FIXTURE)
+        self.assertNotRegex(session, r"@[A-Z_]+@")
+        self.assertRegex(session, r"break calc\.luch:\d+")
+
+
 @unittest.skipUnless(os.environ.get("LUCH_DEBUG_TEST_JAR"), "set LUCH_DEBUG_TEST_JAR to the built compiler JAR")
 class DebuggerTest(unittest.TestCase):
     @classmethod
@@ -26,7 +48,9 @@ class DebuggerTest(unittest.TestCase):
         cls.work = Path(scratch.name)
         source = cls.work / "модули с пробелами"
         shutil.copytree(FIXTURE, source)
-        cls.session = source / "session.gdb"
+        session, cls.locations = render_session(source)
+        cls.session = cls.work / "session.gdb"
+        cls.session.write_text(session, encoding="utf-8")
         cls.elf = cls.work / "game.elf"
         cls.binary = cls.work / "game.bin"
         llvm = os.environ.get("LUCH_LLVM_BIN", "/usr/lib/llvm-23/bin")
@@ -73,7 +97,7 @@ class DebuggerTest(unittest.TestCase):
         data = bytearray(self.binary.read_bytes())
         data[-1] ^= 1
         damaged.write_bytes(data)
-        result = self.invoke("--bin", damaged, "--batch", FIXTURE / "session.gdb")
+        result = self.invoke("--bin", damaged, "--batch", self.session)
         self.assertNotEqual(0, result.returncode)
         self.assertIn("BIN bytes do not match", result.stderr)
 
@@ -99,7 +123,7 @@ class DebuggerTest(unittest.TestCase):
         self.assertIn("no unique LUCH_RTOS descriptor", result.stderr)
 
     def test_mi2_reads_same_source_variable(self):
-        requests = "1-break-insert calc.luch:8\n2-exec-continue\n3-data-evaluate-expression count\n4-gdb-exit\n"
+        requests = f"1-break-insert calc.luch:{self.locations['LEAF_STOP']}\n2-exec-continue\n3-data-evaluate-expression count\n4-gdb-exit\n"
         result = subprocess.run(self.cmd + ["--mi"], input=requests, text=True,
                                 capture_output=True, timeout=30, cwd=self.work)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
@@ -117,7 +141,7 @@ class DebuggerTest(unittest.TestCase):
                 self.assertRegex(address, r"^127\.0\.0\.1:[0-9]+$")
                 gdb = os.environ.get("LUCH_GDB", "gdb-multiarch")
                 result = subprocess.run([gdb, "-nx", "-batch", snapshot, "-ex", f"target remote {address}",
-                                         "-x", FIXTURE / "session.gdb"], text=True, capture_output=True,
+                                         "-x", self.session], text=True, capture_output=True,
                                         cwd=self.work, timeout=20)
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
                 self.assertIn("Luch GDB source-level checks passed.", result.stdout)

@@ -1,3 +1,7 @@
+set pagination off
+set confirm off
+set breakpoint pending off
+# At an initializer, value is still the previously visible binding.
 break main.luch:@INNER_INIT@
 break main.luch:@INNER_VALUE@
 break main.luch:@REBIND_INIT@

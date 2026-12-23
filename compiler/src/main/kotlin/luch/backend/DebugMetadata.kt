@@ -8,7 +8,6 @@ import luch.semantics.ScalarType
 import luch.semantics.SourceSpan
 import luch.semantics.byteAlignment
 import luch.semantics.byteSize
-import java.nio.file.Path
 
 /** Debug records share the checked program's types, source coordinates and ABI layout. */
 internal class DebugMetadata(private val checked: CheckedProgram, private val sources: DebugSources) {
@@ -49,12 +48,13 @@ internal class DebugMetadata(private val checked: CheckedProgram, private val so
     }
 
     private fun unit(filename: String): UnitInfo = units.getOrPut(filename) {
-        val path = Path.of(filename).toAbsolutePath().normalize()
-        val file = node("!DIFile(filename: ${quoted(path.fileName.toString())}, directory: ${quoted(path.parent.toString())})")
+        val path = sources.debugPath(filename)
+        val name = if (path.isAbsolute) path.fileName.toString() else path.joinToString("/")
+        val directory = if (path.isAbsolute) path.parent.toString() else "."
+        val file = node("!DIFile(filename: ${quoted(name)}, directory: ${quoted(directory)})")
         UnitInfo(file, node(""), mutableListOf())
     }
 
-    // In C mode GDB uses an explicit DW_AT_linkage_name for source lookup too.
     // ELF symbols carry the mangled ABI names; DWARF carries the Luch spellings.
     fun function(decl: FunctionDecl): String {
         val unit = unit(decl.span.file)

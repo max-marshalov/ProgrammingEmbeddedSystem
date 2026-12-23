@@ -37,3 +37,14 @@ __pycache__/
 
 # Optional project-local Windows LLVM toolchain for the VS Code firmware build.
 /.tools/llvm-23.1/
+
+# Zed project-local build artifacts.
+/.zed/build/
+
+# Rust and Node build caches for the Zed extension.
+/zed-luch/target/
+/zed-luch/node_modules/
+
+# Local compiler diagnostics and Python bytecode.
+/compiler/maven-verify.log
+__pycache__/

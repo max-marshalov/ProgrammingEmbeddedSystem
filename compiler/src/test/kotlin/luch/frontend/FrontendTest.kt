@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
 import java.util.BitSet
 
 class FrontendTest {
@@ -71,6 +72,17 @@ class FrontendTest {
         assertEquals(1 to 11, positions.position(function.nameSpan))
         assertEquals(2 to 13, positions.position(local.nameSpan))
         assertEquals(2 to 25, positions.position(local.initializer.span))
+    }
+
+    @Test fun `debug source paths are stable beneath a remapped root`() {
+        val relative = Path.of("src", "module", "main.luch")
+        for (checkout in listOf("first-checkout", "other checkout")) {
+            val root = Path.of(checkout).toAbsolutePath().normalize()
+            val rootFile = root.resolve(relative).toString()
+            val sources = DebugSources(rootFile, emptyMap(), emptyMap(), 32, root)
+            assertEquals(relative, sources.debugPath(rootFile))
+            assertEquals(Path.of("main.luch"), sources.debugPath(root.resolve("main.luch").toString()))
+        }
     }
 
     @Test fun `all precedence boundaries and equal priority operators associate left`() {
