@@ -8,7 +8,7 @@ repository = "https://github.com/max-marshalov/ProgrammingEmbeddedSystem"
 
 [grammars.luch]
 repository = "https://github.com/max-marshalov/ProgrammingEmbeddedSystem"
-rev = "feat/zed-integration"
+rev = "890dc3ff1232bf090985b31b848bd1f6f0392877"
 path = "zed-luch/tree-sitter-luch"
 
 [language_servers.luch-lsp]
