@@ -1,6 +1,6 @@
 # T-20261206-zed-luch-grammar — Tree-sitter-грамматика и Zed-запросы для Luch
 
-- **Status:** in-progress
+- **Status:** done
 - **Spec:** R-ZED-1
 - **Blocked by:** none (Zed smoke требует окружения пользователя)
 - **Model:** opencode/deepseek-v4.1-flash-free

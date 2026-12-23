@@ -1,6 +1,6 @@
 # T-20261206-zed-luch-extension — Упаковка Zed-расширения Luch
 
-- **Status:** in-progress
+- **Status:** done
 - **Spec:** R-ZED-1
 - **Blocked by:** T-20261206-zed-luch-grammar; Zed install требует окружения
   пользователя
