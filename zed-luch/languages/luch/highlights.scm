@@ -43,10 +43,10 @@
 (line_comment) @comment
 (block_comment) @comment
 
+(identifier) @variable
+
 (attribute_name) @attribute
 (builtin_identifier) @function @function.builtin
-
-(identifier) @variable
 
 (type (base_type (identifier) @type))
 (reference_type ["ref" "mref"] @keyword)
@@ -71,7 +71,9 @@
 (enum_variant type: (identifier) @type)
 (enum_variant name: (identifier) @variant)
 (enum_variant_declaration name: (identifier) @variant)
-(path (identifier) @type)
+(type (base_type (path (identifier) @type)))
+(struct_literal type: (identifier) @type)
+(struct_literal type: (path (identifier) @type))
 
 [
   "+"

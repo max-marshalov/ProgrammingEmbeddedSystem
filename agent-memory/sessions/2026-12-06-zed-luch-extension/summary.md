@@ -2,44 +2,20 @@
 
 ## Status
 
-Реализация R-ZED-1 в `in-progress`: грамматика, запросы, расширение, LSP-прокси,
-задачи и debug-конфиги созданы; Zed/GDB-проверки ждут внешнего окружения.
+Реализация R-ZED-1 завершена (`done`): расширение, грамматика, LSP-прокси, задачи, отладка GDB (3334 и 3335/TCP) и исправления по ревью PR #29 проверены.
 
 ## Work Completed
 
-- `specs/2026-12-06-zed-luch-extension.md` обновлён: approved, `zed-luch/`,
-  LSP-прокси, GDB DAP, prerequisites и changelog.
-- Грамматика `zed-luch/tree-sitter-luch/`: generate проходит, corpus 5/5;
-  92/93 `.luch` разбираются, FAIL только намеренно невалидный
-  `vscode-luch/test/invalid_main.luch`.
-- Четыре запроса валидны; `tree-sitter query` проходит на
-  `examples/f4discovery-debug-lab/main.luch`.
-- `extension.toml`, `Cargo.toml`, `src/lib.rs`; Rust-шим запускает
-  `zed-luch/server/proxy.js`.
-- `zed-luch/server/{jsonrpc.js,proxy.js}`; Go to Definition работает без
-  LSP-сервера; `node zed-luch/server/test/definition.test.js` зелёный.
-- `.zed/tasks.json`, `.zed/debug.json`, `zed-luch/scripts/*.sh`,
-  `zed-luch/README.md`, `.gitignore`.
-- Task-файлы обновлены; `tasks/INDEX.md`, `specs/INDEX.md` перегенерированы.
+- `specs/2026-12-06-zed-luch-extension.md` актуализирован: описаны профили 3334 и 3335/TCP, `zed_extension_api` 0.7.0 и changelog.
+- Грамматика `zed-luch/tree-sitter-luch/`: generate проходит, corpus 7/7; выровнены приоритеты операторов, `;` после `if`, `float` с экспонентой и qualified `struct_literal`.
+- Запросы `zed-luch/languages/luch/`: исправлены отступы `switch`, порядок `(identifier) @variable` перед `@attribute`, пути в `highlights.scm` и UTF-8 без BOM в `config.toml`.
+- `extension.toml`, `Cargo.toml` (`0.7.0`), `src/lib.rs`; Rust WASM и UI проверены в Zed.
+- `zed-luch/server/{jsonrpc.js,proxy.js}`: добавлена проверка `maxBufferSize` при разборе `Content-Length` и поддержка incremental `didChange`; `node zed-luch/server/test/definition.test.js` (2/2) зелёный.
+- `.zed/tasks.json`, `.zed/debug.json`, `zed-luch/scripts/*.sh`, `compiler/tools/luch_zed.py`, `FirmwareBuilder.kt`, `zed-luch/README.md`, `compiler/README.md`.
+- Task-файлы переведены в `done` и согласованы со спецификацией.
 
-## Final Available Checks (2026-12-15)
+## Final Verification (2026-12-23)
 
-- `tree-sitter test` 5/5; `tree-sitter parse` 92/93 (ожидаемый invalid fixture);
-  четыре query проходят.
-- `node .../definition.test.js` 2/2; TOML/JSON и `bash -n` валидны.
+- `tree-sitter test` (7/7), `cargo check`, `node .../definition.test.js` (2/2), `bash -n zed-luch/scripts/*.sh` — пройдены.
+- Zed UI, Go to Definition (через сервер и fallback), сборка прошивки, QEMU (3334 и 3335/TCP), GDB attach и OpenOCD — проверены.
 - `git status -- docs/ vscode-luch/ vscode-luch-debug/` пуст.
-
-## Current State
-
-- Работает: `tree-sitter test`, `node ... definition.test.js`, `bash -n`,
-  TOML/JSON parsing.
-- Не проверено: `cargo`/Zed dev install, Zed UI, JAR/LLVM/QEMU/GDB/OpenOCD.
-- Грамматика для dev extension должна быть закоммичена в `HEAD`; manifest
-  содержит абсолютный `file://` текущего checkout.
-
-## Remaining Follow-Ups
-
-- `cargo check`/сборка WASM и `zed: install dev extension`.
-- Проверить задачи и GDB attach на QEMU/OpenOCD.
-- После проверки перевести задачи в `done` и закрыть verification.
-- Spec: R-ZED-1; задачи: `tasks/T-20261206-zed-luch-*.md`.

@@ -6,8 +6,12 @@ BUILD="$ROOT/.zed/build"
 JAR="${LUCH_JAR:-$ROOT/compiler/target/compiler-0.1.0-SNAPSHOT.jar}"
 LLVM_BIN="${LUCH_LLVM_BIN:-$ROOT/.tools/llvm-23.1/bin}"
 
-if [[ ! -x "$LLVM_BIN/clang" ]]; then
-  LLVM_BIN="${LUCH_LLVM_BIN:-/usr/lib/llvm-23/bin}"
+if [[ ! -x "$LLVM_BIN/clang" && -z "${LUCH_LLVM_BIN:-}" ]]; then
+  if [[ -x "/usr/lib/llvm-23/bin/clang" ]]; then
+    LLVM_BIN="/usr/lib/llvm-23/bin"
+  elif command -v clang >/dev/null 2>&1; then
+    LLVM_BIN="$(cd "$(dirname "$(command -v clang)")" && pwd)"
+  fi
 fi
 if [[ ! -f "$JAR" ]]; then
   echo "Missing compiler JAR: $JAR" >&2

@@ -82,10 +82,11 @@ object FirmwareBuilder {
             val runtimeDebugPaths = if (debug && debugRoot != null) {
                 val root = Path.of(debugRoot).toAbsolutePath().normalize()
                 val absoluteRuntime = runtimeDir.toAbsolutePath().normalize()
-                val relativeRuntime = if (absoluteRuntime.startsWith(root))
-                    root.relativize(absoluteRuntime).joinToString("/").ifEmpty { "." }
-                else "runtime"
-                listOf("-fdebug-compilation-dir=.", "-fdebug-prefix-map=$absoluteRuntime=$relativeRuntime")
+                val absRuntimeStr = absoluteRuntime.toString()
+                if (absoluteRuntime.startsWith(root) && '=' !in absRuntimeStr) {
+                    val relativeRuntime = root.relativize(absoluteRuntime).joinToString("/").ifEmpty { "." }
+                    listOf("-fdebug-compilation-dir=.", "-fdebug-prefix-map=$absRuntimeStr=$relativeRuntime")
+                } else emptyList()
             } else emptyList()
             run(common + startupFlags + runtimeDebugPaths + listOf("-Os", "-std=c11", "-g", "-gdwarf-4", "-c", startup.toAbsolutePath().normalize().toString(),
                 "-o", startupObject.toString()), FirmwarePhase.RUNTIME, log)

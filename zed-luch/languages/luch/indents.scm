@@ -21,6 +21,3 @@
 (array_literal
   "[" @start
   "]" @end) @indent
-
-(switch_statement
-  (switch_arm) @outdent)

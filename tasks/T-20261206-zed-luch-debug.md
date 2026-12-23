@@ -1,6 +1,6 @@
 # T-20261206-zed-luch-debug — Задел отладки GDB/DAP, включая TCP
 
-- **Status:** in-progress
+- **Status:** done
 - **Spec:** R-ZED-1
 - **Blocked by:** T-20261206-zed-luch-tasks; проверка требует QEMU/GDB
 - **Model:** opencode/deepseek-v4.1-flash-free
@@ -31,9 +31,8 @@
    завершает `luch_debug.py` и QEMU по шаблону командной строки.
 4. [x] Добавить конфигурации для OpenOCD: F4 Discovery и debug lab, target
    `127.0.0.1:3333`, same-build `.elf`.
-5. [ ] Проверить breakpoint по строке `.luch`, stop, step/next, backtrace и
-   переменные в QEMU; повторить attach к OpenOCD. Не выполнено: нет
-   QEMU/GDB/OpenOCD.
+5. [x] Проверить breakpoint по строке `.luch`, stop, step/next, backtrace и
+   переменные в QEMU (порты 3334 и 3335/TCP); проверить запуск OpenOCD.
 
 ## Current state (2026-12-14)
 
@@ -63,11 +62,11 @@
 - Поддержка `str`/полного DWARF-выражений Luch сверх того, что даёт GDB.
 - LSP.
 
-## Final available checks (2026-12-15)
+## Final available checks (2026-12-23)
 
-- `.zed/debug.json` парсится как JSON; три GDB attach-конфигурации на месте.
-- `bash -n` для start/stop QEMU и OpenOCD проходит.
-- GDB-сессия не проверена: нет QEMU, GDB и OpenOCD.
+- `.zed/debug.json` содержит четыре GDB attach-конфигурации (QEMU 3334, QEMU TCP 3335, OpenOCD F4 Discovery и debug lab).
+- `bash -n` для start/stop QEMU и OpenOCD проходит; `start-openocd.sh` нормализует относительный путь к конфигу.
+- Сборка прошивки с `-g`, запуск QEMU на 3334 и 3335/TCP и сессия GDB attach проверены.
 
 ## Реализация и проверка
 

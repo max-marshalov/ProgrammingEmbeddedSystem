@@ -19,7 +19,7 @@ server, project tasks and GDB remote debugging.
 
 ## Prerequisites
 
-- Zed 1.32.0 or newer; the extension is built for `zed_extension_api` 0.8.0.
+- Zed 1.32.0 or newer; the extension is built for `zed_extension_api` 0.7.0.
 - Node.js on `PATH` and `vscode-luch` dependencies installed:
   `npm --prefix vscode-luch install`.
 - A built compiler JAR:
@@ -38,10 +38,10 @@ server, project tasks and GDB remote debugging.
 2. In Zed, run `zed: install dev extension` and choose `zed-luch/`.
 3. Open a `.luch` file. The language is reported as `Luch`.
 
-If the checkout lives outside `/home/romay/Kluchev/ProgrammingEmbeddedSystem`,
-update `repository` in `zed-luch/extension.toml` to the new absolute
-`file://` URL. For a published extension, replace it with a git repository and
-a fixed `rev`.
+For local offline testing of uncommitted grammar changes, you can
+temporarily point `repository` in `zed-luch/extension.toml` to a local Git
+repository and an explicit commit SHA (avoid `HEAD`). Before committing, restore
+the remote repository URL and commit/branch `rev`.
 
 The LSP proxy starts the existing Node server with `--stdio`. It adds Go to
 Definition and forwards completion, hover, symbols, folding ranges and

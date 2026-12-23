@@ -250,3 +250,101 @@ fn control(x: u32, mode: Mode) -> u32 {
         (expression
           (primary_expression
             (identifier)))))))
+
+==================
+switch labels and trailing semicolon on if
+==================
+
+fn switch_extra(n: i32, flag: bool) -> i32 {
+    let res: i32 = 0;
+    if flag {
+        res = 1;
+    };
+    switch n {
+        0 | -1 => { res = 10; }
+        LIMIT => { res = 20; }
+        _ => { res = 30; }
+    }
+    return res;
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type
+          (base_type)))
+      (parameter
+        (identifier)
+        (type
+          (base_type))))
+    (type
+      (base_type))
+    (block
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (integer_literal))))
+      (if_statement
+        (expression
+          (primary_expression
+            (identifier)))
+        (block
+          (assignment_statement
+            (expression
+              (primary_expression
+                (identifier)))
+            (expression
+              (primary_expression
+                (integer_literal))))))
+      (switch_statement
+        (expression
+          (primary_expression
+            (identifier)))
+        (switch_arm
+          (switch_label
+            (integer_literal))
+          (switch_label
+            (unary_expression
+              (expression
+                (primary_expression
+                  (integer_literal)))))
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal))))))
+        (switch_arm
+          (switch_label
+            (identifier))
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal))))))
+        (switch_arm
+          (block
+            (assignment_statement
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (integer_literal)))))))
+      (return_statement
+        (expression
+          (primary_expression
+            (identifier)))))))

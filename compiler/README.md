@@ -137,6 +137,8 @@ quit
 LUCH_DEBUG_TEST_JAR=target/compiler-0.1.0-SNAPSHOT.jar python3 -m unittest discover -s tools/tests -p test_luch_debug.py
 ```
 
+#### Ручной запуск сервера отладки
+
 Для клиента GDB/MI2 передайте `--mi`. Для редактора, который запускает собственный
 GDB, используйте `--serve 3334`. Скрипт напечатает адрес `127.0.0.1:3334` и
 путь к копии ELF для текущего сеанса. В конфигурации редактора укажите этот ELF

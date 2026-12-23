@@ -128,9 +128,11 @@ function handleClientMessage(message) {
     const params = message.params || {};
     const document = params.textDocument;
     const changes = params.contentChanges || [];
-    const fullText = [...changes].reverse().find(change => typeof change.text === 'string');
-    if (document && typeof document.uri === 'string' && fullText) {
-      documents.set(document.uri, fullText.text);
+    if (document && typeof document.uri === 'string' && Array.isArray(changes)) {
+      const currentText = documentText(document.uri);
+      if (currentText !== null) {
+        documents.set(document.uri, applyContentChanges(currentText, changes));
+      }
     }
     sendToServer(message);
     return;
@@ -306,6 +308,39 @@ function findDefinition(params) {
   }
 
   return null;
+}
+
+function positionToOffset(text, position) {
+  let line = 0;
+  let offset = 0;
+  while (line < position.line && offset < text.length) {
+    const nextNewline = text.indexOf('\n', offset);
+    if (nextNewline < 0) {
+      return text.length;
+    }
+    offset = nextNewline + 1;
+    line += 1;
+  }
+  const lineEnd = text.indexOf('\n', offset);
+  const maxOffset = lineEnd < 0 ? text.length : lineEnd;
+  return Math.min(offset + Math.max(position.character, 0), maxOffset);
+}
+
+function applyContentChanges(text, changes) {
+  let updated = text;
+  for (const change of changes) {
+    if (!change || typeof change.text !== 'string') {
+      continue;
+    }
+    if (!change.range) {
+      updated = change.text;
+      continue;
+    }
+    const start = positionToOffset(updated, change.range.start);
+    const end = positionToOffset(updated, change.range.end);
+    updated = updated.slice(0, start) + change.text + updated.slice(end);
+  }
+  return updated;
 }
 
 function documentText(uri) {

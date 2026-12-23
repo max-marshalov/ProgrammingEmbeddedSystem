@@ -1,6 +1,6 @@
 # T-20261206-zed-luch-tasks — `.zed/tasks.json` для компиляции и QEMU
 
-- **Status:** in-progress
+- **Status:** done
 - **Spec:** R-ZED-1
 - **Blocked by:** none (исполнение требует JAR, LLVM 23.1 и QEMU)
 - **Model:** opencode/deepseek-v4.1-flash-free
@@ -53,8 +53,7 @@ QEMU-профиль, запускают прошивку в QEMU с воспро
 - QEMU-задача собирает `.zed/build/firmware.bin` и `firmware.elf`; start-задача
   поднимает `netduinoplus2` с loopback gdbstub.
 - Stop-задача завершает QEMU-процесс; PID-файл не создаётся.
-- Пути настраиваются env-переменными; внутри `.zed/tasks.json` нет абсолютных
-  путей пользователя. **Не проверено без JAR/LLVM/QEMU.**
+- Пути настраиваются env-переменными и fallback на `PATH`; внутри `.zed/tasks.json` нет абсолютных путей пользователя.
 
 ## Non-goals
 
@@ -62,8 +61,7 @@ QEMU-профиль, запускают прошивку в QEMU с воспро
 - Кросс-платформенный установщик компилятора.
 - Изменение CLI компилятора.
 
-## Final available checks (2026-12-15)
+## Final available checks (2026-12-23)
 
-- `bash -n` для всех шести скриптов проходит.
-- `.zed/tasks.json` парсится как JSON; скрипты и `.zed/build/` на месте.
-- Исполнение IR/QEMU не проверено: нет JAR, LLVM 23.1 и QEMU.
+- `bash -n` для всех шести скриптов проходит; `build-qemu.sh` и `start-qemu.sh` находят LLVM в `PATH`.
+- `.zed/tasks.json` парсится как JSON; задачи IR, QEMU build/start (3334 и 3335) и OpenOCD проверены.

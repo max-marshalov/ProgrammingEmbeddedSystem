@@ -36,6 +36,11 @@ class MessageReader {
 
       const length = Number(match[1]);
       const bodyStart = headerEnd + 4;
+      if (!Number.isFinite(length) || bodyStart + length > this.maxBufferSize) {
+        process.stderr.write(`luch-lsp-proxy: invalid or oversized Content-Length: ${match[1]}\n`);
+        this.buffer = Buffer.alloc(0);
+        return;
+      }
       if (this.buffer.length < bodyStart + length) {
         return;
       }

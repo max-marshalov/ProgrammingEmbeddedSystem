@@ -9,5 +9,6 @@ if [[ ! -f "$CONFIG" ]]; then
   exit 1
 fi
 
+CONFIG="$(cd "$(dirname "$CONFIG")" && pwd)/$(basename "$CONFIG")"
 cd "$(dirname "$CONFIG")"
 exec "${LUCH_OPENOCD:-openocd}" -f "$CONFIG"

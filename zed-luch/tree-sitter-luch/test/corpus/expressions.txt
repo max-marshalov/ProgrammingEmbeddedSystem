@@ -219,3 +219,218 @@ fn expressions(a: i32, b: i32, buf: ref [u8]) -> i32 {
                     (expression
                       (primary_expression
                         (integer_literal)))))))))))))
+
+==================
+call qualified struct scientific float and operators
+==================
+
+fn ops(a: i32, b: i32, ptr: ref i32) -> i32 {
+    let c: i32 = helper(a, b);
+    let q: utils.Point = utils.Point { x: 1, y: 2 };
+    let f1: float = 1e5;
+    let f2: float = 1E-3;
+    let u: i32 = -a + ~b + *ptr;
+    let flag: bool = !false;
+    let bits: i32 = (a << 2) >> 1 | (a ^ b) & 0xFF;
+    let sat: i32 = (a +| b) -| (a / b % 3);
+    return c + sat + bits + u;
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type
+          (base_type)))
+      (parameter
+        (identifier)
+        (type
+          (base_type)))
+      (parameter
+        (identifier)
+        (type
+          (reference_type
+            (base_type)))))
+    (type
+      (base_type))
+    (block
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (call_expression
+            (expression
+              (primary_expression
+                (identifier)))
+            (argument_list
+              (expression
+                (primary_expression
+                  (identifier)))
+              (expression
+                (primary_expression
+                  (identifier)))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type
+            (path
+              (identifier)
+              (identifier))))
+        (expression
+          (primary_expression
+            (struct_literal
+              (path
+                (identifier)
+                (identifier))
+              (field_initializer_list
+                (field_initializer
+                  (identifier)
+                  (expression
+                    (primary_expression
+                      (integer_literal))))
+                (field_initializer
+                  (identifier)
+                  (expression
+                    (primary_expression
+                      (integer_literal)))))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (float_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (primary_expression
+            (float_literal))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (binary_expression
+            (expression
+              (binary_expression
+                (expression
+                  (unary_expression
+                    (expression
+                      (primary_expression
+                        (identifier)))))
+                (expression
+                  (unary_expression
+                    (expression
+                      (primary_expression
+                        (identifier)))))))
+            (expression
+              (unary_expression
+                (expression
+                  (primary_expression
+                    (identifier))))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (unary_expression
+            (expression
+              (primary_expression
+                (boolean_literal))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (binary_expression
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (parenthesized_expression
+                      (expression
+                        (binary_expression
+                          (expression
+                            (primary_expression
+                              (identifier)))
+                          (expression
+                            (primary_expression
+                              (integer_literal))))))))
+                (expression
+                  (primary_expression
+                    (integer_literal)))))
+            (expression
+              (binary_expression
+                (expression
+                  (primary_expression
+                    (parenthesized_expression
+                      (expression
+                        (binary_expression
+                          (expression
+                            (primary_expression
+                              (identifier)))
+                          (expression
+                            (primary_expression
+                              (identifier))))))))
+                (expression
+                  (primary_expression
+                    (integer_literal))))))))
+      (let_declaration
+        (identifier)
+        (type
+          (base_type))
+        (expression
+          (binary_expression
+            (expression
+              (primary_expression
+                (parenthesized_expression
+                  (expression
+                    (binary_expression
+                      (expression
+                        (primary_expression
+                          (identifier)))
+                      (expression
+                        (primary_expression
+                          (identifier))))))))
+            (expression
+              (primary_expression
+                (parenthesized_expression
+                  (expression
+                    (binary_expression
+                      (expression
+                        (binary_expression
+                          (expression
+                            (primary_expression
+                              (identifier)))
+                          (expression
+                            (primary_expression
+                              (identifier)))))
+                      (expression
+                        (primary_expression
+                          (integer_literal)))))))))))
+      (return_statement
+        (expression
+          (binary_expression
+            (expression
+              (binary_expression
+                (expression
+                  (binary_expression
+                    (expression
+                      (primary_expression
+                        (identifier)))
+                    (expression
+                      (primary_expression
+                        (identifier)))))
+                (expression
+                  (primary_expression
+                    (identifier)))))
+            (expression
+              (primary_expression
+                (identifier)))))))))

@@ -69,6 +69,7 @@ test('adds definitionProvider and resolves definitions across files', async t =>
   const initialize = await waitFor(message => message.id === 1);
   assert.equal(initialize.result.capabilities.definitionProvider, true);
   assert.equal(initialize.result.capabilities.hoverProvider, true);
+  assert.equal(initialize.result.serverInfo.name, 'fake-luch-lsp');
 
   writeMessage(proxy.stdin, {
     jsonrpc: '2.0',
@@ -85,11 +86,28 @@ test('adds definitionProvider and resolves definitions across files', async t =>
 
   writeMessage(proxy.stdin, {
     jsonrpc: '2.0',
+    method: 'textDocument/didChange',
+    params: {
+      textDocument: { uri: mainUri, version: 2 },
+      contentChanges: [
+        {
+          range: {
+            start: { line: 0, character: 0 },
+            end: { line: 0, character: 0 },
+          },
+          text: '// header comment\n',
+        },
+      ],
+    },
+  });
+
+  writeMessage(proxy.stdin, {
+    jsonrpc: '2.0',
     id: 2,
     method: 'textDocument/definition',
     params: {
       textDocument: { uri: mainUri },
-      position: { line: 1, character: 5 },
+      position: { line: 2, character: 5 },
     },
   });
 

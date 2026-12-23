@@ -301,12 +301,13 @@ module.exports = grammar({
 
     continue_statement: $ => seq('continue', ';'),
 
-    if_statement: $ => seq(
+    if_statement: $ => prec.right(seq(
       'if',
       field('condition', $.expression),
       field('body', $.block),
       optional(seq('else', choice($.block, $.if_statement))),
-    ),
+      optional(';'),
+    )),
 
     while_statement: $ => seq(
       'while',
@@ -385,11 +386,8 @@ module.exports = grammar({
       prec.left(1, seq($.expression, '||', $.expression)),
       prec.left(2, seq($.expression, '&&', $.expression)),
       prec.left(3, seq($.expression, choice('==', '!=', '<', '<=', '>', '>='), $.expression)),
-      prec.left(4, seq($.expression, choice('|', '^'), $.expression)),
-      prec.left(5, seq($.expression, '&', $.expression)),
-      prec.left(6, seq($.expression, choice('<<', '>>'), $.expression)),
-      prec.left(7, seq($.expression, choice('+|', '-|', '+', '-'), $.expression)),
-      prec.left(8, seq($.expression, choice('*', '/', '%'), $.expression)),
+      prec.left(4, seq($.expression, choice('+|', '-|', '+', '-', '|', '^'), $.expression)),
+      prec.left(5, seq($.expression, choice('*', '/', '%', '<<', '>>', '&'), $.expression)),
     ),
 
     cast_expression: $ => prec.left(9, seq(
@@ -467,7 +465,7 @@ module.exports = grammar({
     ),
 
     struct_literal: $ => seq(
-      field('type', $.identifier),
+      field('type', choice($.identifier, $.path)),
       '{',
       optional($.field_initializer_list),
       '}',
@@ -506,11 +504,9 @@ module.exports = grammar({
       optional(choice('i8', 'i16', 'i32', 'u8', 'u16', 'u32')),
     )),
 
-    float_literal: $ => token(prec(1, seq(
-      /[0-9][0-9_]*/,
-      '.',
-      /[0-9][0-9_]*/,
-      optional(/[eE][+-]?[0-9][0-9_]*/),
+    float_literal: $ => token(prec(1, choice(
+      seq(/[0-9][0-9_]*/, '.', /[0-9][0-9_]*/, optional(/[eE][+-]?[0-9][0-9_]*/)),
+      seq(/[0-9][0-9_]*/, /[eE][+-]?[0-9][0-9_]*/),
     ))),
 
     string_literal: $ => token(seq(

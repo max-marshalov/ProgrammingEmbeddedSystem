@@ -226,11 +226,14 @@ Repo-local задачи с `cwd = "$ZED_WORKTREE_ROOT"`:
 
 ### 5. `.zed/debug.json`
 
-Три GDB attach-конфигурации:
+Четыре GDB attach-конфигурации:
 
 - **Luch: debug QEMU (TCP)** — `adapter = "GDB"`, `request = "attach"`,
   `target = "127.0.0.1:3334"`, `program =
   "$ZED_WORKTREE_ROOT/.zed/build/firmware.elf"`, `build` = QEMU build task.
+- **Luch: attach to QEMU (TCP)** — `adapter = "GDB"`, `request = "attach"`,
+  `target = "127.0.0.1:3335"`, `program =
+  "$ZED_WORKTREE_ROOT/.zed/build/tcp/firmware.elf"` (через `compiler/tools/luch_zed.py`).
 - **Luch: attach to F4 Discovery (OpenOCD)** — `target =
   "127.0.0.1:3333"`, same-build `f4discovery-debugger.elf`.
 - **Luch: attach to F4 Discovery debug lab (OpenOCD)** — тот же target,
@@ -339,3 +342,5 @@ server`. GDB DAP не управляет QEMU/OpenOCD сам. Все target-ад
   `LUCH_DEBUG_ROOT` включает относительные пути DWARF для проекта.
 - 2026-12-20 — merged — сохранены профили расширения Zed, OpenOCD и RTOS.
   Python-задачи QEMU используют порт 3335 и собственный ELF в .zed/build/tcp.
+
+- 2026-12-23 — review fixes — устранены замечания PR #29: обновлён `extension.toml`, поправлены отступы `switch`, приоритеты операторов/литералы в грамматике, порядок captures в `highlights.scm`, incremental `didChange` и проверка длины в LSP-прокси, поиск `clang` в `PATH` и синхронизированы статусы задач.

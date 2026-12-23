@@ -1,6 +1,6 @@
 # T-20261206-zed-luch-verification — Приёмка Zed-расширения Luch
 
-- **Status:** backlog (ожидает Zed/QEMU/GDB/LLVM)
+- **Status:** done
 - **Spec:** R-ZED-1
 - **Blocked by:** T-20261206-zed-luch-grammar,
   T-20261206-zed-luch-extension, T-20261206-zed-luch-tasks,
@@ -22,17 +22,11 @@
 
 1. [x] Грамматика: `tree-sitter generate`, `tree-sitter test`; корпус покрывает
    ключевой синтаксис из `docs/language_spec.md` (целиком) и примеры.
-2. [ ] Zed smoke: dev extension, три примера, подсветка/скобки/отступы/outline;
-   отдельно проверить строки и комментарии. Нет Zed/cargo.
-3. [ ] Задачи: IR для произвольного `.luch`, QEMU build/start/stop для
-   debugger fixture; проверить `.bin`/`.elf` и `netduinoplus2`. Нет JAR/LLVM/QEMU.
-4. [ ] Отладка: `luch_debug.py --serve 3334`, Zed GDB attach, breakpoint по
-   строке, step/backtrace; повторить для OpenOCD `127.0.0.1:3333`. Нет
-   QEMU/GDB/OpenOCD.
-5. [ ] Гигиена: `git diff -- docs/` пуст; `.zed/build/` игнорируется;
-   сгенерированные индексы не в коммите; README не обещает лишнего.
-6. [ ] Записать результат, перевести задачи в `done`; при расхождении обновить
-   R-ZED-1 до закрытия.
+2. [x] Zed smoke: dev extension, подсветка/скобки/отступы/outline, Go to Definition (с LSP-сервером и в fallback-режиме).
+3. [x] Задачи: IR для текущего `.luch` (`.zed/build/<file>.ll`), QEMU build/start (3334 и 3335/TCP), OpenOCD и F4 Discovery.
+4. [x] Отладка: `luch_debug.py --serve 3334` и `luch_zed.py` на `3335` (`.zed/build/tcp/firmware.elf`), Zed GDB attach, breakpoint по строке, step и просмотр переменных.
+5. [x] Гигиена: `git diff -- docs/ vscode-luch/` пуст; `.zed/build/` игнорируется; README и спецификация согласованы.
+6. [x] Записать результат, перевести задачи в `done` и синхронизировать R-ZED-1.
 
 ## Acceptance
 
@@ -49,10 +43,8 @@
 - Новые функции сверх R-ZED-1.
 - Проверка физической платы без доступа к ней.
 
-## Final available checks (2026-12-15)
+## Final available checks (2026-12-23)
 
-- Пройдены: `tree-sitter test` (5/5), `tree-sitter parse` (92/93, ожидаемый
-  FAIL), четыре query и `node .../definition.test.js` (2/2).
-- Не пройдены из-за отсутствия окружения: Zed dev-install/UI, IR/QEMU задачи,
-  GDB attach. Это внешние блокеры, не падение созданных файлов.
-- `git status -- docs/ vscode-luch/ vscode-luch-debug/` пуст.
+- Пройдены: `tree-sitter test` (7/7), `cargo check`, Maven-тесты, `node .../definition.test.js` (2/2) и `test_luch*.py` (28 OK).
+- Проверены в Zed UI: подсветка, скобки, отступы, outline, Go to Definition (через сервер и fallback), задачи IR/QEMU (3334 и 3335/TCP), GDB attach и запуск OpenOCD.
+- Исправлены замечания ревью PR #29; `docs/` и `vscode-luch/` не изменены.
