@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Spec:** R-ZED-1
-- **Blocked by:** none (исполнение требует JAR, LLVM 23.1 и QEMU)
+- **Blocked by:** none
 - **Model:** opencode/deepseek-v4.1-flash-free
 
 ## Goal
@@ -33,10 +33,10 @@ QEMU-профиль, запускают прошивку в QEMU с воспро
    `qemu-system-arm` по шаблону командной строки.
 6. [x] Добавить задачи в `.zed/tasks.json`: IR, QEMU build, QEMU start/stop,
    OpenOCD, F4 build; `cwd = "$ZED_WORKTREE_ROOT"`, без абсолютных путей.
-7. [ ] Проверить IR-задачу на `examples/f4discovery-debug-lab/main.luch`, QEMU build/start/stop.
-   Не выполнено: нет JAR, LLVM 23.1 и QEMU.
+7. [x] Проверить IR-задачу на `examples/f4discovery-debug-lab/main.luch`, QEMU build/start/stop.
+   Проверено 2026-12-24: IR, QEMU build/start/stop (3334, 3335) и OpenOCD.
 
-## Current state (2026-12-14)
+## Current state (2026-12-24)
 
 - Скрипты созданы и исполняемые; `bash -n` проходит.
 - `build-qemu.sh` передаёт `--runtime`, потому что JAR запускается из корня
@@ -46,6 +46,9 @@ QEMU-профиль, запускают прошивку в QEMU с воспро
 - `.zed/build/` уже в `.gitignore`.
 - F4-задачи вызывают существующие `examples/f4discovery-debugger/build.sh` и
   `examples/f4discovery-debug-lab/build.py`.
+- IR-задача собирает `examples/f4discovery-debug-lab/main.luch` после staging
+  `build/rtos_debug.luch` задачей `build.py`; QEMU-сборка находит LLVM в `PATH`
+  и создаёт `.elf`/`.bin`.
 
 ## Acceptance
 
@@ -61,7 +64,7 @@ QEMU-профиль, запускают прошивку в QEMU с воспро
 - Кросс-платформенный установщик компилятора.
 - Изменение CLI компилятора.
 
-## Final available checks (2026-12-23)
+## Final available checks (2026-12-24)
 
 - `bash -n` для всех шести скриптов проходит; `build-qemu.sh` и `start-qemu.sh` находят LLVM в `PATH`.
-- `.zed/tasks.json` парсится как JSON; задачи IR, QEMU build/start (3334 и 3335) и OpenOCD проверены.
+- `.zed/tasks.json` парсится как JSON; задачи IR на `examples/f4discovery-debug-lab/main.luch`, QEMU build/start/stop (3334 и 3335) и OpenOCD проверены.

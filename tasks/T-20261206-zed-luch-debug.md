@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Spec:** R-ZED-1
-- **Blocked by:** T-20261206-zed-luch-tasks; проверка требует QEMU/GDB
+- **Blocked by:** T-20261206-zed-luch-tasks
 - **Model:** opencode/deepseek-v4.1-flash-free
 
 ## Goal
@@ -34,16 +34,20 @@
 5. [x] Проверить breakpoint по строке `.luch`, stop, step/next, backtrace и
    переменные в QEMU (порты 3334 и 3335/TCP); проверить запуск OpenOCD.
 
-## Current state (2026-12-14)
+## Current state (2026-12-24)
 
-- `.zed/debug.json` содержит три конфигурации: QEMU, F4 Discovery, F4 debug lab.
-- QEMU использует порт 3334; OpenOCD — 3333. Оба только loopback.
+- `.zed/debug.json` содержит четыре конфигурации: QEMU 3334, QEMU TCP 3335,
+  F4 Discovery и F4 debug lab.
+- QEMU использует порты 3334 и 3335; OpenOCD — 3333. Все только loopback.
 - Используется `.elf`, не `.bin`; QEMU build создаёт оба файла.
-- `gdb_path = "gdb-multiarch"`; при другом имени GDB его нужно заменить.
+- GDB выбирается адаптером Zed по `PATH`; для другого имени нужна настройка
+  адаптера или пользовательский профиль.
 - `start-openocd.sh` принимает путь к конфигу (по умолчанию
-  `examples/f4discovery-debugger/openocd.cfg`) и запускает `openocd -f`.
-- Скрипты созданы, но GDB-сессия не запускалась: в окружении нет `gdb`,
-  `qemu-system-arm`, OpenOCD и собранного `.elf`.
+  `examples/f4discovery-debugger/openocd.cfg`), нормализует относительный путь
+  и запускает `openocd -f`.
+- GDB-сессия в QEMU (3334 и 3335/TCP) проверена: breakpoint в `calc.luch`,
+  step/next и просмотр переменных. OpenOCD запускается, но полная сессия с
+  физической F4 без ST-Link не запускалась.
 
 ## Acceptance
 
@@ -62,7 +66,7 @@
 - Поддержка `str`/полного DWARF-выражений Luch сверх того, что даёт GDB.
 - LSP.
 
-## Final available checks (2026-12-23)
+## Final available checks (2026-12-24)
 
 - `.zed/debug.json` содержит четыре GDB attach-конфигурации (QEMU 3334, QEMU TCP 3335, OpenOCD F4 Discovery и debug lab).
 - `bash -n` для start/stop QEMU и OpenOCD проходит; `start-openocd.sh` нормализует относительный путь к конфигу.

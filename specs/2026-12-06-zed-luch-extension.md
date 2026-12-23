@@ -265,14 +265,14 @@ server`. GDB DAP не управляет QEMU/OpenOCD сам. Все target-ад
 | Риск | Смягчение |
 |---|---|
 | Конфликты грамматики (`ref [T]`, `T[N]`, `switch` labels, диапазоны) | Корпус из `docs/language_spec.md` и примеров; `tree-sitter generate` + `test`; precedence/conflicts документируются. |
-| Zed API 0.8.0 не опубликован на crates.io | Проверить сборку; fallback — git-tag `v1.32.0` или совместимая версия, зафиксировать в README. |
+| Несовпадение версии `zed_extension_api` с Zed | Версия зафиксирована в `Cargo.toml` (`0.7.0`, Zed 1.32.0+); README документирует минимум. |
 | LSP-обёртка рассинхронизируется с сервером | Прокси пересылает всё, кроме `initialize`/definition; тест на реальном сервере. |
 | `workspace/configuration` не поддерживается Zed | Сервер ищет JAR по workspace folders; диагностика отключается только при отсутствии JAR. |
 | QEMU остаётся после detach | `--serve` в отдельной задаче; stop-задача завершает `luch_debug.py` и `qemu-system-arm` по шаблону командной строки. |
 | Открытый gdbstub в сети | Bind на `127.0.0.1`, предупреждение в README. |
 | `.bin` вместо `.elf` в GDB | Жёстко указывать `firmware.elf` в debug-конфигурации. |
 | Расхождение `docs` и компилятора (`float`, `cfg`) | Грамматика разбирает compat-формы; спецификация фиксирует расхождение, `docs/` не меняется. |
-| Нет Zed/Rust/JAR в окружении агента | Проверяются доступные части (`tree-sitter`, Node); Zed smoke и GDB-сессия отмечаются как требующие окружения пользователя. |
+| Среда без Zed/QEMU для воспроизведения smoke-тестов | Автоматизированы `tree-sitter`, Node и DWARF-проверки; Zed/QEMU/GDB smoke проверены в окружении пользователя. |
 
 ## Verification plan
 
@@ -345,3 +345,4 @@ server`. GDB DAP не управляет QEMU/OpenOCD сам. Все target-ад
 
 - 2026-12-23 — review fixes — устранены замечания PR #29: обновлён `extension.toml`, поправлены отступы `switch`, приоритеты операторов/литералы в грамматике, порядок captures в `highlights.scm`, incremental `didChange` и проверка длины в LSP-прокси, поиск `clang` в `PATH` и синхронизированы статусы задач.
 - 2026-12-24 — fixed — `highlights.scm` захватывает `identifier` внутри `attribute_name` как `@attribute`, чтобы имя атрибута не перекрашивалось общим правилом `(identifier) @variable`.
+- 2026-12-24 — docs — синхронизированы статусы задач и проверок, версия API в рисках; грамматика закреплена на commit SHA, ссылка `tree-sitter.json` исправлена на репозиторий проекта.
